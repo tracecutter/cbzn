@@ -31,10 +31,17 @@
  */
 #define MMISSILES 1
 #define MTANKS 1
-#define MLANDERS 4
+#define MLANDERS 1
 #define MBLOCKS 8
 #define DELAY 5
 #define MSALVOS -1              /* don't change this value */
+
+/* Atari's original projectile occupied the gun for about two seconds.  At
+ * CBZone's default 60 ms simulation tick these values preserve the existing
+ * far-plane range while restoring that timing and its brief hit flash. */
+#define SALVO_SPEED 60.0
+#define SALVO_LIFETIME_TICKS 34
+#define SALVO_EXPLOSION_TICKS 2
 
 /*
  * How long any single tank can be around before we schedule

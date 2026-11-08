@@ -1,2 +1,5 @@
 cbzone
+cbzone-terminal
+cbzone-macos
+build-macos/
 *.o

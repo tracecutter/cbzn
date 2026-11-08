@@ -60,31 +60,33 @@ void staticscreen()
   gprsettextbackgroundvalue(opt->cpi[COLOR_BG]);
   gprsetdrawvalue(opt->cpi[COLOR_FG]);
   gprsettextvalue(opt->cpi[COLOR_TEXT]);
-  drawrectangle(50, 50, 900, 400);      /* draw the outer top rectangle */
-  drawrectangle(53, 53, 894, 394);      /*          inner top           */
-  drawrectangle(50, 460, 900, 200);     /*          outer bottom        */
-  drawrectangle(53, 463, 894, 194);     /*          inner bottom        */
-  polyline(scrn, 9);                    /*       inner top frame        */
-  pt[0] = 62;
-  pt[1] = 62;
-  radius = 6;
-  gprcircle(pt, radius);                /* now let's draw some screws   */
-  pt[0] = 938;
-  gprcircle(pt, radius);
-  pt[1] = 438;
-  gprcircle(pt, radius);
-  pt[0] = 62;
-  gprcircle(pt, radius);
-  pt[0] = 62;
-  pt[1] = 472;
-  gprcircle(pt, radius);
-  pt[0] = 938;
-  gprcircle(pt, radius);
-  pt[1] = 648;
-  gprcircle(pt, radius);
-  pt[0] = 62;
-  gprcircle(pt, radius);
-  multiline(line, 8);                   /*        now the slots         */
+  drawframerectangle(50, 50, 900, 400, FRAME_MAJOR);
+  drawframerectangle(50, 460, 900, 200, FRAME_MAJOR);
+  if (gprframehasdetails()) {
+    drawrectangle(53, 53, 894, 394);    /* vector cabinet embellishment */
+    drawrectangle(53, 463, 894, 194);
+    polyline(scrn, 9);
+    pt[0] = 62;
+    pt[1] = 62;
+    radius = 6;
+    gprcircle(pt, radius);              /* now let's draw some screws   */
+    pt[0] = 938;
+    gprcircle(pt, radius);
+    pt[1] = 438;
+    gprcircle(pt, radius);
+    pt[0] = 62;
+    gprcircle(pt, radius);
+    pt[0] = 62;
+    pt[1] = 472;
+    gprcircle(pt, radius);
+    pt[0] = 938;
+    gprcircle(pt, radius);
+    pt[1] = 648;
+    gprcircle(pt, radius);
+    pt[0] = 62;
+    gprcircle(pt, radius);
+    multiline(line, 8);                 /*        now the slots         */
+  }
   pt[0] = 500;
   pt[1] = 560;
   radius = 65;
@@ -101,9 +103,9 @@ void staticscreen()
   radius = 64;
   gprcircle(pt, radius);
   gprsetdrawvalue(opt->cpi[COLOR_TEXT]);
-  drawrectangle(590, 570, 55, 30);      /*      missile warning         */
-  drawrectangle(655, 570, 55, 30);      /*      lander warning          */
-  drawrectangle(590, 520, 120, 30);     /*         score box            */
+  drawframerectangle(590, 570, 55, 30, FRAME_MINOR);
+  drawframerectangle(655, 570, 55, 30, FRAME_MINOR);
+  drawframerectangle(590, 520, 120, 30, FRAME_MINOR);
   gprsettextfont(titlefont);
   strcpy(text, "BATTLEZONE V2.0c");
   printstring(50, 45, text, strlen(text));
@@ -177,6 +179,7 @@ void updatedisplay (missile, lander, score, numleft, sens, reset)
   if (numleft > currentnumleft)                    /*  add tank(s)   */
     while (numleft != currentnumleft && currentnumleft < 4)
       putpixmap(4, origin[currentnumleft++]);
+  gprsettanksremaining(numleft);
   if (sens && !currentsens) {           /* change to high gear       */
     removepixmap(3, blswitch); // Eric Fogelin: added - orig did not work
     putpixmap(2, bswitch);
@@ -195,8 +198,10 @@ void joystick (position, sens, pl)
      Genericp pl;
      Bool sens;
 {
-  static float sscale[] = {0.06, 0.03};
-  static float rscale[] = {0.00013, 0.000065};
+  static float sscale[] = {0.09, 0.06};
+  static float rscale[] = {0.000195, 0.00013};
+  static float speedlimit[] = {15.0, 10.0};
+  static float rotatelimit[] = {0.045, 0.030};
   static int destorigin[] = {845, 550};
   static short stick[8] = {0};
   static Bool first = True;
@@ -210,14 +215,14 @@ void joystick (position, sens, pl)
     ind = 1;
   pl->speed = -(position[1] - 355.0) * sscale[ind];
   pl->rotate = (position[0] - 500.0) * rscale[ind];
-  if (fabs(pl->speed) > 10.0)
-    pl->speed = sign(10.0, pl->speed);
-  if (fabs(pl->rotate) > 0.030)
-    pl->rotate = sign(0.030, pl->rotate);
-  scrot = pl->rotate * 10.0 / 0.030;
+  if (fabs(pl->speed) > speedlimit[ind])
+    pl->speed = sign(speedlimit[ind], pl->speed);
+  if (fabs(pl->rotate) > rotatelimit[ind])
+    pl->rotate = sign(rotatelimit[ind], pl->rotate);
+  scrot = pl->rotate * speedlimit[ind] / rotatelimit[ind];
   sctot = sqrt(pl->speed*pl->speed + scrot*scrot);
-  if (sctot > 10.0) {
-    scale = 10.0 / sctot;
+  if (sctot > speedlimit[ind]) {
+    scale = speedlimit[ind] / sctot;
     pl->speed *= scale;
     pl->rotate *= scale;
   }
@@ -230,11 +235,11 @@ void joystick (position, sens, pl)
     }
     else
       first = False;
-    destorigin[0] =  35.0 * (pl->rotate / 0.03) + 845.0;
-    destorigin[1] = -35.0 * (pl->speed  / 10.0)  + 550.0;
+    destorigin[0] =  35.0 * (pl->rotate / rotatelimit[ind]) + 845.0;
+    destorigin[1] = -35.0 * (pl->speed / speedlimit[ind]) + 550.0;
     putpixmap(1, destorigin);
-    xl = pl->rotate / 0.030;
-    yl = pl->speed / 10.0;
+    xl = pl->rotate / rotatelimit[ind];
+    yl = pl->speed / speedlimit[ind];
     tl = sqrt(xl*xl + yl*yl);
     if (tl > 0.05) {
       yoff = xl / tl * 9.0;

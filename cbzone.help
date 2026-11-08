@@ -7,17 +7,17 @@ The following options are allowed:
    [-delay n]
         Specifies a delay;  0 <= n <= 10
    [-tanks n]
-        Specifies the number of tanks.
+        Specifies the number of tanks and selects the legacy/custom scheduler.
    [-missiles n]
-        Specifies the number of missiles.
+        Specifies the number of missiles and selects the legacy/custom scheduler.
    [-salvos n]
         Specifies the number of salvos that the player receives.
         The default is the maximum of ntanks or nmissiles.
    [-landers n]
-        Specifies the number of landers.
+        Specifies the number of landers and selects the legacy/custom scheduler.
    [-original]
-        Sets defaults to the original arcade version.  This option
-        overrides all options other than [-quiet] [-delay n].
+        Selects the default Atari-style encounter progression.  Put this after
+        population options if you want it to override them.
    [-scores]
         Prints out the scores.
    [-version]

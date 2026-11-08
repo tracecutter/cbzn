@@ -517,6 +517,13 @@ void gprinqconfig(argc, argv)
                             applicationShellWidgetClass, d, NULL, 0);
   XtGetApplicationResources(cbzone, opt, CbzoneResources,
                             XtNumber(CbzoneResources), NULL, 0);
+  /* Faithful play is the default.  X Toolkit consumes its own command-line
+   * options before parseopt(), so infer custom mode from changed population
+   * resources unless -original was explicitly supplied. */
+  if (!opt->original &&
+      opt->mlanders == MLANDERS && opt->mtanks == MTANKS &&
+      opt->mmissiles == MMISSILES)
+    opt->original = True;
   parseopt(*argc, argv, True);
 
   screen = DefaultScreenOfDisplay(d);
@@ -605,6 +612,24 @@ void drawrectangle(x, y, width, height)
   XDrawRectangle (d, w, DrawGC, (x-XOFF)*XM/XD, (y-YOFF)*YM/YD, width*XM/XD, height*YM/YD);
 }
 
+void drawframerectangle(x, y, width, height, role)
+     int x, y, width, height, role;
+{
+  (void) role;
+  drawrectangle(x, y, width, height);
+}
+
+Bool gprframehasdetails()
+{
+  return True;
+}
+
+void gprsettanksremaining(count)
+     int count;
+{
+  (void) count;
+}
+
 void bitblt(window)
      Window_t *window;
 {
@@ -639,10 +664,10 @@ void tonetime()
 }
 
 void timeclock(tval)
-     struct timeval* tval;
+     CbTime* tval;
 {
   XSync(d, False);
-  gettimeofday(tval, 0);
+  *tval = cb_os_now_us();
 }
 
 void gprinqcursor(posn)

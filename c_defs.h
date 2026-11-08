@@ -9,6 +9,10 @@
 #define PI 3.14159265358
 #define PI2 6.28318530716
 
+/* Semantic cabinet-frame roles.  Backends may draw, translate, or omit them. */
+#define FRAME_MAJOR 0
+#define FRAME_MINOR 1
+
 /* some tolerances for certain objects */
 #define BMT_TOL 14400           /* tank      */
 #define BMC_TOL 6000            /* copter    */
@@ -68,6 +72,6 @@
 #define START_EXPLODING  0x10a  /* derived */
 
 #define DIST(a,b) ((a->x-b->x)*(a->x-b->x)+(a->y-b->y)*(a->y-b->y))
-#define frand() ((random() & 0xffff) / 65535.0)
+#define frand() ((cb_os_random() & 0xffff) / 65535.0)
 #define ra(x) (x)*PI/180.0
 #define sign(v,c) ((c)<0.0?-(v):(v))

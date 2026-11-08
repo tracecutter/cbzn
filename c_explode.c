@@ -417,7 +417,7 @@ void explodesalvo (g, pl)
     multiline(g->dc[0].points, 5);
   }
 
-  if (g->attr & EXERASE || g->ecount >= 20) {
+  if (g->attr & EXERASE || g->ecount >= SALVO_EXPLOSION_TICKS) {
     g->attr = 0;
     return;
   }

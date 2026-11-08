@@ -29,7 +29,7 @@ int pager(file)
     switch (fork()) {
     case 0:
 #ifndef WIN31
-      execl(pager,pager,buf,0);
+      execl(pager,pager,buf,(char *) NULL);
 #endif
       fprintf(stderr,"Exec of %s failed\n", pager);
       return 1;
@@ -120,18 +120,22 @@ void parseopt(argc, argv, status)
       break;
     case 3:                     /* landers */
       opt->mlanders = getoptionint(*argv);
+      opt->original = False;
       break;
     case 4:                     /* tanks */
       opt->mtanks = getoptionint(*argv);
+      opt->original = False;
       break;
     case 5:                     /* missiles */
       opt->mmissiles = getoptionint(*argv);
+      opt->original = False;
       break;
     case 6:                     /* salvos */
       opt->msalvos = getoptionint(*argv);
       break;
     case 7:                     /* copter practice */
       opt->copters = True;
+      opt->original = False;
       break;
     case 8:                     /* quiet mode */
       opt->loud = False;
@@ -193,20 +197,12 @@ void parseopt(argc, argv, status)
   if (!status)
     return;
 
-#if 0 // Eric Fogelin: Allow copters and tanks
-  if (opt->copters)
-    opt->mtanks = 0;
-
   if (opt->original) {
-    opt->mblocks = 8;
     opt->copters = False;
     opt->mlanders = 1;
     opt->mmissiles = 1;
     opt->mtanks = 1;
-    opt->practice = True;
-    opt->msalvos = 1;
   }
-#endif
 
   opt->menemies = (opt->mtanks > opt->mmissiles ?
                    opt->mtanks : opt->mmissiles);
@@ -228,12 +224,12 @@ void parseopt(argc, argv, status)
   opt->sstart = opt->lstart + opt->mlanders;
   opt->bstart = opt->sstart + opt->menemies + opt->msalvos;
 
-  if (opt->mmissiles == MMISSILES &&
+  if (opt->original || (opt->mmissiles == MMISSILES &&
       opt->mtanks == MTANKS &&
       opt->mlanders == MLANDERS &&
       opt->mblocks == MBLOCKS &&
       opt->delay <= DELAY &&
-      opt->msalvos == opt->menemies)
+      opt->msalvos == opt->menemies))
     opt->practice = False;
   else
     opt->practice = True;

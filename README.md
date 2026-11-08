@@ -1,0 +1,114 @@
+# CBZone
+
+This repository contains the original X11 CBZone code plus an experimental
+native terminal backend. The terminal build has no X11 or third-party runtime
+dependencies and renders the vector display with Unicode Braille cells.
+
+Both new backends use the same 1000 by 700 indexed-colour software framebuffer.
+Game drawing is completed there before a backend presents a frame.
+
+## Game profiles
+
+The default profile follows the Atari encounter progression: one main enemy
+at a time, saucers after 2,000 points, missiles eligible at 20,000 points with
+a 50/50 tank/missile choice, and supertanks after the fifth launched missile.
+Only one saucer is active, with a random delay before its replacement.
+
+The original CBZone population options remain available for experiments.
+Supplying `-tanks`, `-missiles`, `-landers`, or `-coptersonly` selects that
+legacy/custom scheduler; for example:
+
+```sh
+./cbzone-macos -tanks 2 -missiles 3 -landers 4
+```
+
+Use `-original` after population options to return to the faithful profile.
+
+Framebuffer text uses the classic Hershey `futural` (Simplex) single-line
+stroke data. The compact printable-ASCII table is vendored in
+`c_hershey_simplex.h`; the terminal backend retains the original characters
+and the graphical backends draw the same pen-up/pen-down paths as game
+geometry.
+
+## Porting API
+
+Platform dependencies are split across two small interfaces:
+
+- `c_backend.h` — display startup, completed-frame presentation, input,
+  control position, sound and blocking key input.
+- `c_os.h` — monotonic microsecond clock, microsecond delay, random seed and
+  random value.
+
+The macOS and terminal builds currently share `c_os_posix.c`. An embedded port
+can replace that one file and implement `c_backend.h` without changing game
+logic or framebuffer drawing. Terminal-specific POSIX calls remain confined to
+`c_backend_terminal.c`; Cocoa remains confined to `c_backend_macos.m`.
+
+Cabinet frames are semantic framebuffer primitives. A backend reports one of
+three policies with `cb_backend_frame_style()`: draw the complete vector
+cabinet, translate structural rectangles for a character display, or omit the
+frame. The terminal uses `+`, `|`, `=` and `-`; macOS retains the original
+double-line frame, screws and chamfered viewport. A small OLED can choose either
+drawn or semantic framing, while an XY scope backend can return
+`CB_FRAME_OMIT` and spend no beam time on cabinet decoration.
+
+The legacy high-score file locking and MOTD pager are optional desktop
+services and are not part of the gameplay API. They are the remaining pieces
+to disable or adapt for a filesystem-free target.
+
+## Native macOS build
+
+The game core is compiled with Homebrew GCC and the small AppKit adapter with
+Apple Clang:
+
+```sh
+make macos
+./cbzone-macos -quiet
+```
+
+The native window uses Cocoa/AppKit only; no X11 or third-party runtime library
+is required. It scales with nearest-neighbour filtering and preserves the
+logical framebuffer's aspect ratio.
+
+## Native macOS terminal build
+
+Homebrew GCC is used by default:
+
+```sh
+make terminal
+./cbzone-terminal -quiet
+```
+
+Set `GCC` to select another GCC-compatible cross compiler:
+
+```sh
+make terminal GCC=gcc-15
+```
+
+Controls:
+
+- `R`/`F` drive the left tread forward/reverse and `O`/`K` drive the right
+  tread forward/reverse. Native macOS uses held controls;
+  releasing a key returns that tread to neutral, and opposing keys cancel.
+- A conventional terminal cannot report key releases, so the terminal backend
+  estimates release from the end of key autorepeat. Treads return to neutral
+  shortly after repetition stops; `X` neutralizes them immediately.
+- Native macOS: arrow keys switch to and adjust the proportional virtual
+  joystick; `Command-R` redraws
+- Space: fire
+- `X`: center the controls and stop
+- `G`: toggle sensitivity
+- `P`: pause or resume
+- Terminal: `Control-L` redraws
+- `Q`: quit
+
+The terminal renderer presents at the game's native simulation cadence (about
+16.7 FPS) and only transmits cells that changed. Sampling boundaries are
+precomputed when the terminal is resized. It expects an interactive UTF-8 terminal, detects
+the current
+terminal dimensions, preserves the game's aspect ratio with letterboxing, and
+redraws automatically after a resize. A 120 by 42 terminal or larger gives a
+good level of detail; smaller terminals are supported at reduced resolution.
+
+The original `make cbzone` X11 target remains available on systems with the
+X11 development libraries installed.

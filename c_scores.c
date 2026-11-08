@@ -49,6 +49,7 @@ void xprintf(s, output)                 /* print to the X screen */
      char* s;
      Bool output;
 {
+  (void) output;
   printstring (x, y, s, strlen(s));
   y += ydelta;
 }
@@ -199,7 +200,8 @@ LONG scores(score)
         p("Score not valid for inclusion.", opt->output);
         sprintf(buf,"Your version is \"%s\", while",VERSION);
         p(buf, opt->output);
-        sprintf(buf, "  the scorefile version is \"%s\"", version);
+        snprintf(buf, sizeof(buf), "  the scorefile version is \"%.60s\"",
+                 version);
         p(buf, opt->output);
       }
     }
@@ -213,7 +215,7 @@ LONG scores(score)
     current = top_score;
 
     while(fgets(buf,200,sfile) && numscore < NUMHIGH)
-      if (sscanf(buf,"%d %d %[^\n]",&current->score,
+      if (sscanf(buf,"%ld %d %[^\n]",&current->score,
                  &current->uid,current->name) != 3) {
         p("Invalid line in score file...Skipping.", opt->output);
       }
@@ -286,7 +288,7 @@ LONG scores(score)
       *buf = '>';
     else
       *buf = ' ';
-    sprintf(buf+1, "%-20s %8d", current->name, current->score);
+    sprintf(buf+1, "%-20s %8ld", current->name, current->score);
     p(buf, opt->output);
 
     if (((wrong_version || practice) && current==&player) ||
@@ -305,7 +307,7 @@ LONG scores(score)
 
   if (!scoresonly && !score_printed) {
     p("...", opt->output);
-    sprintf(buf, ">%-20s %8d", player.name,player.score);
+    sprintf(buf, ">%-20s %8ld", player.name,player.score);
     p(buf, opt->output);
   }
 
@@ -316,7 +318,7 @@ LONG scores(score)
     for(current = top_score, i = 0;
         current != NULL && i < NUMHIGH;
         current = current->next, i++)
-      fprintf(sfile,"%d %d %s\n",current->score,current->uid,current->name);
+      fprintf(sfile,"%ld %d %s\n",current->score,current->uid,current->name);
     if (practice) {
       y += ydelta;
       p("Your game was for practice only...", opt->output);

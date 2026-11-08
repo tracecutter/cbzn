@@ -20,7 +20,6 @@ void placeobjects(o, missilerun, score)
 {
   static int lander = 1000;
   static int landercount = 0;
-  static struct timeval clock = {0, 40000};
   float odds, scale, r, dazm, ca, sa;
   Genericp g;
   Genericp pl = o;
@@ -47,8 +46,8 @@ void placeobjects(o, missilerun, score)
       }
 
   if (pl->attr & IS_ALIVE &&
-      (missilerun && nta + nsu == 0 && nmi + nco < opt->mmissiles ||
-       !missilerun && nmi + nco == 0 && nta + nsu < opt->mtanks)) {
+      ((missilerun && nta + nsu == 0 && nmi + nco < opt->mmissiles) ||
+       (!missilerun && nmi + nco == 0 && nta + nsu < opt->mtanks))) {
     for (g=o+opt->estart; g<o+opt->lstart; g++)
       if (!(g->attr & STILL_THERE))
         break;
@@ -63,16 +62,10 @@ void placeobjects(o, missilerun, score)
     }
 
     if (missilerun) {
-      /* reset clock usec just in case they change select to return the
-         amount of time remaining after the select finishes.   The
-         man page mentions this might occur in future releases.
-       */
       tonetime();
-      clock.tv_usec = 40000;
-      select(0, 0, 0, 0, &clock);
+      cb_os_sleep_us(40000);
       tonetime();
-      clock.tv_usec = 40000;
-      select(0, 0, 0, 0, &clock);
+      cb_os_sleep_us(40000);
       tonetime();
       odds = score / 500000.0;
       if (score < 75000)
@@ -111,7 +104,8 @@ void placeobjects(o, missilerun, score)
       odds = (60000.0 - score) / 30000.0;
       if (odds < 0.10)
         odds = 0.10;
-      if (frand() < odds) {
+      if ((cb_encounter_is_arcade() && !cb_encounter_choose_super()) ||
+          (!cb_encounter_is_arcade() && frand() < odds)) {
         g->type = IS_TANK;
         g->lntype = LN_TANK;
       }
@@ -131,7 +125,9 @@ void placeobjects(o, missilerun, score)
     g->criticaly = 70.0;
   }
 
-  if (landercount > lander && nla < opt->mlanders) {
+  if ((cb_encounter_is_arcade() ?
+       cb_encounter_spawn_saucer(score, nla != 0) :
+       landercount > lander && nla < opt->mlanders)) {
     for (g=o+opt->lstart; g<o+opt->sstart; g++)
       if (!(g->attr & STILL_THERE))
         break;
@@ -309,9 +305,9 @@ void movesuper(g, pl)
     ymt = g->y;
     xpt = pl->x;
     ypt = pl->y;
-    rate = 40.0;
+    rate = SALVO_SPEED;
 
-    for (i=0; i<50; i++) {
+    for (i=0; i<SALVO_LIFETIME_TICKS; i++) {
       temp = cp;
       cp = cp * dcp - sp * dsp;
       sp = sp * dcp + dsp * temp;
@@ -328,7 +324,7 @@ void movesuper(g, pl)
         s->prox = g->prox;
         s->proy = g->proy;
         s->azm = g->azm;
-        s->speed = 40.0;
+        s->speed = SALVO_SPEED;
         s->ecount = 0;
         message(3, True);
         break;
@@ -524,9 +520,9 @@ void movecopter(g, pl)
     ymt = g->y;
     xpt = pl->x;
     ypt = pl->y;
-    rate = 40.0;
+    rate = SALVO_SPEED;
 
-    for (i=0; i<50; i++) {
+    for (i=0; i<SALVO_LIFETIME_TICKS; i++) {
       temp = cp;
       cp = cp * dcp - sp * dsp;
       sp = sp * dcp + dsp * temp;
@@ -543,7 +539,7 @@ void movecopter(g, pl)
         s->prox = g->prox;
         s->proy = g->proy;
         s->azm = g->azm;
-        s->speed = 40.0;
+        s->speed = SALVO_SPEED;
         s->ecount = 0;
         message(3, True);
         break;
@@ -680,9 +676,9 @@ void movetank(g, pl)
     ymt = g->y;
     xpt = pl->x;
     ypt = pl->y;
-    rate = 40.0;
+    rate = SALVO_SPEED;
 
-    for (i=0; i<50; i++) {
+    for (i=0; i<SALVO_LIFETIME_TICKS; i++) {
       temp = cp;
       cp = cp * dcp - sp * dsp;
       sp = sp * dcp + dsp * temp;
@@ -699,7 +695,7 @@ void movetank(g, pl)
         s->prox = g->prox;
         s->proy = g->proy;
         s->azm = g->azm;
-        s->speed = 40.0;
+        s->speed = SALVO_SPEED;
         s->ecount = 0;
         message(3, True);
         break;

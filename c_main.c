@@ -125,17 +125,18 @@ int main(
   Bool sens = False;
   Bool sight_flag = False;
 //  extern long time();  ***HACK HACK HACK EricFo removed this
-  struct timeval tstart;
-  struct timeval tend;
+  CbTime tstart;
+  CbTime tend;
   long tdiff, limit;
 #ifdef DEVELOPER
   int passes = 0;
-  struct timeval game_start;
-  struct timeval game_end;
+  CbTime game_start;
+  CbTime game_end;
 #endif //DEVELOPER
 
   gprinqconfig(&argc, argv);
   limit = opt->delay * 1.2e4;
+  cb_encounter_init(opt->original, opt->delay);
 
   /* now that we have parsed the options, we know how large to */
   /* make the world.  Use calloc here as most of the array     */
@@ -153,7 +154,7 @@ int main(
   }
 
   initarray(o);                         /* prepare the main array */
-  srandom(time((long *) 0));            /* start things off randomly */
+  cb_os_seed((unsigned long) cb_os_now_us()); /* start things off randomly */
   screeninit();
   updatedisplay(missilerun, lander, score, numleft, sens, False);
   xhairs(aligned);
@@ -189,7 +190,7 @@ int main(
   /* now the work really starts....we just iterate through */
   /* the following loop until the player dies or quits     */
 #ifdef DEVELOPER
-  gettimeofday(&game_start, 0);
+  game_start = cb_os_now_us();
 #endif
   while (1) {
 #ifdef WIN32
@@ -199,7 +200,7 @@ int main(
 //      exit(scores(score));  //HACK OUT by Eric Fogelin
     }
 #endif
-    gettimeofday(&tstart, 0);
+    tstart = cb_os_now_us();
     gprinqcursor(position);
     event = gprcondeventwait(&key, position);
 
@@ -235,7 +236,7 @@ int main(
         break;
       s = NULL;
     }
-    if (event && pl->attr & IS_ALIVE)
+    if (event && pl->attr & IS_ALIVE) {
       if (keylast) {
         for (i=0; i<opt->msalvos; i++) { /* now find a shot we can use */
           s = pl->salvo+i;
@@ -252,7 +253,7 @@ int main(
           s->prox = 0;
           s->proy = 0;
           s->azm = pl->azm;
-          s->speed = 40.0;
+          s->speed = SALVO_SPEED;
           keylast = False;
         }
         else if (key == 'b') {          /* center our joystick */
@@ -270,6 +271,7 @@ int main(
       }
       else if (key == 'A' || key == 'B' || key == 'C')
         keylast = True;                 /* button released */
+    }
 
     /* if we can move, update our rotation, bearing (azimuth), and */
     /* position.                                                   */
@@ -429,46 +431,51 @@ int main(
     tank_stranded = False;
     for (g=o+opt->estart; g<o+opt->lstart; g++) {
       g->ecount++;
-      if (g->attr & IS_ALIVE)
-        if (g->range > 2200.0)
+      if (g->attr & IS_ALIVE) {
+        if (g->range > 2200.0) {
           if (g->dc[0].last)
             g->attr = ERASE;
           else
             g->attr = 0;
+        }
         else if (g->type & (IS_SUPER | IS_TANK) &&
                  g->ecount > TANK_STRAND_COUNT)
           tank_stranded = True;
+      }
     }
 
     /* landers are out of range at 2750 */
 
     for (g=o+opt->lstart; g<o+opt->sstart; g++) {
       g->ecount++;
-      if (g->attr & IS_ALIVE && g->range > 2750.0)
+      if (g->attr & IS_ALIVE && g->range > 2750.0) {
         if (g->dc[0].last)
           g->attr = ERASE;
         else
           g->attr = 0;
+      }
     }
 
     /* blocks also at 2200 */
 
     for (g=o+opt->bstart; g<o+opt->mobjects; g++)
-      if (g->range > 2200.0)
+      if (g->range > 2200.0) {
         if (g->dc[0].last)
           g->attr = ERASE;
         else
           g->attr = 0;
+      }
 
     /* salvos are never out of range, but their lifetime is limited */
 
     for (g=o+opt->sstart; g<o+opt->bstart; g++) {
       g->ecount++;
-      if (g->attr & IS_ALIVE && g->ecount > 50)
+      if (g->attr & IS_ALIVE && g->ecount >= SALVO_LIFETIME_TICKS) {
         if (g->dc[0].last)
           g->attr = ERASE;
         else
           g->attr = 0;
+      }
     }
 
     /* we never set the 'salvo fired' message in this routine.  */
@@ -699,11 +706,10 @@ int main(
         numleft--;
         if (numleft < 0) {
 #ifdef DEVELOPER
-          gettimeofday(&game_end, 0);
+          game_end = cb_os_now_us();
           if (opt->output)
             printf("The game took an average %10.8f secs.\n",
-                   (game_end.tv_sec-game_start.tv_sec +
-                    (game_end.tv_usec-game_start.tv_usec)*1.0e-6)/passes);
+                   (game_end - game_start) / 1.0e6 / passes);
 #endif //DEVELOPER
           free(o);
 #ifdef WIN32
@@ -727,6 +733,10 @@ int main(
         pl->ca = 1.0;
         pl->sa = 0.0;
         pl->attr = START_LIVING;
+        position[0] = 500;              /* return controls to neutral */
+        position[1] = 355;
+        gprsetcursorposition(position);
+        joystick(position, sens, pl);
         message(-1, False);             /* turn off all the messages */
         sight_flag = False;
         message(-2, False);
@@ -742,17 +752,42 @@ int main(
     /* mtanks==0 or we are in copter practice or if a tank has been   */
     /* around too long or we haven't had a missile in a while.        */
 
-    if (pl->attr & IS_ALIVE && opt->mmissiles &&
+    /* A faithful missile is one encounter, not a timed run.  End it before
+     * selecting the replacement so the next unit gets the original 50/50
+     * tank/missile decision too. */
+    if (cb_encounter_is_arcade() && missilerun && nummissile <= 0)
+      missilerun = False;
+
+    if (cb_encounter_is_arcade() && pl->attr & IS_ALIVE && !missilerun) {
+      Bool enemy_present = False;
+      for (g=o+opt->estart; g<o+opt->lstart; g++)
+        if (g->attr & STILL_THERE) {
+          enemy_present = True;
+          break;
+        }
+      if (!enemy_present && opt->mmissiles &&
+          cb_encounter_choose_missile(score)) {
+        nummissile = 1;
+        first = firstmissile;
+        firstmissile = False;
+        missilerun = True;
+        cb_encounter_note_missile();
+      }
+    }
+
+    if (!cb_encounter_is_arcade() && pl->attr & IS_ALIVE && opt->mmissiles &&
         (!opt->mtanks || opt->copters ||
          tank_stranded || missilecount > nextmissile))
       if (!missilerun) {
         missilecount = 0;
-        for (g=o+opt->estart; g<o+opt->bstart; g++)
-          if (!(g->type & (IS_LANDER | IS_MISSILE | IS_COPTER)))
+        for (g=o+opt->estart; g<o+opt->bstart; g++) {
+          if (!(g->type & (IS_LANDER | IS_MISSILE | IS_COPTER))) {
             if (g->attr & IS_ALIVE)
               g->attr = ERASE;
             else if (g->attr & IS_EXPLODING)
               g->attr = EXERASE;
+          }
+        }
         nummissile = frand() * 3 * opt->mmissiles + 1;
         if (firstmissile)
           nummissile = 1;
@@ -775,19 +810,15 @@ int main(
     pl->attr &= ~IS_NEW;                /* in case the player was new */
 
     deadcount++;
-    if (!missilerun) missilecount++;
+    if (!cb_encounter_is_arcade() && !missilerun) missilecount++;
 
 /* use timeclock here instead of gettimeofday to get a sync(d, 0)
  * just in case there are graphics we need to draw.
  */
     timeclock(&tend);
-    tdiff = limit -
-      ((tend.tv_sec-tstart.tv_sec)*1e6+tend.tv_usec-tstart.tv_usec);
-    if (tdiff > 0) {
-      tend.tv_sec = 0;
-      tend.tv_usec = tdiff;
-      select(0, 0, 0, 0, &tend);
-    }
+    tdiff = limit - (long) (tend - tstart);
+    if (tdiff > 0)
+      cb_os_sleep_us((CbTime) tdiff);
 #ifdef DEVELOPER
     passes++;
 #endif //DEVELOPER

@@ -21,6 +21,8 @@ void calcpointsI(dc, method, index, g, pl)
   Coord2dp new;
   Coord3dp old;
 
+  (void) g;
+
   old = dc->s->object+index;
   new = dc->points+index;
   dx = pl->x - dc->pos.x;
@@ -92,6 +94,8 @@ void calcpointsIII(dc, method, index, g, pl)
   float temp, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry;
   Coord2dp new;
   Coord3dp old;
+
+  (void) g;
 
   old = dc->s->object+index;
   new = dc->points+index;

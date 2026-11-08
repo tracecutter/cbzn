@@ -42,6 +42,9 @@ extern void drawrectangle(
         int /* height */
 #endif
 );
+extern void drawframerectangle(int, int, int, int, int);
+extern Bool gprframehasdetails(void);
+extern void gprsettanksremaining(int);
 extern void flushwindow(
 #if FunctionPrototypes
 #endif
@@ -143,7 +146,7 @@ extern void removepixmap(
 );
 extern void timeclock(
 #if FunctionPrototypes
-        struct timeval* /* tval */
+        CbTime* /* time */
 #endif
 );
 extern void tonetime(
