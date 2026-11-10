@@ -1,5 +1,6 @@
 cbzone
 cbzone-terminal
 cbzone-macos
+cbzone-render-test
 build-macos/
 *.o

@@ -4,6 +4,7 @@ O = c_draw.o c_encounter.o c_explode.o c_gpr.o c_graphics.o c_main.o c_move.o c_
 CORE_SRC = c_draw.c c_encounter.c c_explode.c c_graphics.c c_main.c c_move.c c_parseopts.c c_scores.c c_os_posix.c
 FRAMEBUFFER_SRC = $(CORE_SRC) c_framebuffer.c c_gpr_framebuffer.c
 TERMINAL_SRC = $(FRAMEBUFFER_SRC) c_backend_terminal.c
+TEST_SRC = $(filter-out c_os_posix.c,$(CORE_SRC)) c_framebuffer.c c_gpr_framebuffer.c c_backend_test.c c_os_test.c
 MAC_BUILD = build-macos
 MAC_CORE_OBJ = $(FRAMEBUFFER_SRC:%.c=$(MAC_BUILD)/%.o)
 GCC ?= gcc-15
@@ -15,12 +16,20 @@ WARNINGS = -Wall -Wextra -Wpedantic -Wno-missing-braces -Wno-overflow
 cbzone: $O $H
 	$(CC) -o $@ $O -lXt -lXext -lX11 -lm
 
-.PHONY: terminal macos clean
+.PHONY: terminal macos test render-smoke clean
 
 terminal: cbzone-terminal
 
 cbzone-terminal: $(TERMINAL_SRC) $(H) c_platform.h
 	$(GCC) -std=gnu99 $(WARNINGS) -DCBZONE_FRAMEBUFFER -o $@ $(TERMINAL_SRC) -lm
+
+cbzone-render-test: $(filter-out c_os_posix.c,$(TEST_SRC)) $(H) c_platform.h
+	$(GCC) -std=gnu99 $(WARNINGS) -DCBZONE_FRAMEBUFFER -o $@ $(filter-out c_os_posix.c,$(TEST_SRC)) -lm
+
+render-smoke: cbzone-render-test
+	./tests/render_smoke.sh
+
+test: render-smoke
 
 macos: cbzone-macos
 
@@ -37,5 +46,5 @@ cbzone-macos: $(MAC_CORE_OBJ) $(MAC_BUILD)/c_backend_macos.o
 	$(OBJC) -o $@ $^ -framework Cocoa -lm
 
 clean:
-	rm -f cbzone cbzone-terminal cbzone-macos *.o
+	rm -f cbzone cbzone-terminal cbzone-macos cbzone-render-test *.o
 	rm -rf $(MAC_BUILD)
