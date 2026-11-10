@@ -675,10 +675,12 @@ int main(
         if (g->attr & IS_ALIVE && g->type & (IS_MISSILE | IS_COPTER) &&
             g->range < blocksize && g->z < 80) {
           g->attr = START_EXPLODING;
-          drawcracks();
-          pl->attr &= ~IS_ALIVE;
-          dead = True;
-          deadcount = 0;
+          if (!opt->play) {
+            drawcracks();
+            pl->attr &= ~IS_ALIVE;
+            dead = True;
+            deadcount = 0;
+          }
         }
 
     /* check to see if any salvos hit. */
@@ -687,12 +689,18 @@ int main(
       if (g->attr & IS_ALIVE && g->salvo != pl &&
           g->range < 100.0 && fabs(g->prox) < pl->criticalx &&
           fabs(g->proy) < pl->criticaly) {
+        /* Erase the cached salvo without drawing it again.  Calling
+         * drawobject while it is still alive first erases and then
+         * redraws it, leaving a ghost after the object is removed. */
+        g->attr = ERASE;
         drawobject(g, pl);
         g->attr = 0;
-        drawcracks();
-        pl->attr &= ~IS_ALIVE;
-        dead = True;
-        deadcount = 0;
+        if (!opt->play) {
+          drawcracks();
+          pl->attr &= ~IS_ALIVE;
+          dead = True;
+          deadcount = 0;
+        }
       }
 
     /* if we are dead, redraw the cracks every five turns.  after 50 */

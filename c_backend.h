@@ -12,6 +12,10 @@ typedef enum {
 int cb_backend_start(void);
 CbFrameStyle cb_backend_frame_style(void);
 void cb_backend_present(const CbFramebuffer *framebuffer);
+#ifdef CBZONE_STEREO
+void cb_backend_present_stereo(const CbFramebuffer *left,
+                               const CbFramebuffer *right);
+#endif
 int cb_backend_poll(char *key, int *x, int *y);
 void cb_backend_set_position(int x, int y);
 void cb_backend_beep(void);

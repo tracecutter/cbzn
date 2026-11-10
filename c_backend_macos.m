@@ -15,6 +15,9 @@ static BOOL right_reverse;
 static char event_queue[32];
 static unsigned int event_read;
 static unsigned int event_write;
+#ifdef CBZONE_STEREO
+static BOOL sbs_output;
+#endif
 
 static void queue_event(char key)
 {
@@ -25,17 +28,7 @@ static void queue_event(char key)
   }
 }
 
-@interface CbzoneView : NSView
-@property(nonatomic, strong) NSImage *frameImage;
-- (void)updateFramebuffer:(const CbFramebuffer *)framebuffer;
-@end
-
-@implementation CbzoneView
-
-- (BOOL)isFlipped { return YES; }
-- (BOOL)acceptsFirstResponder { return YES; }
-
-- (void)updateFramebuffer:(const CbFramebuffer *)framebuffer
+static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
 {
   static const uint8_t palette[MAX_COLORS][3] = {
     {  0,  0,  0}, { 85,221,255}, { 85,221,255}, { 85,221,255},
@@ -48,6 +41,7 @@ static void queue_event(char key)
   CGColorSpaceRef colorSpace;
   CGContextRef bitmapContext;
   CGImageRef image;
+  NSImage *result;
   int x, y;
 
   for (y = 0; y < CB_FB_HEIGHT; ++y)
@@ -67,32 +61,125 @@ static void queue_event(char key)
                                         kCGImageAlphaNoneSkipLast |
                                         kCGBitmapByteOrder32Big);
   image = CGBitmapContextCreateImage(bitmapContext);
-  self.frameImage = [[NSImage alloc] initWithCGImage:image
+  result = [[NSImage alloc] initWithCGImage:image
       size:NSMakeSize(CB_FB_WIDTH, CB_FB_HEIGHT)];
   CGImageRelease(image);
   CGContextRelease(bitmapContext);
   CGColorSpaceRelease(colorSpace);
+  return result;
+}
+
+@interface CbzoneView : NSView
+#ifdef CBZONE_STEREO
+@property(nonatomic, strong) NSImage *leftEyeImage;
+@property(nonatomic, strong) NSImage *rightEyeImage;
+#else
+@property(nonatomic, strong) NSImage *frameImage;
+#endif
+#ifdef CBZONE_STEREO
+- (void)updateLeftFramebuffer:(const CbFramebuffer *)left
+             rightFramebuffer:(const CbFramebuffer *)right;
+#else
+- (void)updateFramebuffer:(const CbFramebuffer *)framebuffer;
+#endif
+@end
+
+@implementation CbzoneView
+
+- (BOOL)isFlipped { return YES; }
+- (BOOL)acceptsFirstResponder { return YES; }
+
+#ifdef CBZONE_STEREO
+- (void)updateLeftFramebuffer:(const CbFramebuffer *)left
+             rightFramebuffer:(const CbFramebuffer *)right
+#else
+- (void)updateFramebuffer:(const CbFramebuffer *)framebuffer
+#endif
+{
+#ifdef CBZONE_STEREO
+  self.leftEyeImage = image_for_framebuffer(left);
+  self.rightEyeImage = image_for_framebuffer(right);
+#else
+  self.frameImage = image_for_framebuffer(framebuffer);
+#endif
   [self setNeedsDisplay:YES];
 }
 
 - (void)drawRect:(NSRect)dirtyRect
 {
   NSRect bounds = self.bounds;
-  CGFloat scale = MIN(bounds.size.width / CB_FB_WIDTH,
+#ifdef CBZONE_STEREO
+  NSRect leftDestination, rightDestination;
+  NSImageInterpolation interpolation;
+  CGFloat scale;
+
+  if (sbs_output) {
+    /* A half-SBS television expands each encoded half to the full panel.
+     * Compute layout in decoded-eye space, then halve only the encoded width.
+     * This preserves the 1000:700 game aspect ratio after TV expansion. */
+    CGFloat halfWidth = bounds.size.width / 2.0;
+    scale = MIN(bounds.size.width / CB_FB_WIDTH,
+                bounds.size.height / CB_FB_HEIGHT);
+    CGFloat encodedWidth = CB_FB_WIDTH * scale / 2.0;
+    CGFloat encodedHeight = CB_FB_HEIGHT * scale;
+    CGFloat inset = (halfWidth - encodedWidth) / 2.0;
+    CGFloat top = (bounds.size.height - encodedHeight) / 2.0;
+    leftDestination = NSMakeRect(inset, top, encodedWidth, encodedHeight);
+    rightDestination = NSMakeRect(halfWidth + inset, top,
+                                  encodedWidth, encodedHeight);
+    interpolation = NSImageInterpolationHigh;
+  }
+  else {
+    scale = MIN(bounds.size.width / (CB_FB_WIDTH * 2),
+                bounds.size.height / CB_FB_HEIGHT);
+    CGFloat eyeWidth = CB_FB_WIDTH * scale;
+    CGFloat eyeHeight = CB_FB_HEIGHT * scale;
+    CGFloat left = (bounds.size.width - eyeWidth * 2.0) / 2.0;
+    CGFloat top = (bounds.size.height - eyeHeight) / 2.0;
+    leftDestination = NSMakeRect(left, top, eyeWidth, eyeHeight);
+    rightDestination = NSMakeRect(left + eyeWidth, top,
+                                  eyeWidth, eyeHeight);
+    interpolation = scale < 1.0 ? NSImageInterpolationHigh
+                                : NSImageInterpolationNone;
+  }
+#else
+  CGFloat scale = MIN(bounds.size.width /
+                      CB_FB_WIDTH,
                       bounds.size.height / CB_FB_HEIGHT);
-  NSSize size = NSMakeSize(CB_FB_WIDTH * scale, CB_FB_HEIGHT * scale);
+  NSSize size = NSMakeSize(
+                          CB_FB_WIDTH * scale,
+                          CB_FB_HEIGHT * scale);
   NSRect destination = NSMakeRect((bounds.size.width - size.width) / 2.0,
                                   (bounds.size.height - size.height) / 2.0,
                                   size.width, size.height);
+  NSImageInterpolation interpolation = NSImageInterpolationNone;
+#endif
   [[NSColor blackColor] setFill];
   NSRectFill(bounds);
+#ifdef CBZONE_STEREO
+  [self.leftEyeImage drawInRect:leftDestination
+                       fromRect:NSZeroRect
+                      operation:NSCompositingOperationCopy
+                       fraction:1.0
+                 respectFlipped:YES
+                          hints:@{NSImageHintInterpolation:
+                                    @(interpolation)}];
+  [self.rightEyeImage drawInRect:rightDestination
+                        fromRect:NSZeroRect
+                       operation:NSCompositingOperationCopy
+                        fraction:1.0
+                  respectFlipped:YES
+                           hints:@{NSImageHintInterpolation:
+                                     @(interpolation)}];
+#else
   [self.frameImage drawInRect:destination
                      fromRect:NSZeroRect
                     operation:NSCompositingOperationCopy
                      fraction:1.0
                respectFlipped:YES
                         hints:@{NSImageHintInterpolation:
-                                  @(NSImageInterpolationNone)}];
+                                  @(interpolation)}];
+#endif
 
 }
 
@@ -159,6 +246,16 @@ static void queue_event(char key)
 
 @end
 
+/* AppKit borderless windows do not become key by default. The HDMI SBS
+ * presenter is borderless, but must still own keyboard controls. */
+@interface CbzoneWindow : NSWindow
+@end
+
+@implementation CbzoneWindow
+- (BOOL)canBecomeKeyWindow { return YES; }
+- (BOOL)canBecomeMainWindow { return YES; }
+@end
+
 @interface CbzoneWindowDelegate : NSObject <NSWindowDelegate>
 @end
 
@@ -178,7 +275,7 @@ static void queue_event(char key)
 }
 @end
 
-static NSWindow *gameWindow;
+static CbzoneWindow *gameWindow;
 static CbzoneView *gameView;
 static CbzoneWindowDelegate *windowDelegate;
 
@@ -199,24 +296,70 @@ static void pump_events(BOOL wait)
 
 int cb_backend_start(void)
 {
+#ifdef CBZONE_STEREO
+  NSScreen *outputScreen = nil;
+  NSRect frame;
+  NSWindowStyleMask style;
+#else
   NSRect frame = NSMakeRect(0, 0, 1000, 700);
+#endif
   [NSApplication sharedApplication];
   [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+#ifdef CBZONE_STEREO
+  if (NSScreen.screens.count > 1) {
+    NSScreen *mainScreen = NSScreen.mainScreen;
+    for (NSScreen *screen in NSScreen.screens)
+      if (screen != mainScreen) { outputScreen = screen; break; }
+  }
+  sbs_output = outputScreen != nil;
+  frame = sbs_output ? outputScreen.frame
+                     : NSMakeRect(0, 0, CB_FB_WIDTH * 2, CB_FB_HEIGHT);
+  style = sbs_output ? NSWindowStyleMaskBorderless
+                     : NSWindowStyleMaskTitled |
+                       NSWindowStyleMaskClosable |
+                       NSWindowStyleMaskMiniaturizable |
+                       NSWindowStyleMaskResizable;
+  gameView = [[CbzoneView alloc]
+    initWithFrame:NSMakeRect(0, 0, frame.size.width, frame.size.height)];
+#else
   gameView = [[CbzoneView alloc] initWithFrame:frame];
-  gameWindow = [[NSWindow alloc]
+#endif
+  gameWindow = [[CbzoneWindow alloc]
     initWithContentRect:frame
+#ifdef CBZONE_STEREO
+              styleMask:style
+#else
               styleMask:NSWindowStyleMaskTitled |
                         NSWindowStyleMaskClosable |
                         NSWindowStyleMaskMiniaturizable |
                         NSWindowStyleMaskResizable
+#endif
                 backing:NSBackingStoreBuffered
                   defer:NO];
   windowDelegate = [[CbzoneWindowDelegate alloc] init];
   gameWindow.delegate = windowDelegate;
-  gameWindow.title = @"CBZone";
+  gameWindow.title =
+#ifdef CBZONE_STEREO
+    @"CBZone Stereo";
+#else
+    @"CBZone";
+#endif
   gameWindow.contentView = gameView;
-  gameWindow.aspectRatio = NSMakeSize(CB_FB_WIDTH, CB_FB_HEIGHT);
+#ifdef CBZONE_STEREO
+  if (sbs_output) {
+    gameWindow.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
+    [gameWindow setFrame:outputScreen.frame display:NO];
+  }
+  else {
+    gameWindow.aspectRatio = NSMakeSize(CB_FB_WIDTH * 2, CB_FB_HEIGHT);
+    [gameWindow center];
+  }
+#else
+  gameWindow.aspectRatio = NSMakeSize(
+    CB_FB_WIDTH,
+    CB_FB_HEIGHT);
   [gameWindow center];
+#endif
   [gameWindow makeKeyAndOrderFront:nil];
   [gameWindow makeFirstResponder:gameView];
   [NSApp finishLaunching];
@@ -229,12 +372,28 @@ CbFrameStyle cb_backend_frame_style(void) { return CB_FRAME_VECTOR; }
 
 void cb_backend_present(const CbFramebuffer *framebuffer)
 {
+#ifdef CBZONE_STEREO
+  cb_backend_present_stereo(framebuffer, framebuffer);
+#else
   @autoreleasepool {
     [gameView updateFramebuffer:framebuffer];
     [gameView displayIfNeeded];
     pump_events(NO);
   }
+#endif
 }
+
+#ifdef CBZONE_STEREO
+void cb_backend_present_stereo(const CbFramebuffer *left,
+                               const CbFramebuffer *right)
+{
+  @autoreleasepool {
+    [gameView updateLeftFramebuffer:left rightFramebuffer:right];
+    [gameView displayIfNeeded];
+    pump_events(NO);
+  }
+}
+#endif
 
 int cb_backend_poll(char *key, int *x, int *y)
 {

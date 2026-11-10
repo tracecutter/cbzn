@@ -365,6 +365,9 @@ void xhairs (aligned)
 void drawhorizon(azm)
      float azm;
 {
+#ifdef CBZONE_STEREO
+  gprsetstereodisparity(0);
+#endif
   static short horizon[] = {500, 240, 500, 240, 500, 240, 500, 240,
                               500, 240, 500, 240, 500, 240, 500, 240,
                               500, 240, 500, 240, 500, 240, 500, 240,
@@ -495,6 +498,9 @@ void drawhorizon(azm)
   }
   else
     moon = False;
+#ifdef CBZONE_STEREO
+  gprsetstereodisparity(CB_STEREO_DASHBOARD_DISPARITY);
+#endif
 }
 
 void drawcracks()

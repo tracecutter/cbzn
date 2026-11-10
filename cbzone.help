@@ -16,6 +16,7 @@ The following options are allowed:
    [-landers n]
         Specifies the number of landers and selects the legacy/custom scheduler.
    [-original]
+   [-p | --play]
         Selects the default Atari-style encounter progression.  Put this after
         population options if you want it to override them.
    [-scores]
@@ -24,6 +25,10 @@ The following options are allowed:
         Prints out the version.
    [-coptersonly]
         A practice mode involving only helicopters.
+
+   -p, --play
+        Free-drive mode. Enemies continue to move and fire, but their salvos
+        and ramming attacks cannot kill the player.
    [-nooutput]
         Game will generally not produce text output to a tty.  Useful
         when running the game from a menu.

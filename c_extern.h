@@ -45,6 +45,9 @@ extern void drawrectangle(
 extern void drawframerectangle(int, int, int, int, int);
 extern Bool gprframehasdetails(void);
 extern void gprsettanksremaining(int);
+#ifdef CBZONE_STEREO
+extern void gprsetstereodisparity(int);
+#endif
 extern void flushwindow(
 #if FunctionPrototypes
 #endif
@@ -124,6 +127,10 @@ extern void polyline(
         int /* number */
 #endif
 );
+#ifdef CBZONE_STEREO
+extern void stereomultiline(XSegment *, XSegment *, int);
+extern void stereopolyline(XPoint *, XPoint *, int);
+#endif
 extern void printstring(
 #if FunctionPrototypes
         int /* x */,

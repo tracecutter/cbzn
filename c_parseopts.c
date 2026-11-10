@@ -75,7 +75,7 @@ int getoptionint(s)
  *
  *  since options are more than one letter, we can't use getopt.
  */
-#define MAXOPTIONS 16
+#define MAXOPTIONS 20
 #define OPTIONINT 7
 void parseopt(argc, argv, status)
      int argc;
@@ -89,7 +89,7 @@ void parseopt(argc, argv, status)
     "-xrm", "-delay", "-blocks", "-landers", "-tanks", "-missiles",
     "-salvos", "-coptersonly", "-quiet", "-scores", "-original",
     "-version", "-help", "-nooutput", "-mono", "-cursor",
-    "-defaultcolormap", "-nofullscreen"};
+    "-defaultcolormap", "-nofullscreen", "-p", "--play"};
 
 #ifdef WIN32
   // Eric Fogelin: Fixed options (original game, in mono color, quiet)
@@ -167,6 +167,11 @@ void parseopt(argc, argv, status)
     case 17:                    /* fullscreen */
       opt->fullscreen = False;
       break;
+    case 18:                    /* short free-drive mode */
+    case 19:                    /* long free-drive mode */
+      opt->play = True;
+      opt->practice = True;
+      break;
     }
   }
 #endif //X11
@@ -232,5 +237,7 @@ void parseopt(argc, argv, status)
       opt->msalvos == opt->menemies))
     opt->practice = False;
   else
+    opt->practice = True;
+  if (opt->play)
     opt->practice = True;
 }

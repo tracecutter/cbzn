@@ -2,5 +2,8 @@ cbzone
 cbzone-terminal
 cbzone-macos
 cbzone-render-test
+cbzone-stereo-macos
 build-macos/
+build-stereo-macos/
+build-stereo-test/
 *.o

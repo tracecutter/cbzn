@@ -112,11 +112,16 @@ int cb_backend_start(void)
 }
 CbFrameStyle cb_backend_frame_style(void) { return CB_FRAME_VECTOR; }
 
-void cb_backend_present(const CbFramebuffer *framebuffer)
+static void present_frame(const CbFramebuffer *right,
+                          const CbFramebuffer *left)
 {
   frames++;
-  if (frames == 1 || frames == 30 || frames == 120 || frames == 300)
-    print_checkpoint(framebuffer);
+  if (frames == 1 || frames == 30 || frames == 120 || frames == 300) {
+    print_checkpoint(right);
+    if (left)
+      printf("frame %u left-pixels %016llx\n", frames,
+             (unsigned long long) pixel_hash(left));
+  }
   if (frames == 300) {
     long long duration = elapsed_us();
     if (duration > 2000000LL) {
@@ -129,6 +134,19 @@ void cb_backend_present(const CbFramebuffer *framebuffer)
     exit(0);
   }
 }
+
+void cb_backend_present(const CbFramebuffer *framebuffer)
+{
+  present_frame(framebuffer, NULL);
+}
+
+#ifdef CBZONE_STEREO
+void cb_backend_present_stereo(const CbFramebuffer *left,
+                               const CbFramebuffer *right)
+{
+  present_frame(right, left);
+}
+#endif
 
 int cb_backend_poll(char *key, int *x, int *y)
 {

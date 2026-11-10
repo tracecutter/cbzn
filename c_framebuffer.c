@@ -8,6 +8,17 @@
 #include "c_hershey_simplex.h"
 
 CbFramebuffer cb_framebuffer;
+CbFramebuffer cb_framebuffer_left;
+static CbFramebuffer *selected_framebuffer = &cb_framebuffer;
+
+/* Keep the original implementation readable while allowing a stereo build to
+ * direct the same drawing primitives at either eye. */
+#define cb_framebuffer (*selected_framebuffer)
+
+void cb_fb_select(CbFramebuffer *framebuffer)
+{
+  selected_framebuffer = framebuffer;
+}
 
 typedef struct {
   int glyph_width;

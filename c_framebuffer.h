@@ -52,7 +52,9 @@ typedef struct {
 } CbFramebuffer;
 
 extern CbFramebuffer cb_framebuffer;
+extern CbFramebuffer cb_framebuffer_left;
 
+void cb_fb_select(CbFramebuffer *framebuffer);
 void cb_fb_clear(void);
 void cb_fb_set_draw_color(int color);
 void cb_fb_set_text_color(int color);

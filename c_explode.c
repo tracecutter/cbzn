@@ -49,6 +49,9 @@ void calcpointsV(dc, method, index, g, pl)
     prz = -ry*sp + rz*cp;
     new->x = 500 + prx / pry * 450;
     new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
   }
 }
  
@@ -103,6 +106,9 @@ void calcpointsVI(dc, method, index, g, pl)
       pry = 10.0;
     new->x = 500 + prx / pry * 450;
     new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
   }
 }
  
@@ -300,8 +306,10 @@ void explodeobject(g, pl)
   gprsetdrawvalue(opt->cpi[COLOR_BG]);
   for (i=0; i<p; i++) {
     dc = &g->dc[i];
-    if (dc->last)
+    if (dc->last) {
       displayobject(dc);
+      dc->last = False;
+    }
   }
   if (g->attr & EXERASE || g->ecount >= 40) {
     g->attr = 0;
@@ -411,10 +419,19 @@ void explodesalvo (g, pl)
   static float gravity = 1.0;
   int i, j;
   Coord2dp point, first;
+#ifdef CBZONE_STEREO
+  Coord2dp leftpoint, leftfirst;
+#endif
 
   if (g->dc[0].last) {
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
+#ifdef CBZONE_STEREO
+    stereomultiline((XSegment *) g->dc[0].points,
+                    (XSegment *) g->dc[0].leftpoints, 5);
+#else
     multiline(g->dc[0].points, 5);
+#endif
+    g->dc[0].last = False;
   }
 
   if (g->attr & EXERASE || g->ecount >= SALVO_EXPLOSION_TICKS) {
@@ -459,9 +476,22 @@ void explodesalvo (g, pl)
       point->x = first->x = 500 + mrx[i] / mry[i] * 450;
       first->y = 260 - mrz[i] / mry[i] * 450;
       point->y = first->y+2;
+#ifdef CBZONE_STEREO
+      leftfirst = g->dc[0].leftpoints + (first - g->dc[0].points);
+      leftpoint = g->dc[0].leftpoints + (point - g->dc[0].points);
+      leftpoint->x = leftfirst->x = first->x +
+        CB_STEREO_WORLD_DISPARITY(mry[i]);
+      leftfirst->y = first->y;
+      leftpoint->y = point->y;
+#endif
       point++;
     }
+#ifdef CBZONE_STEREO
+    stereomultiline((XSegment *) g->dc[0].points,
+                    (XSegment *) g->dc[0].leftpoints, 5);
+#else
     multiline(g->dc[0].points, 5);
+#endif
     g->dc[0].last = True;
   }
   else

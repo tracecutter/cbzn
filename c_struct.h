@@ -29,6 +29,7 @@ typedef struct {
   Bool copters;              /* just helicopters        */
   Bool loud;                 /* to beep, or not to beep */
   Bool practice;             /* valid score?            */
+  Bool play;                 /* free-drive, invulnerable player */
   Bool output;               /* print messages to tty?  */
   Bool scores;
   Bool version;
@@ -82,6 +83,9 @@ typedef struct {                /* the information in this */
   int basecolor;                /* a call to drawobject or */
   Bool fades;                /* explode object          */
   Coord2d points[60];
+#ifdef CBZONE_STEREO
+  Coord2d leftpoints[60];
+#endif
   Float3d pos;
   Float3d vel;
   float cta, sta, ctp, stp;

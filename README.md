@@ -24,6 +24,11 @@ legacy/custom scheduler; for example:
 
 Use `-original` after population options to return to the faithful profile.
 
+Use `-p` or `--play` for an invulnerable free-drive session. Enemies retain
+their normal movement and firing behaviour, but their salvos are harmless and
+missile or copter impacts cannot kill the player. Player movement and firing
+remain available, making this useful for exploring geometry and stereo depth.
+
 Framebuffer text uses the classic Hershey `futural` (Simplex) single-line
 stroke data. The compact printable-ASCII table is vendored in
 `c_hershey_simplex.h`; the terminal backend retains the original characters
@@ -123,3 +128,26 @@ drawn pixels, semantic text, cabinet-frame geometry, or tanks-remaining state
 changed. It also rejects a deliberately coarse, noticeable slowdown when the
 headless 300-frame run exceeds two seconds. It does not yet generate image
 diffs or detailed performance diagnostics.
+
+## Native macOS stereo build
+
+Build and run the parallel side-by-side stereo client with:
+
+```sh
+make stereo-macos
+./cbzone-stereo-macos -quiet
+```
+
+The left eye is displayed on the left and the existing, gameplay-authoritative
+right eye is displayed on the right. The window opens at the full 2000 by 700
+logical stereo resolution and remains resizable when only one display is
+connected. On an extended desktop, the stereo client automatically covers the
+first non-main display with aspect-correct half-width SBS output for a 3D TV.
+`make test` checks both the original monocular baseline and deterministic
+left-eye stereo checkpoints.
+
+Stereo depth is intentionally bounded for viewing comfort. The horizon is at
+zero disparity, 3D world geometry ranges from zero to three logical pixels of
+disparity, and the dashboard/crosshair plane uses eight pixels. Consequently,
+even geometry at the near clip remains behind the cabinet aperture instead of
+crossing in front of it.

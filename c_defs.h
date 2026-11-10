@@ -13,6 +13,25 @@
 #define FRAME_MAJOR 0
 #define FRAME_MINOR 1
 
+#ifdef CBZONE_STEREO
+/* Parallel cameras: the right eye remains authoritative at prx; the left eye
+ * is translated laterally by a small world-space interocular distance. */
+#define CB_STEREO_EYE_SEPARATION 4.0f
+#define CB_STEREO_DASHBOARD_DISPARITY 18
+#define CB_STEREO_WORLD_MAX_DISPARITY \
+  ((float) CB_STEREO_DASHBOARD_DISPARITY)
+#define CB_STEREO_WORLD_DISPARITY(pry)                                \
+  (CB_STEREO_EYE_SEPARATION * 450.0f / (pry) >                       \
+   CB_STEREO_WORLD_MAX_DISPARITY                                     \
+   ? CB_STEREO_WORLD_MAX_DISPARITY                                   \
+   : CB_STEREO_EYE_SEPARATION * 450.0f / (pry))
+#define CB_STEREO_PROJECT_LEFT(dc, point, prx, pry) do {                 \
+  Coord2dp cb_left = (dc)->leftpoints + ((point) - (dc)->points);       \
+  cb_left->x = (point)->x + CB_STEREO_WORLD_DISPARITY(pry);             \
+  cb_left->y = (point)->y;                                               \
+} while (0)
+#endif
+
 /* some tolerances for certain objects */
 #define BMT_TOL 14400           /* tank      */
 #define BMC_TOL 6000            /* copter    */

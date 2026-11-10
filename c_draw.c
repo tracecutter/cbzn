@@ -37,6 +37,9 @@ void calcpointsI(dc, method, index, g, pl)
       prz = old->z + dc->pos.z;
       new->x = 500 + prx / pry * 450;
       new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+      CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
     }
 }
  
@@ -76,6 +79,9 @@ void calcpointsII(dc, method, index, g, pl)
     prz = old->z + dc->pos.z;
     new->x = 500 + prx / pry * 450;
     new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
   }
 }
  
@@ -118,6 +124,9 @@ void calcpointsIII(dc, method, index, g, pl)
     prz = old->z + dc->pos.z;
     new->x = 500 + prx / pry * 450;
     new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
   }
 }
  
@@ -163,6 +172,9 @@ void calcpointsIV(dc, method, index, g, pl)
     prz = old->z + dc->pos.z;
     new->x = 500 + prx / pry * 450;
     new->y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+#endif
   }
 }
  
@@ -178,11 +190,22 @@ void displayobject(dc)
 
   point=dc->points;
   for (i=dc->s->pnum; *i; i++) {
+#ifdef CBZONE_STEREO
+    stereopolyline((XPoint *) point,
+                   (XPoint *) (dc->leftpoints + (point - dc->points)), *i);
+#else
     polyline(point, *i);
+#endif
     point += *i;
   }
   for (i=dc->s->mnum; *i; i++) {
+#ifdef CBZONE_STEREO
+    stereomultiline((XSegment *) point,
+                    (XSegment *) (dc->leftpoints + (point - dc->points)),
+                    *i>>1);
+#else
     multiline(point, *i>>1);
+#endif
     point += *i;
   }
 }
@@ -327,6 +350,7 @@ void drawobject(g, pl)
   if (dc->last) {
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
     displayobject(dc);
+    dc->last = False;
   }
   if (g->attr & ERASE) return;
 
