@@ -30,6 +30,7 @@ typedef long LONG;
 #include "c_defs.h"
 #include "c_struct.h"
 #include "c_extern.h"
+#include "c_audio.h"
 #include "c_encounter.h"
 
 #define TANKDIR "/var/tmp/"

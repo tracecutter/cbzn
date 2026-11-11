@@ -3,7 +3,10 @@ cbzone-terminal
 cbzone-macos
 cbzone-render-test
 cbzone-stereo-macos
+cbzone-anal
+cbzone-audio-test-pattern.wav
 build-macos/
 build-stereo-macos/
+build-anal-macos/
 build-stereo-test/
 *.o

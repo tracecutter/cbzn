@@ -1,5 +1,6 @@
 #include "c_includ.h"
 
+#include "c_audio.h"
 #include "c_backend.h"
 #include "c_framebuffer.h"
 
@@ -63,6 +64,7 @@ void gprinqconfig(int *argc, char *argv[])
   for (i = 0; i < MAX_COLORS; ++i)
     opt->cpi[i] = i;
   parseopt(*argc, argv, True);
+  cb_audio_set(CB_AUDIO_ENABLED, opt->loud ? 1.0f : 0.0f);
   select_right_eye();
   cb_fb_clear();
   cb_fb_set_draw_color(COLOR_FG + 1);
@@ -244,7 +246,10 @@ void gprsetclippingactive(Bool flag)
   select_right_eye();
 #endif
 }
-void tonetime(void) { if (opt->loud) cb_backend_beep(); }
+void tonetime(void)
+{
+  cb_audio_event(CB_AUDIO_ALERT, 1.0f);
+}
 
 void timeclock(CbTime *value)
 {

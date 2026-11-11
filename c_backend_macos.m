@@ -1,6 +1,8 @@
 #import <Cocoa/Cocoa.h>
+#import <AVFoundation/AVFoundation.h>
 
 #include "c_backend.h"
+#include "c_audio_engine.h"
 #include "c_colors.h"
 
 extern int paused;
@@ -15,6 +17,10 @@ static BOOL right_reverse;
 static char event_queue[32];
 static unsigned int event_read;
 static unsigned int event_write;
+static BOOL audio_enabled = YES;
+static AVAudioEngine *audioEngine;
+static AVAudioSourceNode *audioSource;
+static double audio_output_latency_ms;
 #ifdef CBZONE_STEREO
 static BOOL sbs_output;
 #endif
@@ -28,6 +34,7 @@ static void queue_event(char key)
   }
 }
 
+#ifndef CBZONE_ANAGLYPH
 static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
 {
   static const uint8_t palette[MAX_COLORS][3] = {
@@ -68,11 +75,53 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
   CGColorSpaceRelease(colorSpace);
   return result;
 }
+#endif
+
+#ifdef CBZONE_ANAGLYPH
+static NSImage *image_for_anaglyph(const CbFramebuffer *left,
+                                   const CbFramebuffer *right)
+{
+  static uint8_t rgba[CB_FB_HEIGHT][CB_FB_WIDTH][4];
+  CGColorSpaceRef colorSpace;
+  CGContextRef bitmapContext;
+  CGImageRef image;
+  NSImage *result;
+  int x, y;
+
+  for (y = 0; y < CB_FB_HEIGHT; ++y)
+    for (x = 0; x < CB_FB_WIDTH; ++x) {
+      BOOL leftOn = left->pixels[y][x] != 0;
+      BOOL rightOn = right->pixels[y][x] != 0;
+      rgba[y][x][0] = leftOn ? 255 : 0;
+      rgba[y][x][1] = rightOn ? 255 : 0;
+      rgba[y][x][2] = rightOn ? 255 : 0;
+      rgba[y][x][3] = 255;
+    }
+  colorSpace = CGColorSpaceCreateDeviceRGB();
+  bitmapContext = CGBitmapContextCreate(&rgba[0][0][0],
+                                        CB_FB_WIDTH, CB_FB_HEIGHT,
+                                        8, CB_FB_WIDTH * 4,
+                                        colorSpace,
+                                        kCGImageAlphaNoneSkipLast |
+                                        kCGBitmapByteOrder32Big);
+  image = CGBitmapContextCreateImage(bitmapContext);
+  result = [[NSImage alloc] initWithCGImage:image
+      size:NSMakeSize(CB_FB_WIDTH, CB_FB_HEIGHT)];
+  CGImageRelease(image);
+  CGContextRelease(bitmapContext);
+  CGColorSpaceRelease(colorSpace);
+  return result;
+}
+#endif
 
 @interface CbzoneView : NSView
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+@property(nonatomic, strong) NSImage *anaglyphImage;
+#else
 @property(nonatomic, strong) NSImage *leftEyeImage;
 @property(nonatomic, strong) NSImage *rightEyeImage;
+#endif
 #else
 @property(nonatomic, strong) NSImage *frameImage;
 #endif
@@ -97,8 +146,12 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
 #endif
 {
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+  self.anaglyphImage = image_for_anaglyph(left, right);
+#else
   self.leftEyeImage = image_for_framebuffer(left);
   self.rightEyeImage = image_for_framebuffer(right);
+#endif
 #else
   self.frameImage = image_for_framebuffer(framebuffer);
 #endif
@@ -109,6 +162,15 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
 {
   NSRect bounds = self.bounds;
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+  CGFloat scale = MIN(bounds.size.width / CB_FB_WIDTH,
+                      bounds.size.height / CB_FB_HEIGHT);
+  NSSize size = NSMakeSize(CB_FB_WIDTH * scale, CB_FB_HEIGHT * scale);
+  NSRect destination = NSMakeRect((bounds.size.width - size.width) / 2.0,
+                                  (bounds.size.height - size.height) / 2.0,
+                                  size.width, size.height);
+  NSImageInterpolation interpolation = NSImageInterpolationNone;
+#else
   NSRect leftDestination, rightDestination;
   NSImageInterpolation interpolation;
   CGFloat scale;
@@ -142,6 +204,7 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
     interpolation = scale < 1.0 ? NSImageInterpolationHigh
                                 : NSImageInterpolationNone;
   }
+#endif
 #else
   CGFloat scale = MIN(bounds.size.width /
                       CB_FB_WIDTH,
@@ -157,6 +220,15 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
   [[NSColor blackColor] setFill];
   NSRectFill(bounds);
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+  [self.anaglyphImage drawInRect:destination
+                        fromRect:NSZeroRect
+                       operation:NSCompositingOperationCopy
+                        fraction:1.0
+                  respectFlipped:YES
+                           hints:@{NSImageHintInterpolation:
+                                     @(interpolation)}];
+#else
   [self.leftEyeImage drawInRect:leftDestination
                        fromRect:NSZeroRect
                       operation:NSCompositingOperationCopy
@@ -171,6 +243,7 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
                   respectFlipped:YES
                            hints:@{NSImageHintInterpolation:
                                      @(interpolation)}];
+#endif
 #else
   [self.frameImage drawInRect:destination
                      fromRect:NSZeroRect
@@ -294,10 +367,49 @@ static void pump_events(BOOL wait)
   } while (event);
 }
 
+static void start_audio(void)
+{
+  NSError *error = nil;
+  AVAudioFormat *format;
+
+  audioEngine = [[AVAudioEngine alloc] init];
+  format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000.0
+                                                          channels:2];
+  audioSource = [[AVAudioSourceNode alloc]
+    initWithFormat:format
+      renderBlock:^OSStatus(BOOL *silence,
+                            const AudioTimeStamp *timestamp,
+                            AVAudioFrameCount frameCount,
+                            AudioBufferList *outputData) {
+        float *left = outputData->mBuffers[0].mData;
+        float *right = outputData->mBuffers[1].mData;
+        (void) silence;
+        (void) timestamp;
+        cb_audio_engine_render(left, right, frameCount, 48000.0f);
+        return noErr;
+      }];
+  [audioEngine attachNode:audioSource];
+  [audioEngine connect:audioSource to:audioEngine.mainMixerNode format:format];
+  if (![audioEngine startAndReturnError:&error]) {
+    fprintf(stderr, "Unable to start audio: %s\n",
+            error.localizedDescription.UTF8String);
+    audioEngine = nil;
+    audioSource = nil;
+  }
+  else {
+    audio_output_latency_ms =
+      audioSource.outputPresentationLatency * 1000.0;
+    fprintf(stderr, "audio: CoreAudio reported output latency %.1f ms\n",
+            audio_output_latency_ms);
+  }
+}
+
 int cb_backend_start(void)
 {
 #ifdef CBZONE_STEREO
+#ifndef CBZONE_ANAGLYPH
   NSScreen *outputScreen = nil;
+#endif
   NSRect frame;
   NSWindowStyleMask style;
 #else
@@ -306,6 +418,14 @@ int cb_backend_start(void)
   [NSApplication sharedApplication];
   [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+  frame = NSMakeRect(0, 0, CB_FB_WIDTH, CB_FB_HEIGHT);
+  style = NSWindowStyleMaskTitled |
+          NSWindowStyleMaskClosable |
+          NSWindowStyleMaskMiniaturizable |
+          NSWindowStyleMaskResizable;
+  sbs_output = NO;
+#else
   if (NSScreen.screens.count > 1) {
     NSScreen *mainScreen = NSScreen.mainScreen;
     for (NSScreen *screen in NSScreen.screens)
@@ -319,6 +439,7 @@ int cb_backend_start(void)
                        NSWindowStyleMaskClosable |
                        NSWindowStyleMaskMiniaturizable |
                        NSWindowStyleMaskResizable;
+#endif
   gameView = [[CbzoneView alloc]
     initWithFrame:NSMakeRect(0, 0, frame.size.width, frame.size.height)];
 #else
@@ -340,12 +461,20 @@ int cb_backend_start(void)
   gameWindow.delegate = windowDelegate;
   gameWindow.title =
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+    @"CBZone Anaglyph";
+#else
     @"CBZone Stereo";
+#endif
 #else
     @"CBZone";
 #endif
   gameWindow.contentView = gameView;
 #ifdef CBZONE_STEREO
+#ifdef CBZONE_ANAGLYPH
+  gameWindow.aspectRatio = NSMakeSize(CB_FB_WIDTH, CB_FB_HEIGHT);
+  [gameWindow center];
+#else
   if (sbs_output) {
     gameWindow.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
     [gameWindow setFrame:outputScreen.frame display:NO];
@@ -354,6 +483,7 @@ int cb_backend_start(void)
     gameWindow.aspectRatio = NSMakeSize(CB_FB_WIDTH * 2, CB_FB_HEIGHT);
     [gameWindow center];
   }
+#endif
 #else
   gameWindow.aspectRatio = NSMakeSize(
     CB_FB_WIDTH,
@@ -364,6 +494,7 @@ int cb_backend_start(void)
   [gameWindow makeFirstResponder:gameView];
   [NSApp finishLaunching];
   [NSApp activateIgnoringOtherApps:YES];
+  start_audio();
   pump_events(NO);
   return 1;
 }
@@ -419,7 +550,23 @@ void cb_backend_set_position(int x, int y)
   control_y = y;
 }
 
-void cb_backend_beep(void) { NSBeep(); }
+void cb_backend_audio_event(CbAudioEvent event, float intensity)
+{
+  (void) intensity;
+  if (!audio_enabled) return;
+  if (event == CB_AUDIO_ALERT)
+    NSBeep();
+  else {
+    cb_audio_engine_event(event, intensity);
+  }
+}
+
+void cb_backend_audio_set(CbAudioParameter parameter, float value)
+{
+  if (parameter == CB_AUDIO_ENABLED)
+    audio_enabled = value != 0.0f;
+  cb_audio_engine_set(parameter, value);
+}
 
 void cb_backend_wait_for_key(char wanted)
 {

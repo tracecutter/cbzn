@@ -19,6 +19,7 @@ while read -r word frame component expected; do
       text) description="semantic text content or placement changed" ;;
       frame) description="cabinet-frame geometry or styling changed" ;;
       tanks) description="tanks-remaining dashboard state changed" ;;
+      audio) description="semantic audio event stream changed" ;;
       left-pixels) description="left-eye drawn pixels changed" ;;
       *) description="unknown checkpoint component changed" ;;
     esac

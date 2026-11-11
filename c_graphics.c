@@ -362,6 +362,87 @@ void xhairs (aligned)
   draw = !draw;
 }
 
+/* Atari's MTN0 moon is a deliberately angular crescent, with a second inner
+ * stroke and two small surface marks.  Keep it vector-native so it scales
+ * cleanly on the framebuffer and phosphor backends. */
+static int make_moon(XSegment *lines, int x, int y)
+{
+  /* dx, dy and beam intensity from BZMTNS.MAC MTN0.  Intensity zero is
+   * a positioning move; every other command emits a segment. */
+  static const short command[][3] = {
+    {5,-12,7}, {0,-12,7}, {-8,-12,7}, {-12,-12,7}, {-12,-3,7},
+    {-12,3,7}, {12,-9,7}, {12,-3,7}, {12,3,7}, {12,9,7}, {6,12,7},
+    {0,12,7}, {-4,12,7}, {-11,12,7},
+    {-13,3,0}, {-15,-4,2}, {-10,-8,2}, {-5,-11,2}, {-2,-13,2}, {6,-15,2},
+    {27,3,0}, {0,-4,5}, {6,-1,5}, {6,11,5}, {-4,-1,5}, {-1,2,5},
+    {18,20,0}, {-3,-3,5}, {1,3,5}, {-3,1,5}, {0,6,5}, {1,1,2}
+  };
+  int i, count = 0, sx = 0, sy = 0;
+  for (i = 0; i < (int) (sizeof(command) / sizeof(command[0])); ++i) {
+    int next_x = sx + command[i][0];
+    int next_y = sy + command[i][1];
+    if (command[i][2]) {
+      lines[count].x1 = x + 27 + sx * 3 / 5;
+      lines[count].y1 = y + 2 - sy * 3 / 5;
+      lines[count].x2 = x + 27 + next_x * 3 / 5;
+      lines[count].y2 = y + 2 - next_y * 3 / 5;
+      ++count;
+    }
+    sx = next_x;
+    sy = next_y;
+  }
+  return count;
+}
+
+typedef struct {
+  int active;
+  int age;
+  int vx;
+  int vy;
+} VolcanoRock;
+
+/* BZONE's VOLCNO launches at most five point-vectors, gives each a small
+ * horizontal velocity, and subtracts one unit of vertical velocity per
+ * frame.  A private generator avoids perturbing gameplay randomness. */
+static int make_volcano(XSegment *rocks, int anchor_x, int anchor_y)
+{
+  static VolcanoRock state[5];
+  static unsigned int random_state = 0x16703u;
+  int i, count = 0;
+  for (i = 0; i < 5; ++i) {
+    if (!state[i].active) {
+      random_state = random_state * 1103515245u + 12345u;
+      if ((random_state & 7u) == 0) {
+        int speed;
+        state[i].active = 1;
+        state[i].age = 0;
+        speed = 1 + (int) ((random_state >> 8) & 3u);
+        state[i].vx = (random_state & 0x4000u) ? speed : -speed;
+        /* Original positions are fixed-point vector coordinates; mapping
+         * them one-for-one to framebuffer pixels sent the rocks much too
+         * high.  This range matches the cabinet's compact plume. */
+        state[i].vy = 5 + (int) ((random_state >> 16) & 3u);
+      }
+    }
+    if (state[i].active) {
+      int x = anchor_x + state[i].vx * state[i].age;
+      int y = anchor_y - state[i].vy * state[i].age +
+              state[i].age * (state[i].age - 1) / 2;
+      if (++state[i].age >= 31 || y >= anchor_y + 2)
+        state[i].active = 0;
+      else {
+        /* The original vector dots bloomed on a CRT.  A three-pixel dash
+         * preserves that apparent size on a sharp LCD/TV. */
+        rocks[count].x1 = x - 1;
+        rocks[count].x2 = x + 1;
+        rocks[count].y1 = rocks[count].y2 = y;
+        ++count;
+      }
+    }
+  }
+  return count;
+}
+
 void drawhorizon(azm)
      float azm;
 {
@@ -383,25 +464,34 @@ void drawhorizon(azm)
   static int number = 0;
   static float rdc = 0.01745329251;
   static float scale = 15.0;
-  static int numclust[] = {8, 12, 10, 12, 10, 10};
-  static int clustux[][12] = {150, 140, 150, 60, 85, -100, -50, -150, 0, 0,
-                                0, 0, 150, 50, 75, 0, 0, 7, 0, -40, 0, -110,
-                                -25, -150, 150, 115, 115, 105, 115, -10, 0,
-                                -125, -85, -150, 0, 0, 150, 130, 150, 10, 25,
-                                -35, -35, 0, -35, -140, -110, -150, 150, -10,
-                                25, -70, -50, -125, -125, -100, -125, -150,
-                                0, 0, 150, 100, 140, 0, 0, -30, 0, -120, -60,
-                                -150, 0, 0};
-  static int clustuy[][12] = {160, 220, 160, 250, 225, 245, 250, 240, 0, 0, 0,
-                                0, 240, 227, 245, 190, 190, 215, 190, 225, 190,
-                                213, 240, 200, 200, 189, 189, 225, 189, 244,
-                                250, 165, 213, 135, 0, 0, 135, 200, 135, 210,
-                                225, 165, 165, 230, 165, 228, 210, 215, 215,
-                                217, 230, 195, 210, 150, 150, 210, 150, 173,
-                                0, 0, 173, 209, 225, 170, 170, 225, 170, 230,
-                                200, 160, 0, 0};
-  static int pt[2];
+  static int numclust[] = {8, 12, 10, 12, 10, 16};
+  static int clustux[][16] = {
+    {150, 140, 150, 60, 85, -100, -50, -150, 0, 0, 0, 0},
+    {150, 50, 75, 0, 0, 7, 0, -40, 0, -110, -25, -150},
+    {150, 115, 115, 105, 115, -10, 0, -125, -85, -150, 0, 0},
+    {150, 130, 150, 10, 25, -35, -35, 0, -35, -140, -110, -150},
+    {150, -10, 25, -70, -50, -125, -125, -100, -125, -150, 0, 0},
+    {-160, -150, -150, -15, -15, -8, -8, 0,
+       0,    8,    8,  16,  16, 150, 150, 156}
+  };
+  static int clustuy[][16] = {
+    {160, 220, 160, 250, 225, 245, 250, 240, 0, 0, 0, 0},
+    {240, 227, 245, 190, 190, 215, 190, 225, 190, 213, 240, 200},
+    {200, 189, 189, 225, 189, 244, 250, 165, 213, 135, 0, 0},
+    {135, 200, 135, 210, 225, 165, 165, 230, 165, 228, 210, 215},
+    {215, 217, 230, 195, 210, 150, 150, 210, 150, 173, 0, 0},
+    {215, 240, 240, 170, 170, 158, 158, 168,
+     168, 158, 158, 170, 170, 240, 240, 177}
+  };
+  /* Optical horizon: centered in the 215..305 sight, below every mountain
+   * endpoint (the landscape data reaches at most y=250). */
+  static XSegment horizon_line = {70, 260, 930, 260};
+  static XSegment moon_lines[29];
+  static int moon_line_count;
+  static XSegment volcano_rocks[5];
+  static int volcano_rock_count;
   static Bool moon = False;
+  int volcano_anchor = 0;
 
   float center, xoff;
   float deg, degmin, degmax;
@@ -411,8 +501,10 @@ void drawhorizon(azm)
 
   gprsetdrawvalue(opt->cpi[COLOR_BG]);
   multiline(horizon, number);           /* erase horizon */
+  multiline(&horizon_line, 1);
   if (moon)
-    removepixmap(0, pt);                /* erase moon    */
+    multiline(moon_lines, moon_line_count); /* erase moon */
+  multiline(volcano_rocks, volcano_rock_count);
   gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
   deg = azm / rdc;
   if (deg >= 360.0)
@@ -438,6 +530,7 @@ void drawhorizon(azm)
       center = 10.0 + i * 20.0;
       xoff = (deg - center) * scale + 500.0;
       i1 = i % 6;
+      if (i1 == 5) volcano_anchor = (int) xoff;
       for (j= 0; j<numclust[i1]; j++){
         *current++ = clustux[i1][j] + xoff;
         *current++ = clustuy[i1][j];
@@ -449,6 +542,7 @@ void drawhorizon(azm)
       center = 10.0 + i * 20.0;
       xoff = (360.0 + deg - center) * scale + 500.0;
       i1 = i % 6;
+      if (i1 == 5) volcano_anchor = (int) xoff;
       for (j=0; j<numclust[i1]; j++) {
         *current++ = clustux[i1][j] + xoff;
         *current++ = clustuy[i1][j];
@@ -459,6 +553,7 @@ void drawhorizon(azm)
       center = 10.0 + i * 20.0;
       xoff = (deg - center) * scale + 500.0;
       i1 = i % 6;
+      if (i1 == 5) volcano_anchor = (int) xoff;
       for (j=0; j<numclust[i1]; j++) {
         *current++ = clustux[i1][j] + xoff;
         *current++ = clustuy[i1][j];
@@ -471,6 +566,7 @@ void drawhorizon(azm)
       center = 10.0 + i * 20.0;
       xoff = (deg - center) * scale + 500.0;
       i1 = i % 6;
+      if (i1 == 5) volcano_anchor = (int) xoff;
       for (j=0; j<numclust[i1]; j++) {
         *current++ = clustux[i1][j] + xoff;
         *current++ = clustuy[i1][j];
@@ -481,6 +577,7 @@ void drawhorizon(azm)
       center = 10.0 + i * 20.0;
       xoff = (deg - 360.0 - center) * scale + 500.0;
       i1 = i % 6;
+      if (i1 == 5) volcano_anchor = (int) xoff;
       for (j=0; j<numclust[i1]; j++) {
         *current++ = clustux[i1][j] + xoff;
         *current++ = clustuy[i1][j];
@@ -489,15 +586,23 @@ void drawhorizon(azm)
     }
   }
   number >>= 1;
+  multiline(&horizon_line, 1);          /* continuous cabinet horizon */
   multiline(horizon, number);           /* draw horizon */
   if (deg <= 360.0 && deg >= 270.0) {
     moon = True;
-    pt[0] = 500 + (deg - 315.0) * scale - 20;
-    pt[1] = 105 - 20;
-    putpixmap(0, pt);                   /* draw moon    */
+    moon_line_count = make_moon(moon_lines,
+      (int) (500 + (deg - 315.0) * scale - 10), 85);
+    gprsetdrawvalue(opt->cpi[COLOR_MOON]);
+    multiline(moon_lines, moon_line_count);       /* draw moon */
   }
   else
     moon = False;
+  volcano_rock_count = 0;
+  if (volcano_anchor) {
+    volcano_rock_count = make_volcano(volcano_rocks, volcano_anchor, 158);
+    gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
+    multiline(volcano_rocks, volcano_rock_count);
+  }
 #ifdef CBZONE_STEREO
   gprsetstereodisparity(CB_STEREO_DASHBOARD_DISPARITY);
 #endif

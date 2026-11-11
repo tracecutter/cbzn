@@ -1,6 +1,7 @@
 #ifndef CBZONE_BACKEND_H
 #define CBZONE_BACKEND_H
 
+#include "c_audio.h"
 #include "c_framebuffer.h"
 
 typedef enum {
@@ -18,7 +19,8 @@ void cb_backend_present_stereo(const CbFramebuffer *left,
 #endif
 int cb_backend_poll(char *key, int *x, int *y);
 void cb_backend_set_position(int x, int y);
-void cb_backend_beep(void);
+void cb_backend_audio_event(CbAudioEvent event, float intensity);
+void cb_backend_audio_set(CbAudioParameter parameter, float value);
 void cb_backend_wait_for_key(char wanted);
 
 #endif

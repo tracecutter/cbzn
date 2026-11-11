@@ -1,0 +1,142 @@
+#include "c_audio_engine.h"
+
+#include <math.h>
+#include <stdio.h>
+
+static int buffer_is_silent(const float *samples, unsigned int count)
+{
+  unsigned int i;
+  for (i = 0; i < count; ++i)
+    if (samples[i] != 0.0f) return 0;
+  return 1;
+}
+
+int main(void)
+{
+  static const CbAudioEvent pokey_events[] = {
+    CB_AUDIO_WARNING, CB_AUDIO_RADAR_BEEP, CB_AUDIO_BLOCKED,
+    CB_AUDIO_BUMP, CB_AUDIO_BONUS, CB_AUDIO_SUPER_BONUS
+  };
+  float samples[2048];
+  float right[2048];
+  float peak = 0.0f;
+  unsigned int i;
+
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
+    fprintf(stderr, "audio engine test failed: idle engine was not silent\n");
+    return 1;
+  }
+
+  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 1.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  if (buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
+    fprintf(stderr,
+            "audio engine test failed: left tread was not left-only\n");
+    return 1;
+  }
+  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 0.0f);
+
+  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, -1.0f);
+  cb_audio_engine_set(CB_AUDIO_RIGHT_TREAD, 1.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  if (buffer_is_silent(samples, 256) || buffer_is_silent(right, 256)) {
+    fprintf(stderr,
+            "audio engine test failed: pivot turn did not drive both treads\n");
+    return 1;
+  }
+  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 0.0f);
+  cb_audio_engine_set(CB_AUDIO_RIGHT_TREAD, 0.0f);
+
+  {
+    float distant_energy = 0.0f;
+    float close_energy = 0.0f;
+    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.2f);
+    cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    for (i = 0; i < 2048; ++i)
+      distant_energy += samples[i] * samples[i];
+    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 1.0f);
+    cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    for (i = 0; i < 2048; ++i)
+      close_energy += samples[i] * samples[i];
+    if (distant_energy <= 0.0f || close_energy < distant_energy * 8.0f) {
+      fprintf(stderr,
+              "audio engine test failed: missile did not grow with proximity\n");
+      return 1;
+    }
+    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.0f);
+  }
+
+  cb_audio_engine_event(CB_AUDIO_SHELL_FIRE, 1.0f);
+  cb_audio_engine_render(samples, right, 2048, 48000.0f);
+  for (i = 0; i < 2048; ++i)
+    if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
+  if (peak < 0.01f) {
+    fprintf(stderr,
+            "audio engine test failed: shell event produced no audible PCM\n");
+    return 1;
+  }
+
+  cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 1.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  peak = 0.0f;
+  for (i = 0; i < 256; ++i) {
+    if (samples[i] != right[i]) {
+      fprintf(stderr,
+              "audio engine test failed: saucer flight was not centered\n");
+      return 1;
+    }
+    if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
+  }
+  if (peak < 0.01f) {
+    fprintf(stderr,
+            "audio engine test failed: saucer flight produced no audible PCM\n");
+    return 1;
+  }
+  cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 0.0f);
+
+  cb_audio_engine_event(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  peak = 0.0f;
+  for (i = 0; i < 256; ++i)
+    if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
+  if (peak < 0.01f) {
+    fprintf(stderr,
+            "audio engine test failed: saucer destruction produced no PCM\n");
+    return 1;
+  }
+
+  for (i = 0; i < sizeof(pokey_events) / sizeof(pokey_events[0]); ++i) {
+    unsigned int j;
+    peak = 0.0f;
+    cb_audio_engine_event(pokey_events[i], 1.0f);
+    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    for (j = 0; j < 256; ++j)
+      if (fabsf(samples[j]) > peak) peak = fabsf(samples[j]);
+    if (peak < 0.01f) {
+      fprintf(stderr,
+              "audio engine test failed: POKEY event %d was inaudible\n",
+              (int) pokey_events[i]);
+      return 1;
+    }
+  }
+
+  cb_audio_engine_set(CB_AUDIO_COLLISION_LEVEL, 1.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  if (buffer_is_silent(samples, 256) || buffer_is_silent(right, 256)) {
+    fprintf(stderr,
+            "audio engine test failed: collision did not start boing\n");
+    return 1;
+  }
+  cb_audio_engine_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+
+  cb_audio_engine_set(CB_AUDIO_ENABLED, 0.0f);
+  cb_audio_engine_render(samples, right, 256, 48000.0f);
+  if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
+    fprintf(stderr, "audio engine test failed: muted engine was not silent\n");
+    return 1;
+  }
+
+  puts("audio engine test passed");
+  return 0;
+}

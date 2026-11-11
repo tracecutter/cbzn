@@ -286,6 +286,14 @@ void explodeobject(g, pl)
   Float2d pro;
   float* v;
 
+  if (g->attr & IS_NEW) {
+    if (g->type == IS_LANDER)
+      cb_audio_event(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
+    cb_audio_event(CB_AUDIO_EXPLOSION,
+                   g->type == IS_LANDER ? 0.85f : 1.0f);
+    g->attr &= ~IS_NEW;
+  }
+
   if (g->type == IS_LANDER) {
     if (g->attr & EXERASE || g->ecount >= 40) {
       g->dc[0].seen = False;

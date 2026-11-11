@@ -44,6 +44,7 @@ static size_t output_length;
 static size_t output_offset;
 static int left_tread;
 static int right_tread;
+static int audio_enabled = 1;
 static int digital_controls;
 static CbTime left_tread_deadline;
 static CbTime right_tread_deadline;
@@ -535,9 +536,17 @@ void cb_backend_set_position(int x, int y)
   left_tread_deadline = right_tread_deadline = 0;
   left_tread_last_key = right_tread_last_key = 0;
 }
-void cb_backend_beep(void)
+void cb_backend_audio_event(CbAudioEvent event, float intensity)
 {
-  if (terminal_active) (void) write(STDOUT_FILENO, "\a", 1);
+  (void) intensity;
+  if (audio_enabled && event == CB_AUDIO_ALERT && terminal_active)
+    (void) write(STDOUT_FILENO, "\a", 1);
+}
+
+void cb_backend_audio_set(CbAudioParameter parameter, float value)
+{
+  if (parameter == CB_AUDIO_ENABLED)
+    audio_enabled = value != 0.0f;
 }
 
 void cb_backend_wait_for_key(char wanted)

@@ -8,6 +8,7 @@
 static unsigned int polls;
 static unsigned int frames;
 static struct timespec started;
+static uint64_t audio_hash = UINT64_C(1469598103934665603);
 
 static long long elapsed_us(void)
 {
@@ -103,6 +104,8 @@ static void print_checkpoint(const CbFramebuffer *fb)
          (unsigned long long) frame_hash(fb));
   printf("frame %u tanks %016llx\n", frames,
          (unsigned long long) tanks_hash(fb));
+  printf("frame %u audio %016llx\n", frames,
+         (unsigned long long) audio_hash);
 }
 
 int cb_backend_start(void)
@@ -161,5 +164,17 @@ int cb_backend_poll(char *key, int *x, int *y)
 }
 
 void cb_backend_set_position(int x, int y) { (void) x; (void) y; }
-void cb_backend_beep(void) {}
+void cb_backend_audio_event(CbAudioEvent event, float intensity)
+{
+  audio_hash = hash_int(audio_hash, 1);
+  audio_hash = hash_int(audio_hash, event);
+  audio_hash = hash_int(audio_hash, (int) (intensity * 1000.0f));
+}
+
+void cb_backend_audio_set(CbAudioParameter parameter, float value)
+{
+  audio_hash = hash_int(audio_hash, 2);
+  audio_hash = hash_int(audio_hash, parameter);
+  audio_hash = hash_int(audio_hash, (int) (value * 1000.0f));
+}
 void cb_backend_wait_for_key(char wanted) { (void) wanted; }

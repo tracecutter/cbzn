@@ -115,6 +115,7 @@ int main(
   Bool new_salvo_flag, new_sight_flag, event, tank_stranded;
   Bool aligned = False;
   Bool blocked_flag = False;
+  Bool collision_audio_flag = False;
   Bool dead = False;
   Bool first = True;
   Bool firstmissile = True;
@@ -124,6 +125,7 @@ int main(
   Bool salvo_flag = False;
   Bool sens = False;
   Bool sight_flag = False;
+  Bool player_driving = False;
 //  extern long time();  ***HACK HACK HACK EricFo removed this
   CbTime tstart;
   CbTime tend;
@@ -227,8 +229,27 @@ int main(
     }
 
     joystick(position, sens, pl);
-    if (paused)
+    if (paused) {
+      cb_audio_set(CB_AUDIO_LEFT_TREAD, 0.0f);
+      cb_audio_set(CB_AUDIO_RIGHT_TREAD, 0.0f);
+      cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+      collision_audio_flag = False;
       continue;
+    }
+    {
+      float left_tread = ((355.0f - position[1]) -
+                          (position[0] - 500.0f)) / 220.0f;
+      float right_tread = ((355.0f - position[1]) +
+                           (position[0] - 500.0f)) / 220.0f;
+      if (left_tread > 1.0f) left_tread = 1.0f;
+      if (left_tread < -1.0f) left_tread = -1.0f;
+      if (right_tread > 1.0f) right_tread = 1.0f;
+      if (right_tread < -1.0f) right_tread = -1.0f;
+      player_driving = fabs(left_tread) > 0.01f ||
+                       fabs(right_tread) > 0.01f;
+      cb_audio_set(CB_AUDIO_LEFT_TREAD, left_tread);
+      cb_audio_set(CB_AUDIO_RIGHT_TREAD, right_tread);
+    }
 
     for (i=0; i<opt->msalvos; i++) {    /* now find a shot we can use */
       s = pl->salvo+i;
@@ -254,6 +275,7 @@ int main(
           s->proy = 0;
           s->azm = pl->azm;
           s->speed = SALVO_SPEED;
+          cb_audio_event(CB_AUDIO_SHELL_FIRE, 1.0f);
           keylast = False;
         }
         else if (key == 'b') {          /* center our joystick */
@@ -494,6 +516,8 @@ int main(
         for (g2=o+opt->bstart; g2<o+opt->mobjects; g2++)
           if (fabs(g2->x - g->x) < g2->criticalx &&
               fabs(g2->y - g->y) < g2->criticaly) {
+            if (g->attr & IS_ALIVE)
+              cb_audio_event(CB_AUDIO_EXPLOSION, 0.65f);
             g->attr = START_EXPLODING;
             g->ecount = 0;
           }
@@ -505,6 +529,8 @@ int main(
         for (g2=o+opt->lstart; g2<o+opt->sstart; g2++)
           if (g2->attr & IS_ALIVE)
             if (DIST(g, g2) < g2->criticalx) {
+              if (g->attr & IS_ALIVE)
+                cb_audio_event(CB_AUDIO_EXPLOSION, 0.8f);
               g->attr = START_EXPLODING;
               g2->attr = START_EXPLODING;
               g->ecount = 0;
@@ -516,6 +542,7 @@ int main(
                   numleft++;
                   if (numleft > 4)
                     numleft = 4;
+                  cb_audio_event(CB_AUDIO_BONUS, 1.0f);
                   scorebase = icheck;
                 }
               }
@@ -533,6 +560,8 @@ int main(
             testy = fabs(-dx * g2->sa + dy * g2->ca);
             if (testx < g2->criticalx && testy < g2->criticaly &&
                 (!(g2->type & (IS_MISSILE | IS_COPTER)) || g2->z < 80.0)) {
+              if (g->attr & IS_ALIVE)
+                cb_audio_event(CB_AUDIO_EXPLOSION, 1.0f);
               g->attr = START_EXPLODING;
               g2->attr = START_EXPLODING;
               g->ecount = 0;
@@ -554,6 +583,7 @@ int main(
                   numleft++;
                   if (numleft > 4)
                     numleft = 4;
+                  cb_audio_event(CB_AUDIO_BONUS, 1.0f);
                   scorebase = icheck;
                 }
               }
@@ -619,15 +649,25 @@ int main(
     }
     else if (!sight_flag && new_sight_flag) {
       message(1, False);
+      cb_audio_event(CB_AUDIO_WARNING, 1.0f);
       sight_flag = True;
     }
     if (pl->attr & IS_BLOCKED && !blocked_flag) {
-      message(2, True);
+      message(2, False);
       blocked_flag = True;
     }
     else if (!(pl->attr & IS_BLOCKED) && blocked_flag) {
       message(-2, False);
       blocked_flag = False;
+    }
+    if ((pl->attr & IS_BLOCKED) && player_driving && !collision_audio_flag) {
+      cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 1.0f);
+      collision_audio_flag = True;
+    }
+    else if ((!(pl->attr & IS_BLOCKED) || !player_driving) &&
+             collision_audio_flag) {
+      cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+      collision_audio_flag = False;
     }
     if (salvo_flag && !new_salvo_flag) {
       message(-3, False);
@@ -676,6 +716,7 @@ int main(
             g->range < blocksize && g->z < 80) {
           g->attr = START_EXPLODING;
           if (!opt->play) {
+            cb_audio_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
             drawcracks();
             pl->attr &= ~IS_ALIVE;
             dead = True;
@@ -696,6 +737,7 @@ int main(
         drawobject(g, pl);
         g->attr = 0;
         if (!opt->play) {
+          cb_audio_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
           drawcracks();
           pl->attr &= ~IS_ALIVE;
           dead = True;
@@ -749,6 +791,8 @@ int main(
         sight_flag = False;
         message(-2, False);
         blocked_flag = False;
+        cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+        collision_audio_flag = False;
         message(-3, False);
         salvo_flag = False;
         for (g=o+opt->estart; g<o+opt->mobjects; g++)
@@ -816,6 +860,31 @@ int main(
     if (!dead)
       placeobjects(o, missilerun, score);
     pl->attr &= ~IS_NEW;                /* in case the player was new */
+
+    {
+      float missile_level = 0.0f;
+      for (g=o+opt->estart; g<o+opt->lstart; g++)
+        if ((g->attr & IS_ALIVE) && g->type == IS_MISSILE) {
+          float approach = (1900.0f - sqrt(DIST(g, pl))) / 1800.0f;
+          float level;
+          if (approach < 0.0f) approach = 0.0f;
+          if (approach > 1.0f) approach = 1.0f;
+          /* Keep a distant bomb just audible, then let proximity dominate. */
+          level = 0.12f + 0.88f * approach;
+          if (level > missile_level) missile_level = level;
+        }
+      cb_audio_set(CB_AUDIO_MISSILE_LEVEL, missile_level);
+    }
+    {
+      Bool saucer_present = False;
+      for (g=o+opt->lstart; g<o+opt->sstart; g++)
+        if (g->attr & STILL_THERE) {
+          saucer_present = True;
+          break;
+        }
+      cb_audio_set(CB_AUDIO_SAUCER_LEVEL,
+                   saucer_present ? 1.0f : 0.0f);
+    }
 
     deadcount++;
     if (!cb_encounter_is_arcade() && !missilerun) missilecount++;
