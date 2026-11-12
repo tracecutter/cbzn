@@ -362,37 +362,101 @@ void xhairs (aligned)
   draw = !draw;
 }
 
-/* Atari's MTN0 moon is a deliberately angular crescent, with a second inner
- * stroke and two small surface marks.  Keep it vector-native so it scales
- * cleanly on the framebuffer and phosphor backends. */
-static int make_moon(XSegment *lines, int x, int y)
-{
-  /* dx, dy and beam intensity from BZMTNS.MAC MTN0.  Intensity zero is
-   * a positioning move; every other command emits a segment. */
-  static const short command[][3] = {
-    {5,-12,7}, {0,-12,7}, {-8,-12,7}, {-12,-12,7}, {-12,-3,7},
-    {-12,3,7}, {12,-9,7}, {12,-3,7}, {12,3,7}, {12,9,7}, {6,12,7},
-    {0,12,7}, {-4,12,7}, {-11,12,7},
-    {-13,3,0}, {-15,-4,2}, {-10,-8,2}, {-5,-11,2}, {-2,-13,2}, {6,-15,2},
-    {27,3,0}, {0,-4,5}, {6,-1,5}, {6,11,5}, {-4,-1,5}, {-1,2,5},
-    {18,20,0}, {-3,-3,5}, {1,3,5}, {-3,1,5}, {0,6,5}, {1,1,2}
-  };
-  int i, count = 0, sx = 0, sy = 0;
-  for (i = 0; i < (int) (sizeof(command) / sizeof(command[0])); ++i) {
-    int next_x = sx + command[i][0];
-    int next_y = sy + command[i][1];
-    if (command[i][2]) {
-      lines[count].x1 = x + 27 + sx * 3 / 5;
-      lines[count].y1 = y + 2 - sy * 3 / 5;
-      lines[count].x2 = x + 27 + next_x * 3 / 5;
-      lines[count].y2 = y + 2 - next_y * 3 / 5;
-      ++count;
-    }
-    sx = next_x;
-    sy = next_y;
-  }
-  return count;
-}
+typedef struct {
+  short dx;
+  short dy;
+  unsigned char intensity;
+} AtariVector;
+
+#define AV(dx, dy, intensity) {dx, dy, intensity}
+
+/* The original BZMTNS.MAC beam programs.  These are deliberately retained
+ * as relative AVG coordinates: intensity zero moves the beam and a non-zero
+ * intensity draws it.  Do not turn the routines into independent polygons;
+ * the end position of one MTN routine is the start position of the next. */
+static const AtariVector atari_mtn0[] = {
+  AV(0,0x40,0), AV(0x20,-0x20,3), AV(-0x10,-0x08,0),
+  AV(0x50,0x28,3), AV(0x20,0,3), AV(0x20,-0x20,3),
+  AV(-0x40,0x20,3), AV(0,-0x40,0), AV(0x80,0x40,3),
+  AV(0x40,-0x40,3), AV(0x20,0,0), AV(-0x40,0x20,3),
+  AV(-0x20,0x20,0), AV(0x40,-0x20,3), AV(0x40,-0x10,3),
+  AV(0x60,-0x10,3), AV(0x30,0x0a0,0),
+  AV(0x05,-0x0c,7), AV(0,-0x0c,7), AV(-0x08,-0x0c,7),
+  AV(-0x0c,-0x0c,7), AV(-0x0c,-0x03,7), AV(-0x0c,0x03,7),
+  AV(0x0c,-0x09,7), AV(0x0c,-0x03,7), AV(0x0c,0x03,7),
+  AV(0x0c,0x09,7), AV(0x06,0x0c,7), AV(0,0x0c,7),
+  AV(-0x04,0x0c,7), AV(-0x0b,0x0c,7), AV(-0x0d,0x03,2),
+  AV(-0x0f,-0x04,2), AV(-0x0a,-0x08,2), AV(-0x05,-0x0b,2),
+  AV(-0x02,-0x0d,2), AV(0x06,-0x0f,2), AV(0x1b,0x03,0),
+  AV(0,-0x04,5), AV(0x06,-0x01,5), AV(0x06,0x0b,5),
+  AV(-0x04,-0x01,5), AV(-0x01,0x02,5), AV(0x12,0x14,0),
+  AV(-0x03,-0x03,5), AV(0x01,0x03,5), AV(-0x03,0x01,5),
+  AV(0,0x06,5), AV(0x01,0x01,2), AV(0x07,-0x96,0)
+};
+static const AtariVector atari_mtn1[] = {
+  AV(0x20,0,0), AV(0x40,0x30,3), AV(0x20,-0x30,3),
+  AV(-0x20,0x30,0), AV(0x20,-0x10,3), AV(0x40,0x20,3),
+  AV(0x0a0,-0x40,3), AV(-0x80,0x20,3), AV(-0x20,0x20,3),
+  AV(-0x40,-0x20,0), AV(0x60,-0x20,3), AV(0x80,0,0),
+  AV(0x0a0,0x20,3), AV(0,-0x20,0)
+};
+static const AtariVector atari_mtn2[] = {
+  AV(0,0x20,0), AV(0x40,0,3), AV(0,-0x20,0), AV(-0x40,0x20,3),
+  AV(0x40,0,0), AV(0x40,0x20,3), AV(-0x40,-0x20,0),
+  AV(0x60,-0x20,3), AV(0x20,0x20,3), AV(-0x40,0x20,3),
+  AV(0x20,0,3), AV(0x20,-0x20,3), AV(0x20,0x10,3),
+  AV(0x20,-0x10,3), AV(-0x60,-0x20,3), AV(0x60,0x20,0),
+  AV(0x40,0x20,3), AV(0x40,-0x20,3), AV(-0x60,0x10,0),
+  AV(0x20,-0x10,3), AV(0x20,0x10,3), AV(0,-0x30,0),
+  AV(0x60,0x08,3), AV(-0x40,0x18,3), AV(0x20,0x10,3),
+  AV(0x40,-0x10,3), AV(-0x20,-0x18,3), AV(-0x20,0x28,3),
+  AV(0x40,-0x10,0), AV(0x20,0,3), AV(0,-0x20,0)
+};
+static const AtariVector atari_mtn3[] = {
+  AV(0,0x20,0), AV(0x40,-0x20,3), AV(-0x40,0x20,0),
+  AV(0x80,-0x20,3), AV(0x0a0,0,0), AV(0x60,0x20,3),
+  AV(0x20,-0x20,3), AV(-0x20,0x20,0), AV(0x20,0x20,3),
+  AV(0x20,-0x40,3), AV(0x20,0,0), AV(-0x40,0x40,3),
+  AV(0x20,-0x20,0), AV(0x20,0x20,3), AV(0x20,-0x20,3),
+  AV(0,-0x20,0)
+};
+static const AtariVector atari_mtn4[] = {
+  AV(0,0x20,0), AV(0x40,0x20,3), AV(0x20,-0x40,3),
+  AV(0x20,0,0), AV(-0x40,0x40,3), AV(0x20,-0x20,0),
+  AV(0x20,0x10,3), AV(0x60,-0x30,3), AV(0x80,0,0),
+  AV(0x0a0,0x20,3), AV(0,-0x20,0)
+};
+static const AtariVector atari_mtn5[] = {
+  AV(0,0x20,0), AV(0x40,0,3), AV(0x0e0,-0x20,3),
+  AV(-0x20,0x30,3), AV(-0x40,-0x20,3), AV(0x60,-0x10,0),
+  AV(0x60,0x40,3), AV(0x40,-0x28,3), AV(-0x10,-0x18,0),
+  AV(0x40,0x60,3), AV(0x03,-0x07,3), AV(0x05,0x05,3),
+  AV(0x03,-0x06,3), AV(0x05,0x08,3), AV(0,-0x60,0)
+};
+static const AtariVector atari_mtn6[] = {
+  AV(0,0x60,0), AV(0x40,-0x60,3), AV(0x60,0x40,3),
+  AV(0x40,-0x40,3), AV(0x40,0,0), AV(-0x80,0x40,3),
+  AV(0x40,-0x20,0), AV(0x40,0x20,3), AV(0x80,-0x40,3),
+  AV(-0x40,0x20,0), AV(0x40,0x10,3), AV(0x20,-0x30,3),
+  AV(-0x20,0x30,0), AV(0x60,-0x30,3)
+};
+static const AtariVector atari_mtn7[] = {
+  AV(0x0c0,0,0), AV(0x0e0,0x20,3), AV(0x40,-0x20,3),
+  AV(-0x20,0x10,0), AV(0x40,0x30,3), AV(0,-0x40,0)
+};
+
+#define ARRAY_COUNT(a) ((int) (sizeof(a) / sizeof((a)[0])))
+
+static const AtariVector *const atari_mountains[] = {
+  atari_mtn0, atari_mtn1, atari_mtn2, atari_mtn3,
+  atari_mtn4, atari_mtn5, atari_mtn6, atari_mtn7
+};
+static const int atari_mountain_counts[] = {
+  ARRAY_COUNT(atari_mtn0), ARRAY_COUNT(atari_mtn1),
+  ARRAY_COUNT(atari_mtn2), ARRAY_COUNT(atari_mtn3),
+  ARRAY_COUNT(atari_mtn4), ARRAY_COUNT(atari_mtn5),
+  ARRAY_COUNT(atari_mtn6), ARRAY_COUNT(atari_mtn7)
+};
 
 typedef struct {
   int active;
@@ -443,163 +507,90 @@ static int make_volcano(XSegment *rocks, int anchor_x, int anchor_y)
   return count;
 }
 
+
 void drawhorizon(azm)
      float azm;
 {
 #ifdef CBZONE_STEREO
   gprsetstereodisparity(0);
 #endif
-  static short horizon[] = {500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240,
-                              500, 240, 500, 240, 500, 240, 500, 240};
-  static int number = 0;
-  static float rdc = 0.01745329251;
-  static float scale = 15.0;
-  static int numclust[] = {8, 12, 10, 12, 10, 16};
-  static int clustux[][16] = {
-    {150, 140, 150, 60, 85, -100, -50, -150, 0, 0, 0, 0},
-    {150, 50, 75, 0, 0, 7, 0, -40, 0, -110, -25, -150},
-    {150, 115, 115, 105, 115, -10, 0, -125, -85, -150, 0, 0},
-    {150, 130, 150, 10, 25, -35, -35, 0, -35, -140, -110, -150},
-    {150, -10, 25, -70, -50, -125, -125, -100, -125, -150, 0, 0},
-    {-160, -150, -150, -15, -15, -8, -8, 0,
-       0,    8,    8,  16,  16, 150, 150, 156}
-  };
-  static int clustuy[][16] = {
-    {160, 220, 160, 250, 225, 245, 250, 240, 0, 0, 0, 0},
-    {240, 227, 245, 190, 190, 215, 190, 225, 190, 213, 240, 200},
-    {200, 189, 189, 225, 189, 244, 250, 165, 213, 135, 0, 0},
-    {135, 200, 135, 210, 225, 165, 165, 230, 165, 228, 210, 215},
-    {215, 217, 230, 195, 210, 150, 150, 210, 150, 173, 0, 0},
-    {215, 240, 240, 170, 170, 158, 158, 168,
-     168, 158, 158, 170, 170, 240, 240, 177}
-  };
-  /* Optical horizon: centered in the 215..305 sight, below every mountain
-   * endpoint (the landscape data reaches at most y=250). */
+  /* MOUNTS draws three 512-unit sectors across 3/2 of the aperture. */
+  static const float vector_scale = 860.0f / 1024.0f;
+  static const float radians_to_degrees = 57.2957795131f;
   static XSegment horizon_line = {70, 260, 930, 260};
-  static XSegment moon_lines[29];
+  static XSegment mountain_lines[160];
+  static int mountain_line_count;
+  static XSegment moon_lines[40];
   static int moon_line_count;
   static XSegment volcano_rocks[5];
   static int volcano_rock_count;
-  static Bool moon = False;
-  int volcano_anchor = 0;
-
-  float center, xoff;
-  float deg, degmin, degmax;
-  int indmin, indmax, i, i1, j;
-  Bool flag1, flag2;
-  short* current;
+  float degrees, sector_fraction, beam_x, beam_y;
+  int first_sector, sector, routine, command_index;
+  int volcano_anchor_x = 0;
+  int volcano_anchor_y = 0;
 
   gprsetdrawvalue(opt->cpi[COLOR_BG]);
-  multiline(horizon, number);           /* erase horizon */
+  multiline(mountain_lines, mountain_line_count);
   multiline(&horizon_line, 1);
-  if (moon)
-    multiline(moon_lines, moon_line_count); /* erase moon */
+  multiline(moon_lines, moon_line_count);
   multiline(volcano_rocks, volcano_rock_count);
+
+  degrees = azm * radians_to_degrees;
+  while (degrees >= 360.0f) degrees -= 360.0f;
+  while (degrees < 0.0f) degrees += 360.0f;
+  first_sector = 7 - (int) (degrees / 45.0f);
+  sector_fraction = (degrees - (int) (degrees / 45.0f) * 45.0f) / 45.0f;
+
+  /* Atari centers the beam, positions it 0x200..0x3ff units right, then
+   * HORIZN moves it 0x600 units left before these three calls. */
+  beam_x = 500.0f + (-1024.0f + sector_fraction * 512.0f) * vector_scale;
+  beam_y = 260.0f;
+  mountain_line_count = 0;
+  moon_line_count = 0;
+  for (sector = 0; sector < 3; ++sector) {
+    const AtariVector *commands;
+    int command_count;
+    routine = (first_sector + sector) & 7;
+    commands = atari_mountains[routine];
+    command_count = atari_mountain_counts[routine];
+    for (command_index = 0; command_index < command_count; ++command_index) {
+      const AtariVector *command = &commands[command_index];
+      float next_x = beam_x + command->dx * vector_scale;
+      float next_y = beam_y - command->dy * vector_scale;
+      if (command->intensity) {
+        XSegment *line;
+        /* MTN0 commands 17..48 are the original moon program. */
+        if (routine == 0 && command_index >= 17 && command_index <= 48)
+          line = &moon_lines[moon_line_count++];
+        else
+          line = &mountain_lines[mountain_line_count++];
+        line->x1 = (short) beam_x;
+        line->y1 = (short) beam_y;
+        line->x2 = (short) next_x;
+        line->y2 = (short) next_y;
+      }
+      beam_x = next_x;
+      beam_y = next_y;
+      /* MTN5 command 9 reaches the volcanic crater lip. */
+      if (routine == 5 && command_index == 9) {
+        volcano_anchor_x = (int) beam_x;
+        volcano_anchor_y = (int) beam_y;
+      }
+    }
+  }
+
   gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
-  deg = azm / rdc;
-  if (deg >= 360.0)
-    deg -= 360.0;
-  degmin = deg - 30.0;
-  degmax = deg + 30.0;
-  flag1 = False;
-  flag2 = False;
-  if (degmin < 0.0) {
-    degmin += 360.0;
-    flag1 = True;
-  }
-  if (degmax >= 360.0) {
-    degmax -= 360.0;
-    flag2 = True;
-  }
-  indmin = (int) (degmin / 20.0);
-  indmax = (int) (degmax / 20.0) + 1;
-  number = 0;
-  current = horizon;
-  if (!flag1 && !flag2)
-    for (i=indmin; i<indmax; i++) {
-      center = 10.0 + i * 20.0;
-      xoff = (deg - center) * scale + 500.0;
-      i1 = i % 6;
-      if (i1 == 5) volcano_anchor = (int) xoff;
-      for (j= 0; j<numclust[i1]; j++){
-        *current++ = clustux[i1][j] + xoff;
-        *current++ = clustuy[i1][j];
-        number++;
-      }
-    }
-  else if (flag1) {
-    for (i= indmin; i<18; i++) {
-      center = 10.0 + i * 20.0;
-      xoff = (360.0 + deg - center) * scale + 500.0;
-      i1 = i % 6;
-      if (i1 == 5) volcano_anchor = (int) xoff;
-      for (j=0; j<numclust[i1]; j++) {
-        *current++ = clustux[i1][j] + xoff;
-        *current++ = clustuy[i1][j];
-        number++;
-      }
-    }
-    for (i=0; i<indmax; i++) {
-      center = 10.0 + i * 20.0;
-      xoff = (deg - center) * scale + 500.0;
-      i1 = i % 6;
-      if (i1 == 5) volcano_anchor = (int) xoff;
-      for (j=0; j<numclust[i1]; j++) {
-        *current++ = clustux[i1][j] + xoff;
-        *current++ = clustuy[i1][j];
-        number++;
-      }
-    }
-  }
-  else {
-    for (i=indmin; i<18; i++) {
-      center = 10.0 + i * 20.0;
-      xoff = (deg - center) * scale + 500.0;
-      i1 = i % 6;
-      if (i1 == 5) volcano_anchor = (int) xoff;
-      for (j=0; j<numclust[i1]; j++) {
-        *current++ = clustux[i1][j] + xoff;
-        *current++ = clustuy[i1][j];
-        number++;
-      }
-    }
-    for (i=0; i<indmax; i++) {
-      center = 10.0 + i * 20.0;
-      xoff = (deg - 360.0 - center) * scale + 500.0;
-      i1 = i % 6;
-      if (i1 == 5) volcano_anchor = (int) xoff;
-      for (j=0; j<numclust[i1]; j++) {
-        *current++ = clustux[i1][j] + xoff;
-        *current++ = clustuy[i1][j];
-        number++;
-      }
-    }
-  }
-  number >>= 1;
-  multiline(&horizon_line, 1);          /* continuous cabinet horizon */
-  multiline(horizon, number);           /* draw horizon */
-  if (deg <= 360.0 && deg >= 270.0) {
-    moon = True;
-    moon_line_count = make_moon(moon_lines,
-      (int) (500 + (deg - 315.0) * scale - 10), 85);
+  multiline(&horizon_line, 1);
+  multiline(mountain_lines, mountain_line_count);
+  if (moon_line_count) {
     gprsetdrawvalue(opt->cpi[COLOR_MOON]);
-    multiline(moon_lines, moon_line_count);       /* draw moon */
+    multiline(moon_lines, moon_line_count);
   }
-  else
-    moon = False;
   volcano_rock_count = 0;
-  if (volcano_anchor) {
-    volcano_rock_count = make_volcano(volcano_rocks, volcano_anchor, 158);
+  if (volcano_anchor_x > 0 && volcano_anchor_x < 1000) {
+    volcano_rock_count = make_volcano(volcano_rocks,
+                                      volcano_anchor_x,
+                                      volcano_anchor_y);
     gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
     multiline(volcano_rocks, volcano_rock_count);
   }

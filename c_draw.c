@@ -84,6 +84,53 @@ void calcpointsII(dc, method, index, g, pl)
 #endif
   }
 }
+
+/* REX0..REX7: the Buzz Bomber's eight-frame expanding exhaust-dot ring.
+ * This is visual state only; ecount already advances once per game frame. */
+static void calc_missile_exhaust(dc, g, pl)
+     DCp dc;
+     Genericp g, pl;
+{
+  static const short cardinal[] = {13, 25, 38, 50, 63, 75, 88, 100};
+  static const short diagonal[] = {9, 18, 27, 36, 44, 53, 66, 71};
+  static const short height[] = {-45, -50, -55, -60, -65, -70, -75, -80};
+  static const signed char unit[][2] = {
+    {0,1}, {1,1}, {1,0}, {1,-1}, {0,-1}, {-1,-1}, {-1,0}, {-1,1}
+  };
+  int phase = g->ecount & 7;
+  int i;
+  float csa = cos(g->azm), ssa = sin(g->azm);
+  float dx = pl->x - g->x, dy = pl->y - g->y;
+  float xn = dx * csa + dy * ssa;
+  float yn = -dx * ssa + dy * csa;
+  float cn = pl->ca * csa + pl->sa * ssa;
+  float sn = pl->sa * csa - ssa * pl->ca;
+
+  for (i = 0; i < 8; ++i) {
+    float source_x = unit[i][0] && unit[i][1] ? diagonal[phase] * unit[i][0]
+                                                       : cardinal[phase] * unit[i][0];
+    float source_y = unit[i][0] && unit[i][1] ? diagonal[phase] * unit[i][1]
+                                                       : cardinal[phase] * unit[i][1];
+    float rx = source_y / 4.0f - xn;
+    float ry = source_x / 4.0f - yn;
+    float prx = rx * cn + ry * sn;
+    float pry = -rx * sn + ry * cn;
+    /* The original math-box projection used twice the vertical scale that
+     * this port's quarter-scale ground-plane coordinates require. */
+    float prz = height[phase] / 2.0f + g->z;
+    Coord2dp right = dc->points + i * 2;
+    if (pry < 10.0f) pry = 10.0f;
+    right[0].x = right[1].x = 500 + prx / pry * 450;
+    right[0].y = right[1].y = 260 - prz / pry * 450;
+#ifdef CBZONE_STEREO
+    {
+      Coord2dp left = dc->leftpoints + i * 2;
+      left[0].x = left[1].x = right[0].x + CB_STEREO_WORLD_DISPARITY(pry);
+      left[0].y = left[1].y = right[0].y;
+    }
+#endif
+  }
+}
  
 /*
  * this routine is for points which do not change their bearing,
@@ -232,6 +279,28 @@ void drawobject(g, pl)
   static Method pyramidmethods[] = {10, calcpointsI, NULL,
                                       0, NULL, NULL};
 
+  /* BZMTNS.MAC ROCK1 and ROCK2 reuse the pyramid/cube connectivity with
+   * different point tables.  Relative to the port's 80-unit standard
+   * obstacle, ROCK1 has a 125-unit base and ROCK2 is a 100 x 100 x 35 slab. */
+  static Coord3d rock1[] = {
+    -63,  63, -40,    63,  63, -40,     63, -63, -40,     63,  63, -40,
+      0,   0,  50,   -63,  63, -40,    -63, -63, -40,      0,   0,  50,
+     63, -63, -40,   -63, -63, -40};
+  static int rock1pnum[] = {10, 0};
+  static int rock1mnum[] = {0};
+  static Method rock1methods[] = {10, calcpointsI, NULL,
+                                    0, NULL, NULL};
+
+  static Coord3d rock2[] = {
+    -50,  50, -40,   -50,  50,  -5,    50,  50,  -5,    50,  50, -40,
+    -50,  50, -40,   -50, -50, -40,    50, -50, -40,    50, -50,  -5,
+    -50, -50,  -5,   -50, -50, -40,   -50, -50,  -5,   -50,  50,  -5,
+     50, -50,  -5,    50,  50,  -5,    50, -50, -40,    50,  50, -40};
+  static int rock2pnum[] = {10, 0};
+  static int rock2mnum[] = {6, 0};
+  static Method rock2methods[] = {16, calcpointsI, NULL,
+                                    0, NULL, NULL};
+
   static Coord3d salvo[] = {
       0, -10,  -8,     8, -10,   0,      0, -10,   8,      8, -10,   0,
       0,  10,   0,     0, -10,   8,     -8, -10,   0,      0,  10,   0,
@@ -254,19 +323,49 @@ void drawobject(g, pl)
   static Method landermethods[] = {21, calcpointsIII, landervars,
                                     0, NULL, NULL};
 
+  /* Exact R2D3TB/R2DOBJ topology from the Atari source.  The source's long
+   * X axis is our forward Y axis.  Ground-plane coordinates use quarter
+   * scale and Z uses half scale, matching the port's established projection.
+   * Repeated coordinates preserve every original blank-vector restart. */
   static Coord3d missile[] = {
-     15, -30, -25,     25, -30,   0,      0, -45,   0,     15, -30, -25,
-    -15, -30, -25,      0, -45,   0,     15, -30,  25,    -15, -30,  25,
-      0, -45,   0,    -25, -30,   0,    -15, -30,  25,     15, -30, -25,
-      0,  50,   0,     25, -30,   0,     15, -30,  25,      0,  50,   0,
-    -15, -30, -25,    -25, -30,   0,      0,  50,   0,    -15, -30,  25,
-     13, -17, -21,     15, -30, -25,     23, -38, -40,     23,   0, -40,
-     13, -17, -21,    -13, -17, -21,    -15, -30, -25,    -23, -38, -40,
-    -23,   0, -40,    -13, -17, -21};
-  static int missilepnum[] = {11, 9, 5, 5, 0};
-  static int missilemnum[] = {0};
-  static Method missilemethods[] = {30, calcpointsII, NULL,
+    /* Main body: TLABS 0D through the first TLABS 18. */
+      0,  87,   0,      0,  72,   0,     18,  -6,   0,
+      9, -24,   0,      5, -24,   6,     12,  -6,  12,
+    -12,  -6,  12,    -18,  -6,   0,    -12,  -6, -12,
+     12,  -6, -12,     18,  -6,   0,     12,  -6,  12,
+      0,  72,   0,    -12,  -6,  12,     -5, -24,   6,
+     -9, -24,   0,    -18,  -6,   0,      0,  72,   0,
+    -12,  -6, -12,     -5, -24,  -6,      5, -24,  -6,
+     12,  -6, -12,      0,  72,   0,
+
+    /* Atari's brighter nose/exhaust detail group. */
+     -5,  33,   6,      5,  33,   6,      0,  -6,  12,
+     -5,  33,   6,      0,   3,  18,      5,  33,   6,
+
+    /* Forward box section. */
+     -3,  -3, -12,      3,  -3, -12,      3,   3, -11,
+     -3,   3, -11,     -3,  -3, -12,     -9,  -9, -21,
+      9,  -9, -21,      9,   9, -21,     -9,   9, -21,
+     -9,  -9, -21,
+
+    /* Seven blank-vector restarts, represented as independent segments. */
+      0,   3,  18,      0,  -6,  12,
+      5, -24,   6,     -5, -24,   6,
+     -9, -24,   0,     -5, -24,  -6,
+      5, -24,  -6,      9, -24,   0,
+      9,  -9, -21,      3,  -3, -12,
+      3,   3, -11,      9,   9, -21,
+     -9,   9, -21,     -3,   3, -11
+  };
+  static int missilepnum[] = {23, 6, 10, 0};
+  static int missilemnum[] = {14, 0};
+  static Method missilemethods[] = {53, calcpointsII, NULL,
                                     0, NULL, NULL};
+  static int missileexhaustpnum[] = {0};
+  static int missileexhaustmnum[] = {16, 0};
+  static StaticDC missileexhaustdc = {
+    NULL, missileexhaustpnum, missileexhaustmnum, NULL, COLOR_MISSILE
+  };
 
   static Coord3d copter[] = {
        6,  100,   30,     -6, -100,   30,      6, -100,   30,
@@ -340,7 +439,9 @@ void drawobject(g, pl)
     missile, missilepnum, missilemnum, missilemethods, COLOR_MISSILE,
     copter, copterpnum, coptermnum, coptermethods, COLOR_COPTER,
     lander, landerpnum, landermnum, landermethods, COLOR_LANDER,
-    salvo, salvopnum, salvomnum, salvomethods, COLOR_ESALVO };
+    salvo, salvopnum, salvomnum, salvomethods, COLOR_ESALVO,
+    rock1, rock1pnum, rock1mnum, rock1methods, COLOR_PYRAMID,
+    rock2, rock2pnum, rock2mnum, rock2methods, COLOR_CUBE };
 
   int color, i;
   DCp dc;
@@ -352,11 +453,21 @@ void drawobject(g, pl)
     displayobject(dc);
     dc->last = False;
   }
+  if (g->type == IS_MISSILE && g->dc[1].last) {
+    gprsetdrawvalue(opt->cpi[COLOR_BG]);
+    displayobject(&g->dc[1]);
+    g->dc[1].last = False;
+  }
   if (g->attr & ERASE) return;
 
   if (!(g->attr & HAS_DC)) {
     g->attr |= HAS_DC;
     dc->s = staticdcs+g->lntype;
+    if (g->type == IS_MISSILE) {
+      g->dc[1].s = &missileexhaustdc;
+      g->dc[1].basecolor = COLOR_MISSILE;
+      g->dc[1].fades = opt->fading_colors - 1;
+    }
 
     switch (g->type) {
     case IS_CUBE:
@@ -401,7 +512,16 @@ void drawobject(g, pl)
 
     displayobject(dc);
     dc->last = True;
+    if (g->type == IS_MISSILE) {
+      gprsetdrawvalue(color + opt->cpi[COLOR_MISSILE]);
+      calc_missile_exhaust(&g->dc[1], g, pl);
+      displayobject(&g->dc[1]);
+      g->dc[1].last = True;
+    }
   }
-  else
+  else {
     dc->last = False;
+    if (g->type == IS_MISSILE)
+      g->dc[1].last = False;
+  }
 }

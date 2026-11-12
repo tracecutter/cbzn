@@ -1,3 +1,11 @@
+
+# Editor temp files
+*.swp
+*.swo
+*.swn
+.*.sw?
+
+# build artifacts
 cbzone
 cbzone-terminal
 cbzone-macos
@@ -5,8 +13,46 @@ cbzone-render-test
 cbzone-stereo-macos
 cbzone-anal
 cbzone-audio-test-pattern.wav
+
+# build dirs
+**/_build/
 build-macos/
 build-stereo-macos/
 build-anal-macos/
 build-stereo-test/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
 *.o
+*.so
+
+# IDEs and editors
+.idea/
+.vscode/
+*.code-workspace
+
+# macOS
+.DS_Store
+
+# Custom binext stuff (if applicable)
+binext/
+*.local
+annex/
+reference/
+
+# Misc
+downloads/
+var/
+
+# Untracked backup or crash files
+*.bak
+*.tmp
+*.orig
+*.rej
+
+# Logs
+*.log

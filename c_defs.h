@@ -72,6 +72,8 @@
 #define LN_COPTER        0x5
 #define LN_LANDER        0x6
 #define LN_SALVO         0x7
+#define LN_ROCK1         0x8    /* Atari's larger pyramid obstacle */
+#define LN_ROCK2         0x9    /* Atari's low, shell-clear cuboid */
 
 #define IS_ALIVE         0x1
 #define IS_NEW           0x2

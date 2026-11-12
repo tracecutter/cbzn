@@ -156,15 +156,30 @@ void placeobjects(o, missilerun, score)
 
   for (g=o+opt->bstart; g<o+opt->mobjects; g++)
     if (!(g->attr & IS_ALIVE)) {
-      if (frand() > 0.5) {
+      float block_kind = frand();
+      /* Atari's fixed playfield contains five of each ordinary pyramid,
+       * upright cube and ROCK2, plus six ROCK1s.  Preserve that mix while
+       * retaining this port's randomized placement. */
+      if (block_kind < 5.0 / 21.0) {
         g->type = IS_CUBE;
         g->lntype = LN_CUBE;
         g->criticalx = g->criticaly = 50.0;
       }
-      else {
+      else if (block_kind < 10.0 / 21.0) {
         g->type = IS_PYRAMID;
         g->lntype = LN_PYRAMID;
         g->criticalx = g->criticaly = 35.0;
+      }
+      else if (block_kind < 16.0 / 21.0) {
+        g->type = IS_PYRAMID;
+        g->lntype = LN_ROCK1;
+        g->criticalx = g->criticaly = 54.0;
+      }
+      else {
+        g->type = IS_CUBE;
+        g->lntype = LN_ROCK2;
+        /* Atari's PRXTBL gives ROCK2 a zero shell-collision radius. */
+        g->criticalx = g->criticaly = 0.0;
       }
       g->attr = START_LIVING;
       if (pl->attr & IS_NEW)
@@ -339,11 +354,18 @@ void movemissile(g, pl, first)
      Genericp pl;
      Bool first;
 {
-  float dx, dy, tazm, t1, t3, dt1, t2;
+  /* Atari headings are bytes: 256 steps per turn.  BUZBOM moves RGOAL by
+   * two steps per frame, then adds/subtracts FRAME&31 for its characteristic
+   * darting path.  orientation is the port's persistent RGOAL equivalent. */
+  static const float angle_step = PI2 / 256.0;
+  static const float goal_step = 2.0 * PI2 / 256.0;
+  float dx, dy, target, delta, player_delta, desired;
+  int weave;
 
   if (g->attr & IS_NEW) {
     g->ecount = 0;
     g->pcount = 0;
+    g->orientation = g->azm;
     g->attr &= ~IS_NEW;
   }
 
@@ -357,55 +379,46 @@ void movemissile(g, pl, first)
   g->speed = 35.0;
   if (g->z > 91.0)
     g->speed = 0.0;
-  if (g->pcount >= 12) {
-    g->pcount = 0;
-    if (g->proy > 60.0) {
-      dx = pl->x - g->x;
-      dy = pl->y - g->y;
-      if (fabs(dy) < 1.e-7)
-        dy = sign(1.e-7, dy);
-      if (dy <= 0.0)
-        tazm = - atan(dx / dy) + ra (180.0);
-      else
-        tazm = - atan(dx / dy);
-      if (g->azm > PI2)
-        g->azm -= PI2;
-      if (g->azm < 0.0)
-        g->azm += PI2;
-      t1 = (tazm - g->azm);
-      t3 = (tazm - (g->azm - PI2));
-      if (fabs(t3) < fabs(t1))
-        t1 = t3;
-      if (!first) {
-        dt1 = frand() * 0.5;
-        dt1 = sign (dt1, t1);
-        if (frand() > 0.8)
-          dt1 = - dt1;
-        t1 += dt1;
-      }
-      if (fabs(t1) > 0.90)
-        t1 = sign (0.90, t1);
-      g->rotate = t1;
-    }
-    else {
-      tazm = pl->azm - PI;
-      if (tazm < 0.0)
-        tazm += PI2;
-      if (tazm > PI2)
-        tazm -= PI2;
-      if (g->azm < 0.0)
-        g->azm += PI2;
-      if (g->azm > PI2)
-        g->azm -= PI2;
-      t1 = (tazm - g->azm);
-      t2 = (tazm - (g->azm - PI2));
-      if (fabs(t2) < fabs(t1))
-        t1 = t2;
-      if (fabs(t1) > 0.90)
-        t1 = sign (0.90, t1);
-      g->rotate = t1;
-    }
+
+  dx = pl->x - g->x;
+  dy = pl->y - g->y;
+  target = atan2(-dx, dy);
+  if (target < 0.0) target += PI2;
+
+  /* BUZBOM prevents a quiet attack from directly behind.  When RGOAL lies
+   * within a quarter turn of the player's heading it steers away from that
+   * heading; otherwise TRACK pulls it toward the player's position. */
+  player_delta = pl->azm - g->orientation;
+  while (player_delta > PI) player_delta -= PI2;
+  while (player_delta < -PI) player_delta += PI2;
+  if (fabs(player_delta) < PI / 2.0)
+    delta = player_delta > 0.0 ? -goal_step : goal_step;
+  else {
+    delta = target - g->orientation;
+    while (delta > PI) delta -= PI2;
+    while (delta < -PI) delta += PI2;
+    if (fabs(delta) > goal_step)
+      delta = sign(goal_step, delta);
   }
+  g->orientation += delta;
+  while (g->orientation >= PI2) g->orientation -= PI2;
+  while (g->orientation < 0.0) g->orientation += PI2;
+
+  desired = g->orientation;
+  /* NOR2D3 suppresses weaving for the first Buzz Bomber.  Later missiles
+   * use the original discontinuous signed FRAME&31 pattern while distant,
+   * then point directly along RGOAL for the final approach. */
+  if (!first && g->range > 400.0) {
+    weave = g->ecount & 31;
+    if (weave & 8) weave = -weave;
+    desired += weave * angle_step;
+  }
+  while (desired >= PI2) desired -= PI2;
+  while (desired < 0.0) desired += PI2;
+  delta = desired - g->azm;
+  while (delta > PI) delta -= PI2;
+  while (delta < -PI) delta += PI2;
+  g->rotate = delta;
 }
  
 void movecopter(g, pl)

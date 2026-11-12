@@ -514,7 +514,8 @@ int main(
         /* check to see if a salvo hits a block */
 
         for (g2=o+opt->bstart; g2<o+opt->mobjects; g2++)
-          if (fabs(g2->x - g->x) < g2->criticalx &&
+          if (g2->lntype != LN_ROCK2 &&
+              fabs(g2->x - g->x) < g2->criticalx &&
               fabs(g2->y - g->y) < g2->criticaly) {
             if (g->attr & IS_ALIVE)
               cb_audio_event(CB_AUDIO_EXPLOSION, 0.65f);
