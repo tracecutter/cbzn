@@ -109,6 +109,7 @@ LONG scores(score)
   }
   else {
     p = xprintf;
+    cb_audio_event(CB_AUDIO_GAME_OVER, 1.0f);
     gprsetclippingactive(False);
     fontid = gprloadfontfile(GAMEOVERFONT);
     gprsettextfont(fontid);

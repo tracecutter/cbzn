@@ -280,6 +280,16 @@ extern void drawobject(
         Genericp /* pl */
 #endif
 );
+extern void eraseobject(
+#if FunctionPrototypes
+        Genericp /* g */
+#endif
+);
+extern void eraseexplosion(
+#if FunctionPrototypes
+        Genericp /* g */
+#endif
+);
 extern void displayobject(
 #if FunctionPrototypes
         DCp /* dc */

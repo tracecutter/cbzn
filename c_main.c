@@ -44,6 +44,37 @@
 
 Option option;
 Optionp opt = &option;
+
+/*
+ * Canonical player-facing documentation.  Keep these as named symbols: the
+ * docs/generate_docs.py extractor uses them to build README, help, and manpage
+ * text, while --help prints the same strings directly from the executable.
+ * These describe the original Atari upright cabinet, not extra screen UI.
+ */
+const char cbzone_doc_tank_movement[] =
+  "Push both control handles forward to move straight ahead, and pull both "
+  "back to reverse. Push one stick forward and pull the other back to pivot "
+  "your tank left or right in place.";
+
+const char cbzone_doc_firing[] =
+  "Press the red thumb button on top of the right-hand control stick to fire "
+  "a shell. Only one shell can be in flight at a time, so wait for a shot to "
+  "hit a target or obstacle before firing again.";
+
+const char cbzone_doc_radar[] =
+  "Use the circular radar at the top centre of the display to locate enemy "
+  "blips. Watch the top-left text display for ENEMY TO LEFT, ENEMY TO RIGHT, "
+  "ENEMY TO REAR, and ENEMY IN RANGE warnings.";
+
+const char cbzone_doc_cover[] =
+  "Maneuver behind geometric pyramids and cubes to block incoming enemy "
+  "shells. Tank movement can also be blocked if you reverse into an obstacle.";
+
+const char cbzone_doc_scoring[] =
+  "The original cabinet awards 1,000 points for a Slow Tank, 3,000 for a "
+  "Supertank, 2,000 for a Guided Missile, and 5,000 for a Flying Saucer. With "
+  "the factory DIP-switch settings, extra tanks are awarded at 15,000 and "
+  "100,000 points.";
  
 /*
  * Just initialize the array prior to starting play.  Associate
@@ -121,6 +152,7 @@ int main(
   Bool firstmissile = True;
   Bool keylast = True;
   Bool lander = False;
+  Bool missile_indicator = False;
   Bool missilerun = False;
   Bool salvo_flag = False;
   Bool sens = False;
@@ -158,7 +190,7 @@ int main(
   initarray(o);                         /* prepare the main array */
   cb_os_seed((unsigned long) cb_os_now_us()); /* start things off randomly */
   screeninit();
-  updatedisplay(missilerun, lander, score, numleft, sens, False);
+  updatedisplay(missile_indicator, lander, score, numleft, sens, False);
   xhairs(aligned);
   gprinqcursor(position);
   event = gprcondeventwait(&key, position);
@@ -216,7 +248,7 @@ int main(
       clearentirescreen();
       staticscreen();
       updatedisplay(False, False, -1, 0, False, True);
-      updatedisplay(missilerun, lander, score, numleft, sens, False);
+      updatedisplay(missile_indicator, lander, score, numleft, sens, False);
       if (sight_flag)
         message(1, False);
       if (pl->attr & IS_BLOCKED)
@@ -615,8 +647,13 @@ int main(
     new_sight_flag = False;
     aligned = False;
     lander = False;
+    missile_indicator = False;
     for (g=o+opt->estart; g<o+opt->mobjects; g++)
       if (g->attr & (IS_ALIVE|IS_EXPLODING)) {
+        if (g->type & IS_MISSILE)
+          missile_indicator = True;
+        if (g->type & IS_LANDER)
+          lander = True;
         g->dc[0].seen = False;
         if (g->range < 2000.0) {
           dx = g->x - pl->x;
@@ -634,7 +671,6 @@ int main(
           }
           if (g->type & IS_LANDER && g->attr & IS_ALIVE
               && check > landerthreshold) {
-            lander = True;
             if (fabs(g->prox) < 60)
               aligned = True;
           }
@@ -678,7 +714,17 @@ int main(
       salvo_flag = True;
 
     scanner(o);
-    updatedisplay(missilerun, lander, score, numleft, sens, False);
+    updatedisplay(missile_indicator, lander, score, numleft, sens, False);
+
+    /* Erase old foreground vectors before restoring the horizon.  The old
+     * ordering erased objects after drawhorizon(), cutting black gaps in the
+     * freshly drawn line wherever an object had previously overlapped it. */
+    for (g=o+opt->estart; g<o+opt->mobjects; g++)
+      if (g->attr & (IS_ALIVE | ERASE))
+        eraseobject(g);
+      else if (g->attr & (IS_EXPLODING | EXERASE))
+        eraseexplosion(g);
+
     xhairs(aligned);
     drawhorizon(pl->azm);
 
@@ -734,8 +780,7 @@ int main(
         /* Erase the cached salvo without drawing it again.  Calling
          * drawobject while it is still alive first erases and then
          * redraws it, leaving a ghost after the object is removed. */
-        g->attr = ERASE;
-        drawobject(g, pl);
+        eraseobject(g);
         g->attr = 0;
         if (!opt->play) {
           cb_audio_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
@@ -878,13 +923,18 @@ int main(
     }
     {
       Bool saucer_present = False;
+      float saucer_audible = 0.0f;
       for (g=o+opt->lstart; g<o+opt->sstart; g++)
         if (g->attr & STILL_THERE) {
           saucer_present = True;
-          break;
+          /* Atari enables SAUSND only after the saucer survives projection
+           * into the current view.  A saucer behind the player is silent. */
+          if ((g->attr & IS_ALIVE) && g->dc[0].seen)
+            saucer_audible = 1.0f;
         }
-      cb_audio_set(CB_AUDIO_SAUCER_LEVEL,
+      cb_audio_set(CB_AUDIO_SAUCER_PRESENT,
                    saucer_present ? 1.0f : 0.0f);
+      cb_audio_set(CB_AUDIO_SAUCER_LEVEL, saucer_audible);
     }
 
     deadcount++;

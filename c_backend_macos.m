@@ -78,6 +78,27 @@ static NSImage *image_for_framebuffer(const CbFramebuffer *framebuffer)
 #endif
 
 #ifdef CBZONE_ANAGLYPH
+static unsigned int anaglyph_fringe(uint8_t pixel, int y)
+{
+  if (!pixel) return 0;
+  return (y >= 450 || (pixel & CB_FB_ANAGLYPH_NEAR)) ? 192 : 96;
+}
+
+static unsigned int anaglyph_coverage(const CbFramebuffer *eye, int x, int y)
+{
+  unsigned int fringe = 0;
+  if (eye->pixels[y][x]) return 255;
+  if (x > 0)
+    fringe = MAX(fringe, anaglyph_fringe(eye->pixels[y][x - 1], y));
+  if (x + 1 < CB_FB_WIDTH)
+    fringe = MAX(fringe, anaglyph_fringe(eye->pixels[y][x + 1], y));
+  if (y > 0)
+    fringe = MAX(fringe, anaglyph_fringe(eye->pixels[y - 1][x], y - 1));
+  if (y + 1 < CB_FB_HEIGHT)
+    fringe = MAX(fringe, anaglyph_fringe(eye->pixels[y + 1][x], y + 1));
+  return fringe;
+}
+
 static NSImage *image_for_anaglyph(const CbFramebuffer *left,
                                    const CbFramebuffer *right)
 {
@@ -90,11 +111,11 @@ static NSImage *image_for_anaglyph(const CbFramebuffer *left,
 
   for (y = 0; y < CB_FB_HEIGHT; ++y)
     for (x = 0; x < CB_FB_WIDTH; ++x) {
-      BOOL leftOn = left->pixels[y][x] != 0;
-      BOOL rightOn = right->pixels[y][x] != 0;
-      rgba[y][x][0] = leftOn ? 255 : 0;
-      rgba[y][x][1] = rightOn ? 255 : 0;
-      rgba[y][x][2] = rightOn ? 255 : 0;
+      unsigned int red = anaglyph_coverage(left, x, y);
+      unsigned int cyan = anaglyph_coverage(right, x, y);
+      rgba[y][x][0] = red;
+      rgba[y][x][1] = (cyan * 0xc0 + 127) / 255;
+      rgba[y][x][2] = cyan;
       rgba[y][x][3] = 255;
     }
   colorSpace = CGColorSpaceCreateDeviceRGB();

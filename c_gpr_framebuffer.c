@@ -134,15 +134,35 @@ void multiline(XSegment *segments, int number)
 }
 
 #ifdef CBZONE_STEREO
+static void stereo_line(int x0, int y0, int x1, int y1, int d0, int d1)
+{
+#ifdef CBZONE_ANAGLYPH
+  int color = cb_framebuffer.draw_color;
+  /* Half the dashboard disparity is the near-line threshold. */
+  if (color && d0 >= CB_STEREO_DASHBOARD_DISPARITY / 2 &&
+      d1 >= CB_STEREO_DASHBOARD_DISPARITY / 2)
+    cb_fb_set_draw_color(color | CB_FB_ANAGLYPH_NEAR);
+#else
+  (void) d0;
+  (void) d1;
+#endif
+  cb_fb_line(x0, y0, x1, y1);
+#ifdef CBZONE_ANAGLYPH
+  cb_fb_set_draw_color(color);
+#endif
+}
+
 void stereopolyline(XPoint *right, XPoint *left, int number)
 {
   int i;
   select_right_eye();
   for (i = 1; i < number; ++i)
-    cb_fb_line(right[i-1].x, right[i-1].y, right[i].x, right[i].y);
+    stereo_line(right[i-1].x, right[i-1].y, right[i].x, right[i].y,
+                left[i-1].x - right[i-1].x, left[i].x - right[i].x);
   select_left_eye();
   for (i = 1; i < number; ++i)
-    cb_fb_line(left[i-1].x, left[i-1].y, left[i].x, left[i].y);
+    stereo_line(left[i-1].x, left[i-1].y, left[i].x, left[i].y,
+                left[i-1].x - right[i-1].x, left[i].x - right[i].x);
   select_right_eye();
 }
 
@@ -151,10 +171,12 @@ void stereomultiline(XSegment *right, XSegment *left, int number)
   int i;
   select_right_eye();
   for (i = 0; i < number; ++i)
-    cb_fb_line(right[i].x1, right[i].y1, right[i].x2, right[i].y2);
+    stereo_line(right[i].x1, right[i].y1, right[i].x2, right[i].y2,
+                left[i].x1 - right[i].x1, left[i].x2 - right[i].x2);
   select_left_eye();
   for (i = 0; i < number; ++i)
-    cb_fb_line(left[i].x1, left[i].y1, left[i].x2, left[i].y2);
+    stereo_line(left[i].x1, left[i].y1, left[i].x2, left[i].y2,
+                left[i].x1 - right[i].x1, left[i].x2 - right[i].x2);
   select_right_eye();
 }
 #endif

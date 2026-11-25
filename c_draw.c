@@ -256,6 +256,24 @@ void displayobject(dc)
     point += *i;
   }
 }
+
+/* Remove cached vectors without calculating or drawing replacements.  The
+ * frame loop does this before restoring persistent background geometry. */
+void eraseobject(g)
+     Genericp g;
+{
+  DCp dc = &g->dc[0];
+
+  gprsetdrawvalue(opt->cpi[COLOR_BG]);
+  if (dc->last) {
+    displayobject(dc);
+    dc->last = False;
+  }
+  if (g->type == IS_MISSILE && g->dc[1].last) {
+    displayobject(&g->dc[1]);
+    g->dc[1].last = False;
+  }
+}
  
 void drawobject(g, pl)
      Genericp g, pl;
@@ -448,16 +466,6 @@ void drawobject(g, pl)
   Methodp methods;
 
   dc = &g->dc[0];
-  if (dc->last) {
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
-    displayobject(dc);
-    dc->last = False;
-  }
-  if (g->type == IS_MISSILE && g->dc[1].last) {
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
-    displayobject(&g->dc[1]);
-    g->dc[1].last = False;
-  }
   if (g->attr & ERASE) return;
 
   if (!(g->attr & HAS_DC)) {

@@ -62,6 +62,9 @@ void cb_fb_set_text_font(int font);
 void cb_fb_set_clip(int x, int y, int width, int height);
 void cb_fb_set_clip_active(int active);
 void cb_fb_line(int x0, int y0, int x1, int y1);
+#ifdef CBZONE_ANAGLYPH
+#define CB_FB_ANAGLYPH_NEAR 0x80
+#endif
 void cb_fb_rectangle(int x, int y, int width, int height);
 void cb_fb_frame_rectangle(int x, int y, int width, int height,
                            CbFrameRole role, int draw_pixels);

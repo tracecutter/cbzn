@@ -507,6 +507,12 @@ void gprinqconfig(argc, argv)
   XtAppContext cbzonecontext;
   int i;
 
+  /* Help must work without an X server, and before Xt rejects GNU-style
+   * --help as an unknown toolkit option. parseopt() exits after printing. */
+  for (i = 1; i < *argc; ++i)
+    if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help"))
+      parseopt(*argc, argv, False);
+
   XtToolkitInitialize();
   cbzonecontext = XtCreateApplicationContext();
   if ((d = XtOpenDisplay(cbzonecontext, NULL,

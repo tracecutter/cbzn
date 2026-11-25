@@ -4,7 +4,14 @@
 #include <stddef.h>
 
 #define AUDIO_QUEUE_SIZE 32
-
+/* BZONE calls MODSND from its 4 ms interrupt.  Keep the recovered scores on
+ * this named clock; empirically verified exceptions are named alongside it. */
+#define BATTLEZONE_SOUND_FRAME_SECONDS 0.004f
+/* The reusable BZSOUN module documents a nominal 16 ms sequencer frame, but
+ * Battlezone integrates MODSND on its 4 ms interrupt.  The cabinet capture
+ * confirms DS1's 12-step ramp takes about 50 ms, i.e. the same 4 ms clock.
+ * DISINT replaces SAUSND on the POKEY channels; it is not an added voice. */
+#define SAUCER_DESTROY_FRAME_SECONDS BATTLEZONE_SOUND_FRAME_SECONDS
 typedef struct {
   int kind;
   int command;
@@ -21,6 +28,9 @@ typedef struct {
   unsigned int counter10;
   float dc_previous_input;
   float dc_previous_output;
+  float rev;
+  float speaker_body;
+  float speaker_presence;
 } EngineVoice;
 
 typedef struct {
@@ -44,16 +54,19 @@ typedef struct {
   float tread;
   float missile;
   float saucer;
-  float saucer_destroyed;
   float pokey;
   float bass;
   float master;
 } AudioMix;
 
-/* Mixer calibration is deliberately separate from recovered synthesis data. */
+/* Mixer calibration is deliberately separate from recovered synthesis data.
+ * The Audio II schematic's final LM324 summer uses 100K inputs for shell and
+ * explosion, 33K for ENGINE OUT, and 330K for POKEY/STUFF OUT.  Preserve
+ * those approximate 1 : 3 : 0.3 relationships after normalizing the very
+ * different procedural source amplitudes. */
 static const AudioMix mix = {
-  0.72f, 0.78f, 0.88f, 0.20f, 0.13f,
-  0.010f, 0.09f, 0.42f, 0.85f, 0.68f
+  0.30f, 0.30f, 0.88f, 0.00f, 0.13f,
+  0.006f, 0.09f, 0.30f, 2.50f
 };
 
 /* The following state belongs exclusively to the audio callback. */
@@ -70,16 +83,19 @@ static float left_tread_level;
 static float right_tread_level;
 /* Normalized proximity of the closest buzz bomb. */
 static float missile_level;
+static float missile_smoothed_level;
 static float saucer_level;
+static int saucer_present;
 static float collision_level;
 static EngineVoice left_engine;
-static EngineVoice right_engine = { 0.37f, 3, 6, 0.0f, 0.0f };
+static EngineVoice right_engine = {
+  0.37f, 3, 6, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f
+};
 static float saucer_phase;
 static float saucer_sequence_time;
+static float saucer_blink_time;
+static int saucer_destroyed_latched;
 static float missile_phase;
-static float missile_pulse_phase;
-static float saucer_destroy_time;
-static float saucer_destroy_phase;
 static int pokey_effect;
 static float pokey_effect_time;
 static float pokey_effect_phase[2];
@@ -92,6 +108,10 @@ static int previous_explosion_clock_bit;
 static int explosion_noise_bit;
 static float left_bass;
 static float right_bass;
+static float compressor_envelope;
+static float compressor_gain = 1.0f;
+static int game_over_explosion_pending;
+static int outro_silence;
 static int enabled = 1;
 
 enum {
@@ -109,7 +129,7 @@ enum {
   { (start), (frames), (change), (count) }
 
 /* Literal transcriptions of the AUDF/AUDC sequences in Atari BZSOUN.MAC.
- * All timing is in the original 16 ms sound frames. */
+ * Segment timing is in Battlezone's 4 ms sound-interrupt frames. */
 static const PokeySegment warning_f[] = {
   PS(0x40, 2, -1, 0x18), PS(0x40, 2, -1, 0x18),
   PS(0x40, 2, -1, 0x18)
@@ -207,15 +227,25 @@ static float rc_step(float current, float target, float seconds,
   return current + coefficient * (target - current);
 }
 
-/* The original motor is a 555 clock feeding modulo-12 and modulo-10 counter
- * chains, not a recording of an engine.  This reproduces that topology.  The
- * exact component values yield roughly a 485 Hz clock at the board's nominal
- * adjustment; speed raises it as the original ENGINE REV control did. */
-static float engine_sample(EngineVoice *voice, float level, float sample_rate)
+/* The game writes one bit: LIDLE while stopped and HIDLE for every moving
+ * tread state.  The cabinet does not jump acoustically between those states;
+ * its analogue ENGINE REV voltage slews the 555 clock and output level.  Keep
+ * that inertia inside the voice so the simulation remains four-switch/binary.
+ * The attack measured from the cabinet reference takes roughly a second to
+ * settle; release is slightly more leisurely. */
+static float engine_sample(EngineVoice *voice, float high_idle,
+                           float sample_rate)
 {
-  float clock = 485.0f + 115.0f * level;
+  float target = high_idle > 0.01f ? 1.0f : 0.0f;
+  float time_constant = target > voice->rev ? 0.30f : 0.42f;
+  float clock;
   float mixed;
   float high_passed;
+  float body_alpha;
+  float presence_alpha;
+
+  voice->rev = rc_step(voice->rev, target, time_constant, sample_rate);
+  clock = 485.0f + 115.0f * voice->rev;
 
   voice->clock_phase += clock / sample_rate;
   while (voice->clock_phase >= 1.0f) {
@@ -229,23 +259,45 @@ static float engine_sample(EngineVoice *voice, float level, float sample_rate)
           ((voice->counter10 & 8u) ? 1.0f : -1.0f);
   mixed *= 0.25f;
 
-  /* C29 AC-couples the four counter taps into the final mixer. */
+  /* C29 AC-couples the four counter taps into the final mixer.  Keep its
+   * corner below the counter chains' 10 Hz common cycle.  The earlier 0.995
+   * coefficient put the corner near 38 Hz at 48 kHz and stripped away the
+   * cabinet recording's characteristic low, throaty beat. */
   high_passed = mixed - voice->dc_previous_input +
-                0.995f * voice->dc_previous_output;
+                0.9995f * voice->dc_previous_output;
   voice->dc_previous_input = mixed;
   voice->dc_previous_output = high_passed;
-  return high_passed;
+
+  /* ENGINE OUT drove its own cabinet speaker path rather than sharing the
+   * small-signal response of the POKEY/effects mix.  Approximate that woofer
+   * and enclosure with two inexpensive one-pole paths: a strong 180 Hz body
+   * and a quieter 700 Hz presence path.  This preserves the counter waveform
+   * while giving its 10/50/60/100/120 Hz components the physical weight heard
+   * in cabinet recordings. */
+  body_alpha = 1.0f - expf(-6.28318530718f * 180.0f / sample_rate);
+  presence_alpha = 1.0f - expf(-6.28318530718f * 700.0f / sample_rate);
+  voice->speaker_body += body_alpha *
+                         (high_passed - voice->speaker_body);
+  voice->speaker_presence += presence_alpha *
+                             (high_passed - voice->speaker_presence);
+  return 1.60f * voice->speaker_body + 0.45f * voice->speaker_presence;
 }
 
 /* POKEY's nominal 64 kHz audio clock.  AUDC $A1/$A3 selects a pure square
  * wave at volume 1/3; AUDF is the divisor. */
-static float pokey_pure_tone(float *phase, int divisor, float sample_rate)
+static float pokey_pure_tone_clock(float *phase, int divisor,
+                                   float clock, float sample_rate)
 {
-  float frequency = 63920.0f / (2.0f * (divisor + 1));
+  float frequency = clock / (2.0f * (divisor + 1));
   float sample = *phase < 0.5f ? 1.0f : -1.0f;
   *phase += frequency / sample_rate;
   if (*phase >= 1.0f) *phase -= 1.0f;
   return sample;
+}
+
+static float pokey_pure_tone(float *phase, int divisor, float sample_rate)
+{
+  return pokey_pure_tone_clock(phase, divisor, 63920.0f, sample_rate);
 }
 
 static int pokey_sequence_value(const PokeySegment *segments,
@@ -279,7 +331,9 @@ static float pokey_score_sample(float sample_rate)
       pokey_effect >= (int) (sizeof(pokey_scores) / sizeof(pokey_scores[0])))
     return 0.0f;
   score = &pokey_scores[pokey_effect];
-  frame = (int) (pokey_effect_time / 0.016f);
+  /* Battlezone services MODSND from its 4 ms interrupt.  BZSOUN.MAC's
+   * generic 16 ms comment does not describe this game's integration. */
+  frame = (int) (pokey_effect_time / BATTLEZONE_SOUND_FRAME_SECONDS);
   for (channel = 0; channel < 2; ++channel) {
     int divisor, control;
     int frequency_active = pokey_sequence_value(score->frequency[channel],
@@ -304,6 +358,10 @@ static float pokey_score_sample(float sample_rate)
   if (active)
     pokey_effect_time += 1.0f / sample_rate;
   else {
+    if (game_over_explosion_pending) {
+      destruction_envelope = 1.0f;
+      game_over_explosion_pending = 0;
+    }
     if (collision_level > 0.0f)
       start_pokey_effect(POKEY_BLOCK);
     else {
@@ -324,36 +382,30 @@ static void start_pokey_effect(int effect)
 
 static int saucer_divisor(float seconds)
 {
-  int step = ((int) (seconds / 0.016f)) & 31;
-  return step < 16 ? 0x40 - step * 2 : 0x20 + (step - 16) * 2;
+  int step = ((int) (seconds / BATTLEZONE_SOUND_FRAME_SECONDS)) & 63;
+  int half_step = step & 15;
+  return ((step >> 4) & 1) == 0 ?
+    0x40 - half_step * 2 : 0x20 + half_step * 2;
 }
 
 static int saucer_destroy_divisor(float seconds)
 {
-  int step = (int) (seconds / 0.016f);
-  if (step >= 24) return -1;
+  int step = (int) (seconds / SAUCER_DESTROY_FRAME_SECONDS);
+  /* Atari DS1: $30, decrement 4 for 12 changes; repeat once.  Repeating the
+   * 24-frame program while the destroyed saucer blinks models the repeated
+   * DISINT retrigger visible and audible in the cabinet capture. */
+  step %= 24;
   return 0x30 - (step % 12) * 4;
 }
 
-/* The buzz bomb is not a POKEY score.  The cabinet recording has a rough,
- * pulsed low tone which becomes both faster and louder during the approach.
- * Keep it procedural: two phases and the board LFSR are cheap enough for the
- * small embedded targets this backend is intended to support. */
-static float missile_sample(float level, float sample_rate)
+/* The original initializes POKEY channels 3 and 4 to AUDF $FE, then writes
+ * the same AUDC $A0..$AF to both according to distance.  Thus proximity
+ * changes volume only: pitch and distortion remain fixed.  One oscillator
+ * is sufficient here because the two digital channels are identical and
+ * their summed level is accounted for by the mixer calibration. */
+static float missile_sample(float sample_rate)
 {
-  float carrier_frequency = 58.0f + 54.0f * level;
-  float pulse_frequency = 3.6f + 3.2f * level;
-  float carrier;
-  float pulse;
-
-  missile_phase += carrier_frequency / sample_rate;
-  if (missile_phase >= 1.0f) missile_phase -= 1.0f;
-  missile_pulse_phase += pulse_frequency / sample_rate;
-  if (missile_pulse_phase >= 1.0f) missile_pulse_phase -= 1.0f;
-
-  carrier = missile_phase < 0.46f ? 1.0f : -1.0f;
-  pulse = missile_pulse_phase < 0.62f ? 1.0f : 0.28f;
-  return (0.82f * carrier + 0.18f * (noise_bit ? 1.0f : -1.0f)) * pulse;
+  return pokey_pure_tone(&missile_phase, 0xfe, sample_rate);
 }
 
 static void queue_command(int kind, int command, float value)
@@ -399,8 +451,15 @@ static void consume_commands(void)
         start_pokey_effect(4);
       else if (command.command == CB_AUDIO_BONUS)
         start_pokey_effect(5);
-      else if (command.command == CB_AUDIO_SUPER_BONUS)
+      else if (command.command == CB_AUDIO_SUPER_BONUS) {
         start_pokey_effect(6);
+        outro_silence = 1;
+      }
+      else if (command.command == CB_AUDIO_GAME_OVER) {
+        start_pokey_effect(POKEY_SUPER_BONUS);
+        game_over_explosion_pending = 1;
+        outro_silence = 1;
+      }
       else if (command.command == CB_AUDIO_SHELL_FIRE) {
         shell_level = command.value;
         if (shell_level > 1.0f) shell_level = 1.0f;
@@ -416,8 +475,8 @@ static void consume_commands(void)
         if (destruction_envelope > 1.0f) destruction_envelope = 1.0f;
       }
       else if (command.command == CB_AUDIO_SAUCER_DESTROYED) {
-        saucer_destroy_time = 0.000001f;
-        saucer_destroy_phase = 0.0f;
+        saucer_blink_time = 0.000001f;
+        saucer_destroyed_latched = 1;
       }
     }
     else if (command.kind == 2) {
@@ -427,8 +486,18 @@ static void consume_commands(void)
         right_tread_level = fabsf(command.value);
       else if (command.command == CB_AUDIO_MISSILE_LEVEL)
         missile_level = command.value;
-      else if (command.command == CB_AUDIO_SAUCER_LEVEL)
+      else if (command.command == CB_AUDIO_SAUCER_LEVEL) {
         saucer_level = command.value;
+      }
+      else if (command.command == CB_AUDIO_SAUCER_PRESENT) {
+        saucer_present = command.value > 0.0f;
+        /* Audible level is view-dependent, so only object removal—not an
+         * off-screen transition—may terminate the destruction latch. */
+        if (!saucer_present) {
+          saucer_destroyed_latched = 0;
+          saucer_blink_time = 0.0f;
+        }
+      }
       else if (command.command == CB_AUDIO_COLLISION_LEVEL) {
         if (command.value > 0.0f && collision_level <= 0.0f)
           start_pokey_effect(POKEY_BUMP);
@@ -482,52 +551,62 @@ void cb_audio_engine_render(float *left, float *right,
     center += explosion_filter * destruction_envelope * mix.destruction;
 
     left_output = right_output = center;
-    if (left_tread_level > 0.001f) {
-      left_output += engine_sample(&left_engine, left_tread_level,
-                                   sample_rate) * left_tread_level * mix.tread;
+    if (!outro_silence) {
+      float sample = engine_sample(&left_engine, left_tread_level, sample_rate);
+      float gain = 0.32f + 0.68f * left_engine.rev;
+      left_output += sample * gain * mix.tread;
     }
-    if (right_tread_level > 0.001f) {
-      right_output += engine_sample(&right_engine, right_tread_level,
-                                    sample_rate) * right_tread_level * mix.tread;
+    if (!outro_silence) {
+      float sample = engine_sample(&right_engine, right_tread_level,
+                                   sample_rate);
+      float gain = 0.32f + 0.68f * right_engine.rev;
+      right_output += sample * gain * mix.tread;
     }
-    if (missile_level > 0.001f) {
-      float gain = missile_level * missile_level;
-      center = missile_sample(missile_level, sample_rate) * gain * mix.missile;
+    /* The game updates a four-bit distance volume, but the cabinet path and
+     * moving source do not produce hard acoustic steps.  A short asymmetric
+     * slew joins successive values without changing the recovered waveform. */
+    missile_smoothed_level = rc_step(missile_smoothed_level, missile_level,
+      missile_level > missile_smoothed_level ? 0.055f : 0.085f, sample_rate);
+    if (missile_smoothed_level > 0.001f) {
+      center = missile_sample(sample_rate) * missile_smoothed_level *
+               mix.missile;
       left_output += center;
       right_output += center;
     }
-    else {
+    else if (missile_level <= 0.0f) {
       missile_phase = 0.0f;
-      missile_pulse_phase = 0.0f;
+      missile_smoothed_level = 0.0f;
     }
-    if (saucer_level > 0.001f) {
-      /* Atari BZSOUN SA1: $40 down by 2 for 16 frames, then $20 up by 2
-       * for 16 frames.  The game refreshed the sound while the saucer was
-       * present; looping the 512 ms score is equivalent here. */
-      center = pokey_pure_tone(&saucer_phase,
-        saucer_divisor(saucer_sequence_time), sample_rate) *
-        saucer_level * mix.saucer;
+    if (saucer_level > 0.001f ||
+        (saucer_destroyed_latched && saucer_present)) {
+      float flight_gain = saucer_level;
+      int divisor;
+      /* Atari BZSOUN SA1 has four 16-step half-sweeps clocked by Battlezone's
+       * 4 ms sound interrupt, giving the recovered 256 ms cycle.  The cabinet
+       * capture places this POKEY about 6% below the nominal clock model. */
+      if (saucer_destroyed_latched) {
+        /* DS2 changes AUDC from $A1 to $A3, but the cabinet capture's
+         * complete POKEY/STUFF path measures only about a 3.4 dB peak
+         * lift at impact, not the 9.5 dB implied by a linear 3:1 model.
+         * Continue DISINT until gameplay removes the saucer; a fixed audio
+         * timer can otherwise expose a short, incorrect return to SAUSND. */
+        flight_gain = 1.45f;
+        divisor = saucer_destroy_divisor(saucer_blink_time);
+      }
+      else
+        divisor = saucer_divisor(saucer_sequence_time);
+      center = pokey_pure_tone_clock(&saucer_phase, divisor,
+        60000.0f, sample_rate) *
+        flight_gain * mix.saucer;
       left_output += center;
       right_output += center;
       saucer_sequence_time += 1.0f / sample_rate;
+      if (saucer_destroyed_latched)
+        saucer_blink_time += 1.0f / sample_rate;
     }
     else {
       saucer_sequence_time = 0.0f;
       saucer_phase = 0.0f;
-    }
-    if (saucer_destroy_time > 0.0f) {
-      int divisor = saucer_destroy_divisor(saucer_destroy_time);
-      if (divisor >= 0) {
-        /* BZSOUN DS1: $30 down by 4 for 12 frames, repeated once; DS2
-         * selects pure-tone distortion $A at volume 3. */
-        center = pokey_pure_tone(&saucer_destroy_phase, divisor,
-                                 sample_rate) * mix.saucer_destroyed;
-        left_output += center;
-        right_output += center;
-        saucer_destroy_time += 1.0f / sample_rate;
-      }
-      else
-        saucer_destroy_time = 0.0f;
     }
     center = pokey_score_sample(sample_rate);
     left_output += center;
@@ -538,13 +617,41 @@ void cb_audio_engine_render(float *left, float *right,
      * Master attenuation provides headroom for overlapping effects. */
     left_bass += bass_alpha * (left_output - left_bass);
     right_bass += bass_alpha * (right_output - right_bass);
-    left_output = (left_output + mix.bass * left_bass) * mix.master;
-    right_output = (right_output + mix.bass * right_bass) * mix.master;
+    left_output += mix.bass * left_bass;
+    right_output += mix.bass * right_bass;
 
-    if (left_output > 0.95f) left_output = 0.95f;
-    if (left_output < -0.95f) left_output = -0.95f;
-    if (right_output > 0.95f) right_output = 0.95f;
-    if (right_output < -0.95f) right_output = -0.95f;
+    /* The two 8 W cabinet amplifiers and speakers had far less usable
+     * headroom than a floating-point mix.  A linked detector preserves the
+     * stereo tread position while reproducing the compact dynamics heard in
+     * cabinet recordings.  Fast attack catches POKEY and explosion peaks;
+     * the slower release lets the engine bed rise back naturally. */
+    {
+      float detector = fmaxf(fabsf(left_output), fabsf(right_output));
+      float target_gain = 1.0f;
+      float detector_time = detector > compressor_envelope ? 0.004f : 0.18f;
+      float gain_time;
+      compressor_envelope = rc_step(compressor_envelope, detector,
+                                    detector_time, sample_rate);
+      if (compressor_envelope > 0.22f)
+        target_gain = powf(0.22f / compressor_envelope, 2.0f / 3.0f);
+      gain_time = target_gain < compressor_gain ? 0.004f : 0.18f;
+      compressor_gain = rc_step(compressor_gain, target_gain,
+                                gain_time, sample_rate);
+      left_output *= compressor_gain * mix.master;
+      right_output *= compressor_gain * mix.master;
+    }
+
+    /* A linked peak limiter is transparent below full scale.  Unlike the
+     * previous always-on tanh stage it preserves the blast's crest factor and
+     * high-frequency texture while preventing isolated sample clipping. */
+    {
+      float peak = fmaxf(fabsf(left_output), fabsf(right_output));
+      if (peak > 0.87f) {
+        float limit_gain = 0.87f / peak;
+        left_output *= limit_gain;
+        right_output *= limit_gain;
+      }
+    }
     left[i] = left_output;
     right[i] = right_output;
     if (shell_hold > 0.0f) {
@@ -559,5 +666,9 @@ void cb_audio_engine_render(float *left, float *right,
     if (shell_envelope < 0.0001f) shell_envelope = 0.0f;
     if (explosion_envelope < 0.0001f) explosion_envelope = 0.0f;
     if (destruction_envelope < 0.0001f) destruction_envelope = 0.0f;
+    if (outro_silence && pokey_effect == POKEY_NONE &&
+        !game_over_explosion_pending &&
+        destruction_envelope == 0.0f)
+      outro_silence = 0;
   }
 }

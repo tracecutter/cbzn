@@ -9,6 +9,8 @@
  * than slow down the draw routines, we just have a similiar, but
  * different, set of equations here.
  */
+
+static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
  
 /*
  * the standard routine for exploding pieces, which will not take
@@ -275,7 +277,6 @@ void explodeobject(g, pl)
   static float* *vars[] = {
     NULL, NULL, tankvars, tankvars,
     missilevars, coptervars};
-  static int pieces[] = {0, 0, 3, 3, 4, 3};
   static float gravity = 1.0;
 
   int color, i, j, p;
@@ -310,15 +311,7 @@ void explodeobject(g, pl)
     return;
   }
 
-  p = pieces[g->lntype];
-  gprsetdrawvalue(opt->cpi[COLOR_BG]);
-  for (i=0; i<p; i++) {
-    dc = &g->dc[i];
-    if (dc->last) {
-      displayobject(dc);
-      dc->last = False;
-    }
-  }
+  p = explosion_piece_count[g->lntype];
   if (g->attr & EXERASE || g->ecount >= 40) {
     g->attr = 0;
     return;
@@ -417,6 +410,39 @@ void explodeobject(g, pl)
     dc->stp = dc->stp*v[2] + temp*v[3];
   }
 }
+
+/* Erase the cached explosion representation before the horizon is restored.
+ * A newly exploding object still has its intact-object cache at this point. */
+void eraseexplosion(g)
+     Genericp g;
+{
+  int i;
+
+  if (g->attr & IS_NEW || g->type == IS_LANDER) {
+    eraseobject(g);
+    return;
+  }
+
+  gprsetdrawvalue(opt->cpi[COLOR_BG]);
+  if (g->type == IS_SALVO) {
+    if (g->dc[0].last) {
+#ifdef CBZONE_STEREO
+      stereomultiline((XSegment *) g->dc[0].points,
+                      (XSegment *) g->dc[0].leftpoints, 5);
+#else
+      multiline(g->dc[0].points, 5);
+#endif
+      g->dc[0].last = False;
+    }
+    return;
+  }
+
+  for (i=0; i<explosion_piece_count[g->lntype]; i++)
+    if (g->dc[i].last) {
+      displayobject(&g->dc[i]);
+      g->dc[i].last = False;
+    }
+}
  
 void explodesalvo (g, pl)
      Genericp g;
@@ -430,17 +456,6 @@ void explodesalvo (g, pl)
 #ifdef CBZONE_STEREO
   Coord2dp leftpoint, leftfirst;
 #endif
-
-  if (g->dc[0].last) {
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
-#ifdef CBZONE_STEREO
-    stereomultiline((XSegment *) g->dc[0].points,
-                    (XSegment *) g->dc[0].leftpoints, 5);
-#else
-    multiline(g->dc[0].points, 5);
-#endif
-    g->dc[0].last = False;
-  }
 
   if (g->attr & EXERASE || g->ecount >= SALVO_EXPLOSION_TICKS) {
     g->attr = 0;

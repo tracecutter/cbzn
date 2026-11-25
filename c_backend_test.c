@@ -108,6 +108,23 @@ static void print_checkpoint(const CbFramebuffer *fb)
          (unsigned long long) audio_hash);
 }
 
+static void check_horizon(const CbFramebuffer *fb, const char *eye)
+{
+  int x;
+  /* Reset/death transitions may intentionally present a cleared viewport.
+   * Once both ends of the horizon are present, its interior must be intact. */
+  if (!fb->pixels[260][70] || !fb->pixels[260][929]) return;
+  /* The raster line primitive includes its first endpoint and excludes the
+   * final endpoint, matching the vector segment joining convention. */
+  for (x = 70; x < 930; ++x)
+    if (!fb->pixels[260][x]) {
+      fprintf(stderr,
+              "render smoke test failed: frame %u %s horizon has a gap at "
+              "x=%d\n", frames, eye, x);
+      exit(1);
+    }
+}
+
 int cb_backend_start(void)
 {
   clock_gettime(CLOCK_MONOTONIC, &started);
@@ -119,6 +136,8 @@ static void present_frame(const CbFramebuffer *right,
                           const CbFramebuffer *left)
 {
   frames++;
+  check_horizon(right, "right-eye");
+  if (left) check_horizon(left, "left-eye");
   if (frames == 1 || frames == 30 || frames == 120 || frames == 300) {
     print_checkpoint(right);
     if (left)

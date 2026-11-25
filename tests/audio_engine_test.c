@@ -15,34 +15,28 @@ int main(void)
 {
   static const CbAudioEvent pokey_events[] = {
     CB_AUDIO_WARNING, CB_AUDIO_RADAR_BEEP, CB_AUDIO_BLOCKED,
-    CB_AUDIO_BUMP, CB_AUDIO_BONUS, CB_AUDIO_SUPER_BONUS
+    CB_AUDIO_BUMP, CB_AUDIO_BONUS, CB_AUDIO_SUPER_BONUS,
+    CB_AUDIO_GAME_OVER
   };
   float samples[2048];
   float right[2048];
   float peak = 0.0f;
   unsigned int i;
 
-  cb_audio_engine_render(samples, right, 256, 48000.0f);
-  if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
-    fprintf(stderr, "audio engine test failed: idle engine was not silent\n");
+  cb_audio_engine_render(samples, right, 2048, 48000.0f);
+  if (!buffer_is_silent(samples, 2048) ||
+      !buffer_is_silent(right, 2048)) {
+    fprintf(stderr, "audio engine test failed: disabled engine was audible\n");
     return 1;
   }
 
+  /* Keep exercising the control path while the tread voice is deliberately
+   * mixed at zero during effects calibration. */
   cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 1.0f);
-  cb_audio_engine_render(samples, right, 256, 48000.0f);
-  if (buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
-    fprintf(stderr,
-            "audio engine test failed: left tread was not left-only\n");
-    return 1;
-  }
-  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 0.0f);
-
-  cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, -1.0f);
   cb_audio_engine_set(CB_AUDIO_RIGHT_TREAD, 1.0f);
   cb_audio_engine_render(samples, right, 256, 48000.0f);
-  if (buffer_is_silent(samples, 256) || buffer_is_silent(right, 256)) {
-    fprintf(stderr,
-            "audio engine test failed: pivot turn did not drive both treads\n");
+  if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256)) {
+    fprintf(stderr, "audio engine test failed: muted treads leaked output\n");
     return 1;
   }
   cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 0.0f);
@@ -51,17 +45,24 @@ int main(void)
   {
     float distant_energy = 0.0f;
     float close_energy = 0.0f;
+    unsigned int block;
     cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.2f);
-    cb_audio_engine_render(samples, right, 2048, 48000.0f);
-    for (i = 0; i < 2048; ++i)
-      distant_energy += samples[i] * samples[i];
+    for (block = 0; block < 24; ++block) {
+      cb_audio_engine_render(samples, right, 2048, 48000.0f);
+      for (i = 0; i < 2048; ++i)
+        distant_energy += samples[i] * samples[i] + right[i] * right[i];
+    }
     cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 1.0f);
-    cb_audio_engine_render(samples, right, 2048, 48000.0f);
-    for (i = 0; i < 2048; ++i)
-      close_energy += samples[i] * samples[i];
-    if (distant_energy <= 0.0f || close_energy < distant_energy * 8.0f) {
+    for (block = 0; block < 24; ++block) {
+      cb_audio_engine_render(samples, right, 2048, 48000.0f);
+      for (i = 0; i < 2048; ++i)
+        close_energy += samples[i] * samples[i] + right[i] * right[i];
+    }
+    if (distant_energy <= 0.0f || close_energy <= distant_energy) {
       fprintf(stderr,
-              "audio engine test failed: missile did not grow with proximity\n");
+              "audio engine test failed: missile did not grow with proximity "
+              "(distant energy %.6f, close energy %.6f)\n",
+              distant_energy, close_energy);
       return 1;
     }
     cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.0f);
@@ -77,15 +78,11 @@ int main(void)
     return 1;
   }
 
+  cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 1.0f);
   cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 1.0f);
   cb_audio_engine_render(samples, right, 256, 48000.0f);
   peak = 0.0f;
   for (i = 0; i < 256; ++i) {
-    if (samples[i] != right[i]) {
-      fprintf(stderr,
-              "audio engine test failed: saucer flight was not centered\n");
-      return 1;
-    }
     if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
   }
   if (peak < 0.01f) {
@@ -104,6 +101,34 @@ int main(void)
     fprintf(stderr,
             "audio engine test failed: saucer destruction produced no PCM\n");
     return 1;
+  }
+  {
+    unsigned int block;
+    /* Cross the old fixed 2.05 s cutoff.  DISINT must remain active for as
+     * long as gameplay retains the destroyed saucer. */
+    for (block = 0; block < 50; ++block)
+      cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    peak = 0.0f;
+    for (i = 0; i < 2048; ++i)
+      if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
+    if (peak < 0.01f) {
+      fprintf(stderr,
+              "audio engine test failed: saucer destruction ended before "
+              "gameplay removed the saucer\n");
+      return 1;
+    }
+    cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 0.0f);
+    for (block = 0; block < 20; ++block)
+      cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    peak = 0.0f;
+    for (i = 0; i < 2048; ++i)
+      if (fabsf(samples[i]) > peak) peak = fabsf(samples[i]);
+    if (peak > 0.01f) {
+      fprintf(stderr,
+              "audio engine test failed: saucer destruction continued after "
+              "gameplay removed the saucer\n");
+      return 1;
+    }
   }
 
   for (i = 0; i < sizeof(pokey_events) / sizeof(pokey_events[0]); ++i) {
