@@ -1,10 +1,10 @@
 # CBZone
 
-This repository contains the original X11 CBZone code plus an experimental
-native terminal backend. The terminal build has no X11 or third-party runtime
-dependencies and renders the vector display with Unicode Braille cells.
+CBZone descends from the original X11 port. The maintained backends are native
+macOS and terminal. The terminal build renders the vector display with Unicode
+Braille cells and has no third-party runtime dependencies.
 
-Both new backends use the same 1000 by 700 indexed-colour software framebuffer.
+Both backends use the same 1000 by 700 indexed-colour software framebuffer.
 Game drawing is completed there before a backend presents a frame.
 
 <!-- BEGIN GENERATED CABINET INSTRUCTIONS -->
@@ -129,9 +129,6 @@ the current
 terminal dimensions, preserves the game's aspect ratio with letterboxing, and
 redraws automatically after a resize. A 120 by 42 terminal or larger gives a
 good level of detail; smaller terminals are supported at reduced resolution.
-
-The original `make cbzone` X11 target remains available on systems with the
-X11 development libraries installed.
 
 ## Rendering regression smoke test
 

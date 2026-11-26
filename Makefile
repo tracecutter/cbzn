@@ -11,8 +11,8 @@ GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
 TAG ?=
 # Supported builds and their tests. Generated vector tables and legacy
-# X11/Windows-only sources are outside this formatting pass.
-STYLE_FILES ?= $(filter-out c_gpr.c generic.c unix2nt.c unix2nt.h c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
+# Legacy Windows-only sources are outside this formatting pass.
+STYLE_FILES ?= $(filter-out generic.c unix2nt.c unix2nt.h c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
 LINT_FILES ?= c_audio.c c_audio_engine.c
 
 BINARY_BASE ?= HEAD
@@ -85,7 +85,6 @@ pub-docs: docs-check
 	$(GH) workflow run docs.yml --repo "$(GITHUB_REPO)"
 
 H = c_colors.h c_config.h c_defs.h c_extern.h c_includ.h c_struct.h c_os.h generic.h patchlev.h unix2nt.h
-O = c_draw.o c_encounter.o c_explode.o c_gpr.o c_graphics.o c_main.o c_move.o c_parseopts.o c_scores.o c_os_posix.o
 
 CORE_SRC = c_audio.c c_audio_engine.c c_draw.c c_encounter.c c_explode.c c_graphics.c c_main.c c_move.c c_parseopts.c c_scores.c c_os_posix.c
 FRAMEBUFFER_SRC = $(CORE_SRC) c_framebuffer.c c_gpr_framebuffer.c
@@ -101,9 +100,6 @@ OBJC ?= clang
 # The original geometry tables intentionally use flat aggregate initializers,
 # and the XBM files intentionally store 0x80..0xff in plain char arrays.
 WARNINGS = -Wall -Wextra -Wpedantic -Wno-missing-braces -Wno-overflow
-
-cbzone: $O $H
-	$(CC) -o $@ $O -lXt -lXext -lX11 -lm
 
 .PHONY: terminal macos stereo-macos anal test render-smoke stereo-render-smoke audio-smoke audio-demo help-smoke docs docs-check clean
 

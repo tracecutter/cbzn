@@ -13,15 +13,7 @@
 #include <sys/file.h>
 #include <sys/wait.h>
 #include "c_os.h"
-#if defined(CBZONE_TERMINAL) || defined(CBZONE_FRAMEBUFFER)
 #include "c_platform.h"
-#else
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/Intrinsic.h>
-#include <X11/StringDefs.h>
-#include <X11/Shell.h>
-#endif
 
 typedef long LONG;
 
