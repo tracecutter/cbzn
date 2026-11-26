@@ -56,10 +56,6 @@
 #define MAX_RETRIES 5
 #define AFS_SLEEP 2
 
-/* if this is defined then the average time through the main loop */
-/* is printed when the game ends (subject to opt->output)         */
-/*#define DEVELOPER */
-
 /* function prototypes may be useful */
 #define FunctionPrototypes 0
 

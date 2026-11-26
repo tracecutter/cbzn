@@ -61,11 +61,7 @@ LONG score;
             {
             printf("Help! Did not have space available for enemy!\n");
             printf("Should not have been possible.\n");
-#ifdef WIN32
-            return;
-#else //X11
             exit(1);
-#endif
             }
 
         if (missilerun)
@@ -149,11 +145,7 @@ LONG score;
             {
             printf("Help! Did not have space available for lander!\n");
             printf("Should not have been possible.\n");
-#ifdef WIN32
-            return;
-#else //X11
             exit(1);
-#endif
             }
 
         r = 1500.0 + 500.0 * frand();

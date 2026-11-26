@@ -11,8 +11,8 @@ GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
 TAG ?=
 # Supported builds and their tests. Generated vector tables and legacy
-# Legacy Windows-only sources are outside this formatting pass.
-STYLE_FILES ?= $(filter-out generic.c unix2nt.c unix2nt.h c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
+# Generated vector tables are outside this formatting pass.
+STYLE_FILES ?= $(filter-out c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
 LINT_FILES ?= c_audio.c c_audio_engine.c
 
 BINARY_BASE ?= HEAD
@@ -84,7 +84,7 @@ release:
 pub-docs: docs-check
 	$(GH) workflow run docs.yml --repo "$(GITHUB_REPO)"
 
-H = c_colors.h c_config.h c_defs.h c_extern.h c_includ.h c_struct.h c_os.h generic.h patchlev.h unix2nt.h
+H = c_colors.h c_config.h c_defs.h c_extern.h c_includ.h c_struct.h c_os.h patchlev.h
 
 CORE_SRC = c_audio.c c_audio_engine.c c_draw.c c_encounter.c c_explode.c c_graphics.c c_main.c c_move.c c_parseopts.c c_scores.c c_os_posix.c
 FRAMEBUFFER_SRC = $(CORE_SRC) c_framebuffer.c c_gpr_framebuffer.c

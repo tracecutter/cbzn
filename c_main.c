@@ -163,11 +163,6 @@ int main(int argc, char *argv[])
     CbTime tstart;
     CbTime tend;
     long tdiff, limit;
-#ifdef DEVELOPER
-    int passes = 0;
-    CbTime game_start;
-    CbTime game_end;
-#endif //DEVELOPER
 
     gprinqconfig(&argc, argv);
     limit = opt->delay * 1.2e4;
@@ -182,11 +177,7 @@ int main(int argc, char *argv[])
     if (o == NULL)
         {
         printf("Malloc failed...trying to create too many objects?\n");
-#ifdef WIN32
-        return;
-#else //X11
         exit(1);
-#endif
         }
 
     initarray(o);                              /* prepare the main array */
@@ -226,19 +217,8 @@ int main(int argc, char *argv[])
 
     /* now the work really starts....we just iterate through */
     /* the following loop until the player dies or quits     */
-#ifdef DEVELOPER
-    game_start = cb_os_now_us();
-#endif
     while (1)
         {
-#ifdef WIN32
-        if (GetAsyncKeyState(VK_F1) < 0)
-            {
-            free(o);
-            return;
-            //      exit(scores(score));  //HACK OUT by Eric Fogelin
-            }
-#endif
         tstart = cb_os_now_us();
         gprinqcursor(position);
         event = gprcondeventwait(&key, position);
@@ -394,11 +374,7 @@ int main(int argc, char *argv[])
                 default:
                     printf(
                         "Help! Something's alive and I don't know what...\n");
-#ifdef WIN32
-                    return;
-#else //X11
                     exit(1);
-#endif
                     }
 
         /* now update their bearing and position */
@@ -820,11 +796,7 @@ int main(int argc, char *argv[])
                     break;
                 default:
                     printf("Help! Cannot explode what doesn't exist.\n");
-#ifdef WIN32
-                    return;
-#else //X11
                     exit(1);
-#endif
                     }
             g->attr &= ~(ERASE | EXERASE);
             }
@@ -882,18 +854,8 @@ int main(int argc, char *argv[])
                 numleft--;
                 if (numleft < 0)
                     {
-#ifdef DEVELOPER
-                    game_end = cb_os_now_us();
-                    if (opt->output)
-                        printf("The game took an average %10.8f secs.\n",
-                               (game_end - game_start) / 1.0e6 / passes);
-#endif //DEVELOPER
                     free(o);
-#ifdef WIN32
-                    return;
-#else //X11
                     exit(scores(score));
-#endif
                     }
                 if (missilerun)
                     {
@@ -1043,8 +1005,5 @@ int main(int argc, char *argv[])
         tdiff = limit - (long)(tend - tstart);
         if (tdiff > 0)
             cb_os_sleep_us((CbTime)tdiff);
-#ifdef DEVELOPER
-        passes++;
-#endif //DEVELOPER
         }
     }

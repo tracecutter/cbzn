@@ -302,11 +302,7 @@ void scanner(o) Genericp o;
         if (dot == NULL)
             {
             printf("Malloc failed...too many objects?\n");
-#ifdef WIN32
-            return;
-#else //X11
             exit(1);
-#endif
             }
         init = False;
         }

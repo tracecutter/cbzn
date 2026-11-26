@@ -1,7 +1,5 @@
 #include "c_includ.h"
-#ifndef WIN32
 #include <sys/ioctl.h>
-#endif
 /*
  * cbzone_parseopts.c
  *  -- Todd W Mummert, December 1990, CMU
@@ -33,18 +31,14 @@ char *file;
         switch (fork())
             {
         case 0:
-#ifndef WIN31
             execl(pager, pager, buf, (char *)NULL);
-#endif
             fprintf(stderr, "Exec of %s failed\n", pager);
             return 1;
         case -1:
             fprintf(stderr, "Unable to fork process\n");
             return 1;
         default:
-#ifndef WIN31
             wait(0);
-#endif
             break;
             }
         }
@@ -95,12 +89,10 @@ static void set_help_width(void)
     {
     const char *columns = getenv("COLUMNS");
     long value = columns ? strtol(columns, NULL, 10) : 0;
-#ifndef WIN32
     struct winsize size;
     if (isatty(STDOUT_FILENO) && ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 &&
         size.ws_col > 0)
         value = size.ws_col;
-#endif
     if (value >= 20)
         help_width = value > 100 ? 100 : (int)value;
     }
@@ -291,17 +283,6 @@ Bool status;
         "-cursor",  "-defaultcolormap", "-nofullscreen",
         "-p",       "--play",           "--help"};
 
-#ifdef WIN32
-    // Eric Fogelin: Fixed options (original game, in mono color, quiet)
-    opt->mono = True;
-    opt->loud = False;
-
-    opt->mblocks = 8;
-    opt->mlanders = 1;
-    opt->mtanks = 1;
-    opt->practice = True;
-
-#else  //X11
     for (argc--, argv++; argc > 0; argc--, argv++)
         {
         if (!strcmp(*argv, "-h") || !strcmp(*argv, "--help"))
@@ -386,7 +367,6 @@ Bool status;
             break;
             }
         }
-#endif //X11
 
     if (opt->scores || opt->help || opt->version || modern_help)
         early_exit = True;
@@ -409,11 +389,7 @@ Bool status;
         print_modern_help(program);
 
     if (early_exit)
-#ifdef WIN32
-        return;
-#else //X11
         exit(0);
-#endif
 
     if (!status)
         return;
@@ -431,11 +407,7 @@ Bool status;
     if (!opt->menemies)
         {
         printf("Must have at least one missile or tank.\n");
-#ifdef WIN32
-        return;
-#else //X11
         exit(1);
-#endif
         }
 
     if (opt->msalvos == -1)
