@@ -45,6 +45,7 @@ annex/
 reference/
 
 # Misc
+/tmp/
 downloads/
 var/
 

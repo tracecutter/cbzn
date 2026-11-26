@@ -1,0 +1,36 @@
+name: Publish documentation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Build documentation site
+        run: |
+          make docs-check
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          mkdir site
+          cp cbzone.6 site/
+          printf '<p><a href="cbzone.6">Download the CBZone manpage</a></p>\n' > /tmp/cbzone-man-link.html
+          pandoc --standalone --metadata title=CBZone --include-after-body=/tmp/cbzone-man-link.html README.md -o site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
