@@ -15,13 +15,12 @@
 /* now some externs from c_gpr.c */
 extern Bool gprcondeventwait(
 #if FunctionPrototypes
-        char* /* key */,
-        Position_t* /* posn */
+    char * /* key */, Position_t * /* posn */
 #endif
 );
 extern void bitblt(
 #if FunctionPrototypes
-        Window_t* /* window */
+    Window_t * /* window */
 #endif
 );
 extern void clearentirescreen(
@@ -30,16 +29,12 @@ extern void clearentirescreen(
 );
 extern void clearrectangle(
 #if FunctionPrototypes
-        Window_t* /* window */,
-        Position_t* /* dsto */
+    Window_t * /* window */, Position_t * /* dsto */
 #endif
 );
 extern void drawrectangle(
 #if FunctionPrototypes
-        int /* x */,
-        int /* y */,
-        int /* width */,
-        int /* height */
+    int /* x */, int /* y */, int /* width */, int /* height */
 #endif
 );
 extern void drawframerectangle(int, int, int, int, int);
@@ -54,77 +49,72 @@ extern void flushwindow(
 );
 extern void gprcircle(
 #if FunctionPrototypes
-        Position_t* /* center */,
-        int /* radius */
+    Position_t * /* center */, int /* radius */
 #endif
 );
 extern void gprcirclefilled(
 #if FunctionPrototypes
-        Position_t* /* center */,
-        int /* radius */
+    Position_t * /* center */, int /* radius */
 #endif
 );
 extern void gprinqconfig(
 #if FunctionPrototypes
-        int* /* argc */,
-        char** /* argv */
+    int * /* argc */, char ** /* argv */
 #endif
 );
 extern void gprinqcursor(
 #if FunctionPrototypes
-        Position_t* /* posn */
+    Position_t * /* posn */
 #endif
 );
 extern Font gprloadfontfile(
 #if FunctionPrototypes
-        char* /* name */
+    char * /* name */
 #endif
 );
 extern void gprsetclippingactive(
 #if FunctionPrototypes
-        Bool /* flag */
+    Bool /* flag */
 #endif
 );
 extern void gprsetclipwindow(
 #if FunctionPrototypes
-        Window_t* /* window */
+    Window_t * /* window */
 #endif
 );
 extern void gprsetcursorposition(
 #if FunctionPrototypes
-        Position_t* /* posn */
+    Position_t * /* posn */
 #endif
 );
 extern void gprsetdrawvalue(
 #if FunctionPrototypes
-        int /* index */
+    int /* index */
 #endif
 );
 extern void gprsettextbackgroundvalue(
 #if FunctionPrototypes
-        int /* index */
+    int /* index */
 #endif
 );
 extern void gprsettextfont(
 #if FunctionPrototypes
-        Font /* font */
+    Font /* font */
 #endif
 );
 extern void gprsettextvalue(
 #if FunctionPrototypes
-        int /* index */
+    int /* index */
 #endif
 );
 extern void multiline(
 #if FunctionPrototypes
-        XSegment* /* segments */,
-        int /* number */
+    XSegment * /* segments */, int /* number */
 #endif
 );
 extern void polyline(
 #if FunctionPrototypes
-        XPoint* /* points */,
-        int /* number */
+    XPoint * /* points */, int /* number */
 #endif
 );
 #ifdef CBZONE_STEREO
@@ -133,27 +123,22 @@ extern void stereopolyline(XPoint *, XPoint *, int);
 #endif
 extern void printstring(
 #if FunctionPrototypes
-        int /* x */,
-        int /* y */,
-        char* /* string */,
-        int /* nchars */
+    int /* x */, int /* y */, char * /* string */, int /* nchars */
 #endif
 );
 extern void putpixmap(
 #if FunctionPrototypes
-        int /* i */,
-        int* /* p */
+    int /* i */, int * /* p */
 #endif
 );
 extern void removepixmap(
 #if FunctionPrototypes
-        int /* i */,
-        int* /* p */
+    int /* i */, int * /* p */
 #endif
 );
 extern void timeclock(
 #if FunctionPrototypes
-        CbTime* /* time */
+    CbTime * /* time */
 #endif
 );
 extern void tonetime(
@@ -162,7 +147,7 @@ extern void tonetime(
 );
 extern void waitforkey(
 #if FunctionPrototypes
-        char /* c */
+    char /* c */
 #endif
 );
 
@@ -177,25 +162,22 @@ extern void drawcracks(
 );
 extern void drawhorizon(
 #if FunctionPrototypes
-        float /* azm */
+    float /* azm */
 #endif
 );
 extern void joystick(
 #if FunctionPrototypes
-        int* /* position */,
-        Genericp /* pl */,
-        Bool /* sens */
+    int * /* position */, Genericp /* pl */, Bool /* sens */
 #endif
 );
 extern void message(
 #if FunctionPrototypes
-        int /* number */,
-        Bool /* bell */
+    int /* number */, Bool /* bell */
 #endif
 );
 extern void scanner(
 #if FunctionPrototypes
-        Genericp /* o */
+    Genericp /* o */
 #endif
 );
 extern void screeninit(
@@ -208,17 +190,13 @@ extern void staticscreen(
 );
 extern void updatedisplay(
 #if FunctionPrototypes
-        Bool /* missile */,
-        Bool /* lander */,
-	LONG /* score */,
-        int /* numleft */,
-        Bool /* sens */,
-        Bool /* reset */
+    Bool /* missile */, Bool /* lander */, LONG /* score */, int /* numleft */,
+    Bool /* sens */, Bool /* reset */
 #endif
 );
 extern void xhairs(
 #if FunctionPrototypes
-        Bool /* aligned */
+    Bool /* aligned */
 #endif
 );
 
@@ -229,86 +207,75 @@ extern void explodeobject(
 );
 extern void explodesalvo(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 
 /* now some externs from c_move.c */
 extern void movecopter(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void movelander(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void movemissile(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void movesuper(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void movetank(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void placeobjects(
 #if FunctionPrototypes
-        Genericp /* o */,
-        Bool /* missilerun */,
-	LONG /* score */
+    Genericp /* o */, Bool /* missilerun */, LONG /* score */
 #endif
 );
 
 /* now some externs from c_draw.c */
 extern void drawobject(
 #if FunctionPrototypes
-        Genericp /* g */,
-        Genericp /* pl */
+    Genericp /* g */, Genericp /* pl */
 #endif
 );
 extern void eraseobject(
 #if FunctionPrototypes
-        Genericp /* g */
+    Genericp /* g */
 #endif
 );
 extern void eraseexplosion(
 #if FunctionPrototypes
-        Genericp /* g */
+    Genericp /* g */
 #endif
 );
 extern void displayobject(
 #if FunctionPrototypes
-        DCp /* dc */
+    DCp /* dc */
 #endif
 );
 
 /* now some externs from c_scores.c */
 extern LONG scores(
 #if FunctionPrototypes
-	LONG /* score */
+    LONG /* score */
 #endif
 );
 
 /* now some externs from c_parseopts.c */
 extern void parseopt(
 #if FunctionPrototypes
-        int /* argc */,
-        char** /* argv */,
-        Bool /* status */
+    int /* argc */, char ** /* argv */, Bool /* status */
 #endif
 );
 

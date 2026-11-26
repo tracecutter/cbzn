@@ -1,7 +1,7 @@
 #define IDM_ORIGINAL 101
-#define IDM_COPT2    102
+#define IDM_COPT2 102
 #define IDM_TANKCOPT 103
-#define IDM_ABOUT    104
+#define IDM_ABOUT 104
 
 int PASCAL WinMain(HANDLE, HANDLE, LPSTR, int);
 BOOL InitApplication(HANDLE);

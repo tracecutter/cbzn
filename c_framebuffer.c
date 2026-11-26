@@ -16,306 +16,356 @@ static CbFramebuffer *selected_framebuffer = &cb_framebuffer;
 #define cb_framebuffer (*selected_framebuffer)
 
 void cb_fb_select(CbFramebuffer *framebuffer)
-{
-  selected_framebuffer = framebuffer;
-}
+    {
+    selected_framebuffer = framebuffer;
+    }
 
-typedef struct {
-  int glyph_width;
-  int glyph_height;
-  int advance;
-  int ascent;
-} TextMetrics;
+typedef struct
+    {
+    int glyph_width;
+    int glyph_height;
+    int advance;
+    int ascent;
+    } TextMetrics;
 
 /* Approximate the X11 bitmap fonts named in c_config.h.  In particular, the
  * 10-pixel "fixed" control font has a six-pixel cell; dashboard geometry was
  * laid out around that width. */
 static const TextMetrics text_metrics[] = {
-  {5, 8, 6, 8},    /* control */
-  {7, 11, 9, 11},  /* title */
-  {8, 13, 9, 13},  /* general */
-  {13, 21, 15, 21} /* game over */
+    {5, 8, 6, 8},    /* control */
+    {7, 11, 9, 11},  /* title */
+    {8, 13, 9, 13},  /* general */
+    {13, 21, 15, 21} /* game over */
 };
 static int current_text_font;
 
 static void forget_text_in_rectangle(int x, int y, int width, int height)
-{
-  int i;
-  int right = x + width;
-  int bottom = y + height;
-  for (i = 0; i < CB_FB_MAX_TEXT_RUNS; ++i) {
-    CbTextRun *run = &cb_framebuffer.text_runs[i];
-    int run_right;
-    if (!run->active) continue;
-    run_right = run->x + run->advance * run->length;
-    if (run->x <= right && run_right >= x &&
-        run->y - run->ascent <= bottom && run->y >= y)
-      run->active = 0;
-  }
-}
+    {
+    int i;
+    int right = x + width;
+    int bottom = y + height;
+    for (i = 0; i < CB_FB_MAX_TEXT_RUNS; ++i)
+        {
+        CbTextRun *run = &cb_framebuffer.text_runs[i];
+        int run_right;
+        if (!run->active)
+            continue;
+        run_right = run->x + run->advance * run->length;
+        if (run->x <= right && run_right >= x &&
+            run->y - run->ascent <= bottom && run->y >= y)
+            run->active = 0;
+        }
+    }
 
-typedef struct {
-  char character;
-  uint8_t rows[7];
-} Glyph;
+typedef struct
+    {
+    char character;
+    uint8_t rows[7];
+    } Glyph;
 
 /* A deliberately small portable 5x7 font. Lowercase text is rendered as
  * uppercase; the original game used fixed bitmap fonts in the same spirit. */
 static const Glyph glyphs[] = {
-  {' ', {0,0,0,0,0,0,0}}, {'!', {4,4,4,4,4,0,4}},
-  {'"',{10,10,0,0,0,0,0}}, {'#',{10,31,10,10,31,10,0}},
-  {'%',{17,2,4,8,17,0,0}}, {'&',{12,18,12,21,18,13,0}},
-  {'\'',{4,4,0,0,0,0,0}}, {'(',{2,4,8,8,8,4,2}},
-  {')',{8,4,2,2,2,4,8}}, {'*',{0,21,14,31,14,21,0}},
-  {'+',{0,4,4,31,4,4,0}}, {',',{0,0,0,0,0,4,8}},
-  {'-',{0,0,0,31,0,0,0}}, {'.',{0,0,0,0,0,0,4}},
-  {'/',{1,2,4,8,16,0,0}},
-  {'0',{14,17,19,21,25,17,14}}, {'1',{4,12,4,4,4,4,14}},
-  {'2',{14,17,1,2,4,8,31}}, {'3',{30,1,1,14,1,1,30}},
-  {'4',{2,6,10,18,31,2,2}}, {'5',{31,16,16,30,1,1,30}},
-  {'6',{14,16,16,30,17,17,14}}, {'7',{31,1,2,4,8,8,8}},
-  {'8',{14,17,17,14,17,17,14}}, {'9',{14,17,17,15,1,1,14}},
-  {':',{0,4,0,0,4,0,0}}, {';',{0,4,0,0,4,4,8}},
-  {'<',{2,4,8,16,8,4,2}}, {'=',{0,0,31,0,31,0,0}},
-  {'>',{8,4,2,1,2,4,8}}, {'?',{14,17,1,2,4,0,4}},
-  {'@',{14,17,23,21,23,16,14}},
-  {'A',{14,17,17,31,17,17,17}}, {'B',{30,17,17,30,17,17,30}},
-  {'C',{14,17,16,16,16,17,14}}, {'D',{30,17,17,17,17,17,30}},
-  {'E',{31,16,16,30,16,16,31}}, {'F',{31,16,16,30,16,16,16}},
-  {'G',{14,17,16,23,17,17,15}}, {'H',{17,17,17,31,17,17,17}},
-  {'I',{14,4,4,4,4,4,14}}, {'J',{7,2,2,2,2,18,12}},
-  {'K',{17,18,20,24,20,18,17}}, {'L',{16,16,16,16,16,16,31}},
-  {'M',{17,27,21,21,17,17,17}}, {'N',{17,25,21,19,17,17,17}},
-  {'O',{14,17,17,17,17,17,14}}, {'P',{30,17,17,30,16,16,16}},
-  {'Q',{14,17,17,17,21,18,13}}, {'R',{30,17,17,30,20,18,17}},
-  {'S',{15,16,16,14,1,1,30}}, {'T',{31,4,4,4,4,4,4}},
-  {'U',{17,17,17,17,17,17,14}}, {'V',{17,17,17,17,17,10,4}},
-  {'W',{17,17,17,21,21,21,10}}, {'X',{17,17,10,4,10,17,17}},
-  {'Y',{17,17,10,4,4,4,4}}, {'Z',{31,1,2,4,8,16,31}},
-  {'[',{14,8,8,8,8,8,14}}, {'\\',{16,8,4,2,1,0,0}},
-  {']',{14,2,2,2,2,2,14}}, {'_',{0,0,0,0,0,0,31}}
-};
+    {' ', {0, 0, 0, 0, 0, 0, 0}},        {'!', {4, 4, 4, 4, 4, 0, 4}},
+    {'"', {10, 10, 0, 0, 0, 0, 0}},      {'#', {10, 31, 10, 10, 31, 10, 0}},
+    {'%', {17, 2, 4, 8, 17, 0, 0}},      {'&', {12, 18, 12, 21, 18, 13, 0}},
+    {'\'', {4, 4, 0, 0, 0, 0, 0}},       {'(', {2, 4, 8, 8, 8, 4, 2}},
+    {')', {8, 4, 2, 2, 2, 4, 8}},        {'*', {0, 21, 14, 31, 14, 21, 0}},
+    {'+', {0, 4, 4, 31, 4, 4, 0}},       {',', {0, 0, 0, 0, 0, 4, 8}},
+    {'-', {0, 0, 0, 31, 0, 0, 0}},       {'.', {0, 0, 0, 0, 0, 0, 4}},
+    {'/', {1, 2, 4, 8, 16, 0, 0}},       {'0', {14, 17, 19, 21, 25, 17, 14}},
+    {'1', {4, 12, 4, 4, 4, 4, 14}},      {'2', {14, 17, 1, 2, 4, 8, 31}},
+    {'3', {30, 1, 1, 14, 1, 1, 30}},     {'4', {2, 6, 10, 18, 31, 2, 2}},
+    {'5', {31, 16, 16, 30, 1, 1, 30}},   {'6', {14, 16, 16, 30, 17, 17, 14}},
+    {'7', {31, 1, 2, 4, 8, 8, 8}},       {'8', {14, 17, 17, 14, 17, 17, 14}},
+    {'9', {14, 17, 17, 15, 1, 1, 14}},   {':', {0, 4, 0, 0, 4, 0, 0}},
+    {';', {0, 4, 0, 0, 4, 4, 8}},        {'<', {2, 4, 8, 16, 8, 4, 2}},
+    {'=', {0, 0, 31, 0, 31, 0, 0}},      {'>', {8, 4, 2, 1, 2, 4, 8}},
+    {'?', {14, 17, 1, 2, 4, 0, 4}},      {'@', {14, 17, 23, 21, 23, 16, 14}},
+    {'A', {14, 17, 17, 31, 17, 17, 17}}, {'B', {30, 17, 17, 30, 17, 17, 30}},
+    {'C', {14, 17, 16, 16, 16, 17, 14}}, {'D', {30, 17, 17, 17, 17, 17, 30}},
+    {'E', {31, 16, 16, 30, 16, 16, 31}}, {'F', {31, 16, 16, 30, 16, 16, 16}},
+    {'G', {14, 17, 16, 23, 17, 17, 15}}, {'H', {17, 17, 17, 31, 17, 17, 17}},
+    {'I', {14, 4, 4, 4, 4, 4, 14}},      {'J', {7, 2, 2, 2, 2, 18, 12}},
+    {'K', {17, 18, 20, 24, 20, 18, 17}}, {'L', {16, 16, 16, 16, 16, 16, 31}},
+    {'M', {17, 27, 21, 21, 17, 17, 17}}, {'N', {17, 25, 21, 19, 17, 17, 17}},
+    {'O', {14, 17, 17, 17, 17, 17, 14}}, {'P', {30, 17, 17, 30, 16, 16, 16}},
+    {'Q', {14, 17, 17, 17, 21, 18, 13}}, {'R', {30, 17, 17, 30, 20, 18, 17}},
+    {'S', {15, 16, 16, 14, 1, 1, 30}},   {'T', {31, 4, 4, 4, 4, 4, 4}},
+    {'U', {17, 17, 17, 17, 17, 17, 14}}, {'V', {17, 17, 17, 17, 17, 10, 4}},
+    {'W', {17, 17, 17, 21, 21, 21, 10}}, {'X', {17, 17, 10, 4, 10, 17, 17}},
+    {'Y', {17, 17, 10, 4, 4, 4, 4}},     {'Z', {31, 1, 2, 4, 8, 16, 31}},
+    {'[', {14, 8, 8, 8, 8, 8, 14}},      {'\\', {16, 8, 4, 2, 1, 0, 0}},
+    {']', {14, 2, 2, 2, 2, 2, 14}},      {'_', {0, 0, 0, 0, 0, 0, 31}}};
 
 static int in_clip(int x, int y)
-{
-  if (x < 0 || x >= CB_FB_WIDTH || y < 0 || y >= CB_FB_HEIGHT)
-    return 0;
-  if (!cb_framebuffer.clip_active)
-    return 1;
-  return x >= cb_framebuffer.clip_x && y >= cb_framebuffer.clip_y &&
-    x < cb_framebuffer.clip_x + cb_framebuffer.clip_width &&
-    y < cb_framebuffer.clip_y + cb_framebuffer.clip_height;
-}
+    {
+    if (x < 0 || x >= CB_FB_WIDTH || y < 0 || y >= CB_FB_HEIGHT)
+        return 0;
+    if (!cb_framebuffer.clip_active)
+        return 1;
+    return x >= cb_framebuffer.clip_x && y >= cb_framebuffer.clip_y &&
+           x < cb_framebuffer.clip_x + cb_framebuffer.clip_width &&
+           y < cb_framebuffer.clip_y + cb_framebuffer.clip_height;
+    }
 
 static void plot(int x, int y)
-{
-  if (in_clip(x, y))
-    cb_framebuffer.pixels[y][x] = (uint8_t) cb_framebuffer.draw_color;
-}
+    {
+    if (in_clip(x, y))
+        cb_framebuffer.pixels[y][x] = (uint8_t)cb_framebuffer.draw_color;
+    }
 
 static const uint8_t *glyph_for(char character)
-{
-  size_t i;
-  character = (char) toupper((unsigned char) character);
-  for (i = 0; i < sizeof(glyphs) / sizeof(glyphs[0]); ++i)
-    if (glyphs[i].character == character)
-      return glyphs[i].rows;
-  return glyphs[31].rows; /* question mark */
-}
+    {
+    size_t i;
+    character = (char)toupper((unsigned char)character);
+    for (i = 0; i < sizeof(glyphs) / sizeof(glyphs[0]); ++i)
+        if (glyphs[i].character == character)
+            return glyphs[i].rows;
+    return glyphs[31].rows; /* question mark */
+    }
 
 static const char *hershey_for(char character)
-{
-  unsigned char value = (unsigned char) toupper((unsigned char) character);
-  return value >= 32 && value <= 127 ? cb_hershey_simplex[value - 32] : NULL;
-}
+    {
+    unsigned char value = (unsigned char)toupper((unsigned char)character);
+    return value >= 32 && value <= 127 ? cb_hershey_simplex[value - 32] : NULL;
+    }
 
 void cb_fb_clear(void)
-{
-  memset(cb_framebuffer.pixels, 0, sizeof(cb_framebuffer.pixels));
-}
+    {
+    memset(cb_framebuffer.pixels, 0, sizeof(cb_framebuffer.pixels));
+    }
 
-void cb_fb_set_draw_color(int color) { cb_framebuffer.draw_color = color; }
-void cb_fb_set_text_color(int color) { cb_framebuffer.text_color = color; }
+void cb_fb_set_draw_color(int color)
+    {
+    cb_framebuffer.draw_color = color;
+    }
+void cb_fb_set_text_color(int color)
+    {
+    cb_framebuffer.text_color = color;
+    }
 void cb_fb_set_text_font(int font)
-{
-  if (font >= 0 && font < (int) (sizeof(text_metrics) / sizeof(text_metrics[0])))
-    current_text_font = font;
-}
+    {
+    if (font >= 0 &&
+        font < (int)(sizeof(text_metrics) / sizeof(text_metrics[0])))
+        current_text_font = font;
+    }
 
 void cb_fb_set_clip(int x, int y, int width, int height)
-{
-  cb_framebuffer.clip_x = x;
-  cb_framebuffer.clip_y = y;
-  cb_framebuffer.clip_width = width;
-  cb_framebuffer.clip_height = height;
-}
+    {
+    cb_framebuffer.clip_x = x;
+    cb_framebuffer.clip_y = y;
+    cb_framebuffer.clip_width = width;
+    cb_framebuffer.clip_height = height;
+    }
 
-void cb_fb_set_clip_active(int active) { cb_framebuffer.clip_active = active; }
+void cb_fb_set_clip_active(int active)
+    {
+    cb_framebuffer.clip_active = active;
+    }
 
 void cb_fb_line(int x0, int y0, int x1, int y1)
-{
-  int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
-  int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-  int error = dx + dy;
-  for (;;) {
-    int twice;
-    plot(x0, y0);
-    if (x0 == x1 && y0 == y1) break;
-    twice = 2 * error;
-    if (twice >= dy) { error += dy; x0 += sx; }
-    if (twice <= dx) { error += dx; y0 += sy; }
-  }
-}
+    {
+    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    int error = dx + dy;
+    for (;;)
+        {
+        int twice;
+        plot(x0, y0);
+        if (x0 == x1 && y0 == y1)
+            break;
+        twice = 2 * error;
+        if (twice >= dy)
+            {
+            error += dy;
+            x0 += sx;
+            }
+        if (twice <= dx)
+            {
+            error += dx;
+            y0 += sy;
+            }
+        }
+    }
 
 void cb_fb_rectangle(int x, int y, int width, int height)
-{
-  cb_fb_line(x, y, x + width, y);
-  cb_fb_line(x + width, y, x + width, y + height);
-  cb_fb_line(x + width, y + height, x, y + height);
-  cb_fb_line(x, y + height, x, y);
-}
+    {
+    cb_fb_line(x, y, x + width, y);
+    cb_fb_line(x + width, y, x + width, y + height);
+    cb_fb_line(x + width, y + height, x, y + height);
+    cb_fb_line(x, y + height, x, y);
+    }
 
 void cb_fb_frame_rectangle(int x, int y, int width, int height,
                            CbFrameRole role, int draw_pixels)
-{
-  int i;
-  for (i = 0; i < cb_framebuffer.frame_rect_count; ++i) {
-    CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
-    if (rect->x == x && rect->y == y && rect->width == width &&
-        rect->height == height && rect->role == role)
-      break;
-  }
-  if (i == cb_framebuffer.frame_rect_count &&
-      i < CB_FB_MAX_FRAME_RECTS) {
-    CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
-    rect->x = x;
-    rect->y = y;
-    rect->width = width;
-    rect->height = height;
-    rect->color = cb_framebuffer.draw_color;
-    rect->role = role;
-    cb_framebuffer.frame_rect_count++;
-  }
-  if (draw_pixels)
-    cb_fb_rectangle(x, y, width, height);
-}
+    {
+    int i;
+    for (i = 0; i < cb_framebuffer.frame_rect_count; ++i)
+        {
+        CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
+        if (rect->x == x && rect->y == y && rect->width == width &&
+            rect->height == height && rect->role == role)
+            break;
+        }
+    if (i == cb_framebuffer.frame_rect_count && i < CB_FB_MAX_FRAME_RECTS)
+        {
+        CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
+        rect->x = x;
+        rect->y = y;
+        rect->width = width;
+        rect->height = height;
+        rect->color = cb_framebuffer.draw_color;
+        rect->role = role;
+        cb_framebuffer.frame_rect_count++;
+        }
+    if (draw_pixels)
+        cb_fb_rectangle(x, y, width, height);
+    }
 
 void cb_fb_set_tanks_remaining(int count, int color, int active)
-{
-  cb_framebuffer.tanks_remaining = count;
-  cb_framebuffer.tanks_remaining_color = color;
-  cb_framebuffer.tanks_remaining_active = active;
-}
+    {
+    cb_framebuffer.tanks_remaining = count;
+    cb_framebuffer.tanks_remaining_color = color;
+    cb_framebuffer.tanks_remaining_active = active;
+    }
 
 void cb_fb_fill_rectangle(int x, int y, int width, int height, int color)
-{
-  int old = cb_framebuffer.draw_color;
-  int iy;
-  if (!color) forget_text_in_rectangle(x, y, width, height);
-  cb_framebuffer.draw_color = color;
-  for (iy = y; iy <= y + height; ++iy)
-    cb_fb_line(x, iy, x + width, iy);
-  cb_framebuffer.draw_color = old;
-}
+    {
+    int old = cb_framebuffer.draw_color;
+    int iy;
+    if (!color)
+        forget_text_in_rectangle(x, y, width, height);
+    cb_framebuffer.draw_color = color;
+    for (iy = y; iy <= y + height; ++iy)
+        cb_fb_line(x, iy, x + width, iy);
+    cb_framebuffer.draw_color = old;
+    }
 
 void cb_fb_xor_rectangle(int x, int y, int width, int height)
-{
-  int ix, iy;
-  for (iy = y; iy <= y + height; ++iy)
-    for (ix = x; ix <= x + width; ++ix)
-      if (in_clip(ix, iy))
-        cb_framebuffer.pixels[iy][ix] = cb_framebuffer.pixels[iy][ix] ? 0 :
-          (uint8_t) cb_framebuffer.draw_color;
-}
+    {
+    int ix, iy;
+    for (iy = y; iy <= y + height; ++iy)
+        for (ix = x; ix <= x + width; ++ix)
+            if (in_clip(ix, iy))
+                cb_framebuffer.pixels[iy][ix] =
+                    cb_framebuffer.pixels[iy][ix]
+                        ? 0
+                        : (uint8_t)cb_framebuffer.draw_color;
+    }
 
 void cb_fb_circle(int cx, int cy, int radius)
-{
-  int x = radius, y = 0, error = 0;
-  while (x >= y) {
-    plot(cx+x,cy+y); plot(cx+y,cy+x); plot(cx-y,cy+x); plot(cx-x,cy+y);
-    plot(cx-x,cy-y); plot(cx-y,cy-x); plot(cx+y,cy-x); plot(cx+x,cy-y);
-    if (error <= 0) error += 2 * ++y + 1;
-    if (error > 0) error -= 2 * --x + 1;
-  }
-}
+    {
+    int x = radius, y = 0, error = 0;
+    while (x >= y)
+        {
+        plot(cx + x, cy + y);
+        plot(cx + y, cy + x);
+        plot(cx - y, cy + x);
+        plot(cx - x, cy + y);
+        plot(cx - x, cy - y);
+        plot(cx - y, cy - x);
+        plot(cx + y, cy - x);
+        plot(cx + x, cy - y);
+        if (error <= 0)
+            error += 2 * ++y + 1;
+        if (error > 0)
+            error -= 2 * --x + 1;
+        }
+    }
 
 void cb_fb_fill_circle(int cx, int cy, int radius)
-{
-  int y;
-  for (y = -radius; y <= radius; ++y) {
-    int half = (int) sqrt((double) radius * radius - (double) y * y);
-    cb_fb_line(cx - half, cy + y, cx + half, cy + y);
-  }
-}
+    {
+    int y;
+    for (y = -radius; y <= radius; ++y)
+        {
+        int half = (int)sqrt((double)radius * radius - (double)y * y);
+        cb_fb_line(cx - half, cy + y, cx + half, cy + y);
+        }
+    }
 
 void cb_fb_text(int x, int y, const char *text, int length)
-{
-  const TextMetrics *metrics = &text_metrics[current_text_font];
-  int i, row, col, slot = -1;
-  int old = cb_framebuffer.draw_color;
-  cb_framebuffer.draw_color = cb_framebuffer.text_color;
-  for (i = 0; i < length; ++i) {
-    const uint8_t *glyph = glyph_for(text[i]);
-    const char *stroke = hershey_for(text[i]);
-    int left = x + i * metrics->advance;
-    int top = y - metrics->ascent;
-    cb_fb_fill_rectangle(left, top, metrics->advance - 1,
-                         metrics->ascent, 0);
+    {
+    const TextMetrics *metrics = &text_metrics[current_text_font];
+    int i, row, col, slot = -1;
+    int old = cb_framebuffer.draw_color;
     cb_framebuffer.draw_color = cb_framebuffer.text_color;
-    if (stroke) {
-      int bearing_left = stroke[0] - 'R';
-      int bearing_right = stroke[1] - 'R';
-      int previous_x = 0, previous_y = 0, pen_down = 0;
-      stroke += 2;
-      while (*stroke) {
-        int point_x, point_y;
-        if (stroke[0] == ' ' && stroke[1] == 'R') {
-          pen_down = 0;
-          stroke += 2;
-          continue;
+    for (i = 0; i < length; ++i)
+        {
+        const uint8_t *glyph = glyph_for(text[i]);
+        const char *stroke = hershey_for(text[i]);
+        int left = x + i * metrics->advance;
+        int top = y - metrics->ascent;
+        cb_fb_fill_rectangle(left, top, metrics->advance - 1, metrics->ascent,
+                             0);
+        cb_framebuffer.draw_color = cb_framebuffer.text_color;
+        if (stroke)
+            {
+            int bearing_left = stroke[0] - 'R';
+            int bearing_right = stroke[1] - 'R';
+            int previous_x = 0, previous_y = 0, pen_down = 0;
+            stroke += 2;
+            while (*stroke)
+                {
+                int point_x, point_y;
+                if (stroke[0] == ' ' && stroke[1] == 'R')
+                    {
+                    pen_down = 0;
+                    stroke += 2;
+                    continue;
+                    }
+                point_x = left + (stroke[0] - 'R' - bearing_left) *
+                                     (metrics->glyph_width - 1) /
+                                     (bearing_right - bearing_left);
+                point_y = top + (stroke[1] - 'R' + 12) *
+                                    (metrics->glyph_height - 1) / 21;
+                if (pen_down)
+                    cb_fb_line(previous_x, previous_y, point_x, point_y);
+                previous_x = point_x;
+                previous_y = point_y;
+                pen_down = 1;
+                stroke += 2;
+                }
+            }
+        else
+            {
+            for (row = 0; row < metrics->glyph_height; ++row)
+                {
+                int source_row = row * 7 / metrics->glyph_height;
+                for (col = 0; col < metrics->glyph_width; ++col)
+                    {
+                    int source_col = col * 5 / metrics->glyph_width;
+                    if (glyph[source_row] & (1u << (4 - source_col)))
+                        plot(left + col, top + row);
+                    }
+                }
+            }
         }
-        point_x = left + (stroke[0] - 'R' - bearing_left) *
-          (metrics->glyph_width - 1) / (bearing_right - bearing_left);
-        point_y = top + (stroke[1] - 'R' + 12) *
-          (metrics->glyph_height - 1) / 21;
-        if (pen_down) cb_fb_line(previous_x, previous_y, point_x, point_y);
-        previous_x = point_x;
-        previous_y = point_y;
-        pen_down = 1;
-        stroke += 2;
-      }
-    }
-    else {
-      for (row = 0; row < metrics->glyph_height; ++row) {
-        int source_row = row * 7 / metrics->glyph_height;
-        for (col = 0; col < metrics->glyph_width; ++col) {
-          int source_col = col * 5 / metrics->glyph_width;
-          if (glyph[source_row] & (1u << (4 - source_col)))
-            plot(left + col, top + row);
+    if (length > CB_FB_MAX_TEXT_LENGTH)
+        length = CB_FB_MAX_TEXT_LENGTH;
+    for (i = 0; i < CB_FB_MAX_TEXT_RUNS; ++i)
+        {
+        if (cb_framebuffer.text_runs[i].active &&
+            cb_framebuffer.text_runs[i].x == x &&
+            cb_framebuffer.text_runs[i].y == y)
+            {
+            slot = i;
+            break;
+            }
+        if (slot < 0 && !cb_framebuffer.text_runs[i].active)
+            slot = i;
         }
-      }
+    if (slot >= 0)
+        {
+        CbTextRun *run = &cb_framebuffer.text_runs[slot];
+        run->active = 1;
+        run->x = x;
+        run->y = y;
+        run->advance = metrics->advance;
+        run->ascent = metrics->ascent;
+        run->color = cb_framebuffer.text_color;
+        run->length = length;
+        memcpy(run->text, text, (size_t)length);
+        }
+    cb_framebuffer.draw_color = old;
     }
-  }
-  if (length > CB_FB_MAX_TEXT_LENGTH) length = CB_FB_MAX_TEXT_LENGTH;
-  for (i = 0; i < CB_FB_MAX_TEXT_RUNS; ++i) {
-    if (cb_framebuffer.text_runs[i].active &&
-        cb_framebuffer.text_runs[i].x == x &&
-        cb_framebuffer.text_runs[i].y == y) {
-      slot = i;
-      break;
-    }
-    if (slot < 0 && !cb_framebuffer.text_runs[i].active) slot = i;
-  }
-  if (slot >= 0) {
-    CbTextRun *run = &cb_framebuffer.text_runs[slot];
-    run->active = 1;
-    run->x = x;
-    run->y = y;
-    run->advance = metrics->advance;
-    run->ascent = metrics->ascent;
-    run->color = cb_framebuffer.text_color;
-    run->length = length;
-    memcpy(run->text, text, (size_t) length);
-  }
-  cb_framebuffer.draw_color = old;
-}

@@ -35,4 +35,12 @@ typedef long LONG;
 
 #define TANKDIR "/var/tmp/"
 
-enum {XOFF=50,YOFF=50,XM=7,XD=10,YM=7,YD=10};
+enum
+    {
+    XOFF = 50,
+    YOFF = 50,
+    XM = 7,
+    XD = 10,
+    YM = 7,
+    YD = 10
+    };

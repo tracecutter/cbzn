@@ -13,12 +13,14 @@ typedef int Font;
 #define True 1
 #endif
 
-typedef struct {
-  short x1, y1, x2, y2;
-} XSegment;
+typedef struct
+    {
+    short x1, y1, x2, y2;
+    } XSegment;
 
-typedef struct {
-  short x, y;
-} XPoint;
+typedef struct
+    {
+    short x, y;
+    } XPoint;
 
 #endif

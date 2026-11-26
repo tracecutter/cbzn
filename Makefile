@@ -4,15 +4,20 @@ PROJECT_NAME := cbzn
 GITHUB_OWNER ?= tracecutter
 GITHUB_REPO := $(GITHUB_OWNER)/$(PROJECT_NAME)
 
-CLANG_FORMAT ?= clang-format
-CLANG_TIDY ?= clang-tidy
+LLVM_BIN := $(shell if command -v brew >/dev/null 2>&1; then brew --prefix llvm 2>/dev/null | sed 's|$$|/bin|'; fi)
+CLANG_FORMAT ?= $(or $(wildcard $(LLVM_BIN)/clang-format),clang-format)
+CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
 TAG ?=
-STYLE_FILES ?= c_audio.c c_audio.h c_audio_engine.c c_audio_engine.h
+# Supported builds and their tests. Generated vector tables and legacy
+# X11/Windows-only sources are outside this formatting pass.
+STYLE_FILES ?= $(filter-out c_gpr.c generic.c unix2nt.c unix2nt.h c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
 LINT_FILES ?= c_audio.c c_audio_engine.c
 
-.PHONY: help init init-gh check-style check-lint reformat preflight release pub-docs
+BINARY_BASE ?= HEAD
+
+.PHONY: help init init-gh check check-binary check-style check-lint reformat preflight release pub-docs
 
 help:
 	@printf '%s\n' \
@@ -21,6 +26,8 @@ help:
 	  'test        Run render, audio, CLI and generated-doc checks' \
 	  'docs        Regenerate README instructions, help and manpage' \
 	  'check-style Check formatting on the selected files' \
+	  'check       Compare binaries first, then run style, lint and preflight' \
+	  'check-binary Compare clean builds against BINARY_BASE (default HEAD)' \
 	  'check-lint  Run Clang static analysis on selected C sources' \
 	  'reformat    Format the selected files in place' \
 	  'preflight   Run tests and build the supported local binaries' \
@@ -47,13 +54,19 @@ init-gh:
 	  --jq 'if .visibility == "PRIVATE" and (.viewerPermission == "ADMIN" or .viewerPermission == "MAINTAIN" or .viewerPermission == "WRITE") then .url else error("Expected a private repository with write access") end'
 
 check-style:
-	$(CLANG_FORMAT) --style=LLVM --dry-run --Werror $(STYLE_FILES)
+	$(CLANG_FORMAT) --style=file --dry-run --Werror $(STYLE_FILES)
 
 reformat:
-	$(CLANG_FORMAT) --style=LLVM -i $(STYLE_FILES)
+	$(CLANG_FORMAT) --style=file -i $(STYLE_FILES)
 
 check-lint:
 	$(CLANG_TIDY) $(LINT_FILES) --checks='-*,clang-analyzer-*' --warnings-as-errors='*' -- -std=gnu99 -I.
+
+check: check-binary
+	+$(MAKE) check-style check-lint preflight
+
+check-binary:
+	+python3 tests/check_binaries.py "$(BINARY_BASE)" "$(MAKE)"
 
 preflight: init test terminal
 ifeq ($(shell uname -s),Darwin)

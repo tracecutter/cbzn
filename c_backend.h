@@ -4,11 +4,12 @@
 #include "c_audio.h"
 #include "c_framebuffer.h"
 
-typedef enum {
-  CB_FRAME_VECTOR,
-  CB_FRAME_SEMANTIC,
-  CB_FRAME_OMIT
-} CbFrameStyle;
+typedef enum
+    {
+    CB_FRAME_VECTOR,
+    CB_FRAME_SEMANTIC,
+    CB_FRAME_OMIT
+    } CbFrameStyle;
 
 int cb_backend_start(void);
 CbFrameStyle cb_backend_frame_style(void);

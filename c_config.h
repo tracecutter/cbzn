@@ -34,7 +34,7 @@
 #define MLANDERS 1
 #define MBLOCKS 8
 #define DELAY 5
-#define MSALVOS -1              /* don't change this value */
+#define MSALVOS -1 /* don't change this value */
 
 /* Atari's original projectile occupied the gun for about two seconds.  At
  * CBZone's default 60 ms simulation tick these values preserve the existing
@@ -63,7 +63,6 @@
 /* function prototypes may be useful */
 #define FunctionPrototypes 0
 
-
 /* now we need the following fonts                                */
 /*                                                                */
 /* this font is for the Battle Zone message and the joystick      */
@@ -83,5 +82,3 @@
  * run this program suid (not an option on AFS).
  */
 #define VERSION "Sun Jan 13 23:27:51 EST 1991"
-
-
