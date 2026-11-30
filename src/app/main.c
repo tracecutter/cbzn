@@ -82,40 +82,41 @@ const char cbzone_doc_scoring[] =
  * the salvos with the correct objects.  Set the cosines of some
  * of the angles to 1.
  */
-void initarray(o) Genericp o;
+void initarray(pObjs) Genericp pObjs;
     {
-    Genericp s;
-    Genericp g;
-    Genericp pl = o;
-    int i, j;
+    Genericp pSalvo;
+    Genericp pObj;
+    Genericp pPlayer = pObjs;
+    int ixSalvo, ixPart;
 
-    pl->type = IS_PLAYER;    /* player is always the first */
-    pl->attr = START_LIVING; /* object.  Same size as the */
-    pl->criticalx = 45.0;    /* other tanks.  */
-    pl->criticaly = 70.0;
-    for (g = o; g < o + opt->mobjects; g++)
+    pPlayer->type = IS_PLAYER;    /* player is always the first */
+    pPlayer->attr = START_LIVING; /* object.  Same size as the */
+    pPlayer->criticalx = 45.0;    /* other tanks.  */
+    pPlayer->criticaly = 70.0;
+    for (pObj = pObjs; pObj < pObjs + opt->mobjects; pObj++)
         {
-        g->ca = 1.0;                           /* for those objects which */
-        for (j = 0; j < 5; j++)                /* have rotating parts, set */
-            g->dc[j].ctp = g->dc[j].cta = 1.0; /* the cos to 1.0 */
+        pObj->ca = 1.0;                        /* for those objects which */
+        for (ixPart = 0; ixPart < 5; ixPart++) /* have rotating parts, set */
+            pObj->dc[ixPart].ctp = pObj->dc[ixPart].cta =
+                1.0; /* the cos to 1.0 */
         }
 
-    s = o + opt->sstart; /* player gets msalvos, each  */
-    pl->salvo = s;       /* enemy gets one.  the salvos */
-    for (i = 0; i < opt->msalvos; i++)
-        {                   /* must know who their owner */
-        s->salvo = pl;      /* is for a variety of reasons */
-        s->type = IS_SALVO; /* first the player */
-        s->lntype = LN_SALVO;
-        s++;
+    pSalvo = pObjs + opt->sstart; /* player gets msalvos, each  */
+    pPlayer->salvo = pSalvo;      /* enemy gets one.  the salvos */
+    for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
+        {                        /* must know who their owner */
+        pSalvo->salvo = pPlayer; /* is for a variety of reasons */
+        pSalvo->type = IS_SALVO; /* first the player */
+        pSalvo->lntype = LN_SALVO;
+        pSalvo++;
         }
-    for (g = o + opt->estart; g < o + opt->lstart; g++)
+    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
         {
-        g->salvo = s; /* now the enemies */
-        s->salvo = g;
-        s->type = IS_SALVO;
-        s->lntype = LN_SALVO;
-        s++;
+        pObj->salvo = pSalvo; /* now the enemies */
+        pSalvo->salvo = pObj;
+        pSalvo->type = IS_SALVO;
+        pSalvo->lntype = LN_SALVO;
+        pSalvo++;
         }
     }
 
@@ -128,139 +129,144 @@ void initarray(o) Genericp o;
  */
 int main(int argc, char *argv[])
     {
-    Genericp o;
-    Genericp pl, g, g2, s;
-    char key;
-    float alpha, ddx2, ddx, ddy2, ddy, dif, diff, dx, dy, v, dist;
-    float blocksize = 100.0;
-    float blocksizesqrd = 10000.0;
+    Genericp pObjs;
+    Genericp pPlayer, pObj, pObjOther, pSalvo;
+    char cKey;
+    float alpha, ddx2, ddx, ddy2, ddy, dif, diff, dx, dy, v, distanceSq;
+    float blockCollisionRadius = 100.0;
+    float blockCollisionRadiusSq = 10000.0;
     float check, testx, testy;
     float landerthreshold = 0.5;
     float threshold = 0.7;
-    int deadcount, i, icheck, position[2];
-    int nummissile = 0;
-    int missilecount = 0;
-    int nextmissile = 1200;
-    int numleft = 3;
+    int deathTicks, ixSalvo, bonusScoreTier, joystickPosition[2];
+    int nMissilesActive = 0;
+    int missileWaitTicks = 0;
+    int missileWaitLimitTicks = 1200;
+    int nTanksRemaining = 3;
     LONG score = 0;
-    LONG scorebase = 0;
-    Bool new_salvo_flag, new_sight_flag, event, tank_stranded;
-    Bool aligned = False;
+    LONG lastBonusScoreTier = 0;
+    Bool salvoWarningNeeded, sightWarningNeeded, inputEventReceived,
+        tankStranded;
+    Bool crosshairsAligned = False;
     Bool blocked_flag = False;
-    Bool collision_audio_flag = False;
-    Bool dead = False;
-    Bool first = True;
-    Bool firstmissile = True;
-    Bool keylast = True;
-    Bool lander = False;
-    Bool missile_indicator = False;
-    Bool missilerun = False;
-    Bool salvo_flag = False;
-    Bool sens = False;
-    Bool sight_flag = False;
+    Bool collisionAudioActive = False;
+    Bool playerDead = False;
+    Bool firstMissileRun = True;
+    Bool firstMissilePending = True;
+    Bool keyReady = True;
+    Bool landerIndicator = False;
+    Bool missileIndicator = False;
+    Bool missileRunActive = False;
+    Bool salvoWarningShown = False;
+    Bool highGear = False;
+    Bool sightWarningShown = False;
     Bool player_driving = False;
     //  extern long time();  ***HACK HACK HACK EricFo removed this
-    CbTime tstart;
-    CbTime tend;
-    long tdiff, limit;
+    CbTime frameStartUs;
+    CbTime frameEndUs;
+    long frameSleepUs, frameBudgetUs;
 
     gprinqconfig(&argc, argv);
-    limit = opt->delay * 1.2e4;
+    frameBudgetUs = opt->delay * 1.2e4;
     encounterInit(opt->original, opt->delay);
 
     /* now that we have parsed the options, we know how large to */
     /* make the world.  Use calloc here as most of the array     */
     /* should start off 0.                                       */
 
-    pl = o = (Genericp)calloc(opt->mobjects, sizeof(Generic));
+    pPlayer = pObjs = (Genericp)calloc(opt->mobjects, sizeof(Generic));
 
-    if (o == NULL)
+    if (pObjs == NULL)
         {
         printf("Malloc failed...trying to create too many objects?\n");
         exit(1);
         }
 
-    initarray(o);                              /* prepare the main array */
+    initarray(pObjs);                          /* prepare the main array */
     cb_os_seed((unsigned long)cb_os_now_us()); /* start things off randomly */
     cabinetInit();
-    hudUpdate(missile_indicator, lander, score, numleft, sens, False);
-    crosshairsUpdate(aligned);
-    gprinqcursor(position);
-    event = gprcondeventwait(&key, position);
-    joystickUpdate(position, sens, pl);
+    hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
+              highGear, False);
+    crosshairsUpdate(crosshairsAligned);
+    gprinqcursor(joystickPosition);
+    inputEventReceived = gprcondeventwait(&cKey, joystickPosition);
+    joystickUpdate(joystickPosition, highGear, pPlayer);
 
     /* place the objects out there to start the game.  if the player is */
     /* is_new, then the objects are placed at a random distance, else   */
     /* the objects get placed on the horizon.                           */
 
-    worldPopulate(o, missilerun, score);
-    pl->attr &= ~IS_NEW; /* now the objects can be */
-                         /* placed at the horizon. */
+    worldPopulate(pObjs, missileRunActive, score);
+    pPlayer->attr &= ~IS_NEW; /* now the objects can be */
+                              /* placed at the horizon. */
 
     /* now calculate ranges to all the objects and translate them */
     /* into a player-centric coordinate system                    */
 
-    pl->ca = cos(pl->azm);
-    pl->sa = sin(pl->azm);
-    for (g = o + opt->estart; g < o + opt->mobjects; g++)
-        if (g->attr & IS_ALIVE)
+    pPlayer->ca = cos(pPlayer->azm);
+    pPlayer->sa = sin(pPlayer->azm);
+    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+        if (pObj->attr & IS_ALIVE)
             {
-            dx = g->x - pl->x;
-            dy = g->y - pl->y;
-            g->range = sqrt(dx * dx + dy * dy);
-            g->proy = -dx * pl->sa + dy * pl->ca;
-            g->prox = dx * pl->ca + dy * pl->sa;
+            dx = pObj->x - pPlayer->x;
+            dy = pObj->y - pPlayer->y;
+            pObj->range = sqrt(dx * dx + dy * dy);
+            pObj->proy = -dx * pPlayer->sa + dy * pPlayer->ca;
+            pObj->prox = dx * pPlayer->ca + dy * pPlayer->sa;
             }
 
-    radarUpdate(o);
-    horizonDraw(pl->azm);
+    radarUpdate(pObjs);
+    horizonDraw(pPlayer->azm);
 
     /* now the work really starts....we just iterate through */
     /* the following loop until the player dies or quits     */
     while (1)
         {
-        tstart = cb_os_now_us();
-        gprinqcursor(position);
-        event = gprcondeventwait(&key, position);
+        frameStartUs = cb_os_now_us();
+        gprinqcursor(joystickPosition);
+        inputEventReceived = gprcondeventwait(&cKey, joystickPosition);
 
-        if (event && key == 'Q')
+        if (inputEventReceived && cKey == 'Q')
             {
-            free(o);
+            free(pObjs);
             return 0;
             //      exit(scoresProcess(score));  //HACK OUT by Eric Fogelin
             }
 
-        if (event && key == 'R')
+        if (inputEventReceived && cKey == 'R')
             {
             clearentirescreen();
             cabinetDraw();
             hudUpdate(False, False, -1, 0, False, True);
-            hudUpdate(missile_indicator, lander, score, numleft, sens, False);
-            if (sight_flag)
+            hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
+                      highGear, False);
+            if (sightWarningShown)
                 hudMessageUpdate(1, False);
-            if (pl->attr & IS_BLOCKED)
+            if (pPlayer->attr & IS_BLOCKED)
                 hudMessageUpdate(2, False);
-            if (salvo_flag)
+            if (salvoWarningShown)
                 hudMessageUpdate(3, False);
-            radarUpdate(o);
-            crosshairsUpdate(aligned);
-            horizonDraw(pl->azm);
+            radarUpdate(pObjs);
+            crosshairsUpdate(crosshairsAligned);
+            horizonDraw(pPlayer->azm);
             }
 
-        joystickUpdate(position, sens, pl);
+        joystickUpdate(joystickPosition, highGear, pPlayer);
         if (paused)
             {
             audioParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
             audioParamSet(CB_AUDIO_RIGHT_TREAD, 0.0f);
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-            collision_audio_flag = False;
+            collisionAudioActive = False;
             continue;
             }
             {
-            float left_tread =
-                ((355.0f - position[1]) - (position[0] - 500.0f)) / 220.0f;
-            float right_tread =
-                ((355.0f - position[1]) + (position[0] - 500.0f)) / 220.0f;
+            float left_tread = ((355.0f - joystickPosition[1]) -
+                                (joystickPosition[0] - 500.0f)) /
+                               220.0f;
+            float right_tread = ((355.0f - joystickPosition[1]) +
+                                 (joystickPosition[0] - 500.0f)) /
+                                220.0f;
             if (left_tread > 1.0f)
                 left_tread = 1.0f;
             if (left_tread < -1.0f)
@@ -275,100 +281,100 @@ int main(int argc, char *argv[])
             audioParamSet(CB_AUDIO_RIGHT_TREAD, right_tread);
             }
 
-        for (i = 0; i < opt->msalvos; i++)
+        for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
             { /* now find a shot we can use */
-            s = pl->salvo + i;
-            if (!(s->attr & STILL_THERE))
+            pSalvo = pPlayer->salvo + ixSalvo;
+            if (!(pSalvo->attr & STILL_THERE))
                 break;
-            s = NULL;
+            pSalvo = NULL;
             }
-        if (event && pl->attr & IS_ALIVE)
+        if (inputEventReceived && pPlayer->attr & IS_ALIVE)
             {
-            if (keylast)
+            if (keyReady)
                 {
-                for (i = 0; i < opt->msalvos; i++)
+                for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
                     { /* now find a shot we can use */
-                    s = pl->salvo + i;
-                    if (!(s->attr & STILL_THERE))
+                    pSalvo = pPlayer->salvo + ixSalvo;
+                    if (!(pSalvo->attr & STILL_THERE))
                         break;
-                    s = NULL;
+                    pSalvo = NULL;
                     }
-                if (key == 'a' && s != NULL)
+                if (cKey == 'a' && pSalvo != NULL)
                     { /* fire up one shot */
-                    s->attr = START_LIVING;
-                    s->ecount = 0;
-                    s->x = pl->x;
-                    s->y = pl->y;
-                    s->z = 0.0;
-                    s->prox = 0;
-                    s->proy = 0;
-                    s->azm = pl->azm;
-                    s->speed = SALVO_SPEED;
+                    pSalvo->attr = START_LIVING;
+                    pSalvo->ecount = 0;
+                    pSalvo->x = pPlayer->x;
+                    pSalvo->y = pPlayer->y;
+                    pSalvo->z = 0.0;
+                    pSalvo->prox = 0;
+                    pSalvo->proy = 0;
+                    pSalvo->azm = pPlayer->azm;
+                    pSalvo->speed = SALVO_SPEED;
                     audioEventEmit(CB_AUDIO_SHELL_FIRE, 1.0f);
-                    keylast = False;
+                    keyReady = False;
                     }
-                else if (key == 'b')
+                else if (cKey == 'b')
                     { /* center our joystick */
-                    position[0] = 500;
-                    position[1] = 355;
-                    gprsetcursorposition(position);
-                    joystickUpdate(position, sens, pl);
-                    keylast = False;
+                    joystickPosition[0] = 500;
+                    joystickPosition[1] = 355;
+                    gprsetcursorposition(joystickPosition);
+                    joystickUpdate(joystickPosition, highGear, pPlayer);
+                    keyReady = False;
                     }
-                else if (key == 'c')
+                else if (cKey == 'c')
                     { /* toggle sensitivity */
-                    sens = !sens;
-                    joystickUpdate(position, sens, pl);
-                    keylast = False;
+                    highGear = !highGear;
+                    joystickUpdate(joystickPosition, highGear, pPlayer);
+                    keyReady = False;
                     }
                 }
-            else if (key == 'A' || key == 'B' || key == 'C')
-                keylast = True; /* button released */
+            else if (cKey == 'A' || cKey == 'B' || cKey == 'C')
+                keyReady = True; /* button released */
             }
 
         /* if we can move, update our rotation, bearing (azimuth), and */
         /* position.                                                   */
 
-        if (pl->attr & IS_ALIVE && !(pl->attr & IS_BLOCKED))
+        if (pPlayer->attr & IS_ALIVE && !(pPlayer->attr & IS_BLOCKED))
             {
-            pl->azm += pl->rotate;
-            if (pl->azm > PI2)
-                pl->azm -= PI2;
-            if (pl->azm <= 0.0)
-                pl->azm += PI2;
-            pl->ca = cos(pl->azm);
-            pl->sa = sin(pl->azm);
+            pPlayer->azm += pPlayer->rotate;
+            if (pPlayer->azm > PI2)
+                pPlayer->azm -= PI2;
+            if (pPlayer->azm <= 0.0)
+                pPlayer->azm += PI2;
+            pPlayer->ca = cos(pPlayer->azm);
+            pPlayer->sa = sin(pPlayer->azm);
             }
-        if (pl->attr & IS_ALIVE)
+        if (pPlayer->attr & IS_ALIVE)
             {
-            pl->x -= pl->sa * pl->speed;
-            pl->y += pl->ca * pl->speed;
+            pPlayer->x -= pPlayer->sa * pPlayer->speed;
+            pPlayer->y += pPlayer->ca * pPlayer->speed;
             }
         else
-            pl->speed = 0.0;
+            pPlayer->speed = 0.0;
 
         /* now call the move generation routines for the objects */
         /* which require thought,  speed and/or rotation may be  */
         /* affected.                                             */
 
-        for (g = o + opt->estart; g < o + opt->sstart; g++)
-            if (g->attr & IS_ALIVE)
-                switch (g->type)
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->sstart; pObj++)
+            if (pObj->attr & IS_ALIVE)
+                switch (pObj->type)
                     {
                 case IS_TANK:
-                    tankMove(g, pl);
+                    tankMove(pObj, pPlayer);
                     break;
                 case IS_SUPER:
-                    supertankMove(g, pl);
+                    supertankMove(pObj, pPlayer);
                     break;
                 case IS_MISSILE:
-                    missileMove(g, pl, first);
+                    missileMove(pObj, pPlayer, firstMissileRun);
                     break;
                 case IS_COPTER:
-                    copterMove(g, pl);
+                    copterMove(pObj, pPlayer);
                     break;
                 case IS_LANDER:
-                    saucerMove(g, pl);
+                    saucerMove(pObj, pPlayer);
                     break;
                 default:
                     printf(
@@ -378,69 +384,77 @@ int main(int argc, char *argv[])
 
         /* now update their bearing and position */
 
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
             {
-            if (g->attr & IS_ALIVE && !(g->attr & IS_BLOCKED))
-                g->azm += g->rotate;
-            g->ca = cos(g->azm);
-            g->sa = sin(g->azm);
-            g->x -= g->sa * g->speed;
-            g->y += g->ca * g->speed;
+            if (pObj->attr & IS_ALIVE && !(pObj->attr & IS_BLOCKED))
+                pObj->azm += pObj->rotate;
+            pObj->ca = cos(pObj->azm);
+            pObj->sa = sin(pObj->azm);
+            pObj->x -= pObj->sa * pObj->speed;
+            pObj->y += pObj->ca * pObj->speed;
             }
-        for (g = o + opt->lstart; g < o + opt->bstart; g++)
-            if (g->attr & IS_ALIVE)
+        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->bstart; pObj++)
+            if (pObj->attr & IS_ALIVE)
                 {
-                g->ca = cos(g->azm);
-                g->sa = sin(g->azm);
-                g->x -= g->sa * g->speed;
-                g->y += g->ca * g->speed;
+                pObj->ca = cos(pObj->azm);
+                pObj->sa = sin(pObj->azm);
+                pObj->x -= pObj->sa * pObj->speed;
+                pObj->y += pObj->ca * pObj->speed;
                 }
 
         /* now compute ranges from objects to the player */
 
-        for (g = o + opt->estart; g < o + opt->mobjects; g++)
-            if (g->attr & STILL_THERE)
-                g->range = sqrt(DIST(g, pl));
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+            if (pObj->attr & STILL_THERE)
+                pObj->range = sqrt(DIST(pObj, pPlayer));
 
-        for (g = o; g < o + opt->lstart; g++) /* assume all objects are */
-            g->attr &= ~IS_BLOCKED;           /* unblocked              */
+        for (pObj = pObjs; pObj < pObjs + opt->lstart;
+             pObj++)                   /* assume all objects are */
+            pObj->attr &= ~IS_BLOCKED; /* unblocked              */
 
         /* now check to see if they really were unblocked.  If not, then */
         /* project them back along their path until they are.  This      */
         /* section just checks for being blocked by blocks.              */
 
-        for (g = o + opt->bstart; g < o + opt->mobjects; g++)
+        for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
             {
-            if (g->range < blocksize)
+            if (pObj->range < blockCollisionRadius)
                 {
-                pl->attr |= BLOCKED_BY_BLOCK;
-                dx = pl->x - g->x;
-                dy = pl->y - g->y;
-                diff = dy * pl->ca - dx * pl->sa;
-                if (pl->speed > 0.0)
-                    v = diff +
-                        sqrt(diff * diff + blocksizesqrd - g->range * g->range);
-                else if (pl->speed < 0.0)
-                    v = diff -
-                        sqrt(diff * diff + blocksizesqrd - g->range * g->range);
-                pl->x += pl->sa * v;
-                pl->y -= pl->ca * v;
+                pPlayer->attr |= BLOCKED_BY_BLOCK;
+                dx = pPlayer->x - pObj->x;
+                dy = pPlayer->y - pObj->y;
+                diff = dy * pPlayer->ca - dx * pPlayer->sa;
+                if (pPlayer->speed > 0.0)
+                    v = diff + sqrt(diff * diff + blockCollisionRadiusSq -
+                                    pObj->range * pObj->range);
+                else if (pPlayer->speed < 0.0)
+                    v = diff - sqrt(diff * diff + blockCollisionRadiusSq -
+                                    pObj->range * pObj->range);
+                pPlayer->x += pPlayer->sa * v;
+                pPlayer->y -= pPlayer->ca * v;
                 }
-            for (g2 = o + opt->estart; g2 < o + opt->lstart; g2++)
-                if (g2->attr & IS_ALIVE && (dist = DIST(g, g2)) < blocksizesqrd)
+            for (pObjOther = pObjs + opt->estart;
+                 pObjOther < pObjs + opt->lstart; pObjOther++)
+                if (pObjOther->attr & IS_ALIVE &&
+                    (distanceSq = DIST(pObj, pObjOther)) <
+                        blockCollisionRadiusSq)
                     {
-                    g2->attr |= BLOCKED_BY_BLOCK;
-                    if (!(g2->type & (IS_MISSILE | IS_COPTER)))
+                    pObjOther->attr |= BLOCKED_BY_BLOCK;
+                    if (!(pObjOther->type & (IS_MISSILE | IS_COPTER)))
                         {
-                        dx = g2->x - g->x;
-                        dy = g2->y - g->y;
-                        diff = dy * g2->ca - dx * g2->sa;
-                        if (g2->speed > 0.0)
-                            v = diff + sqrt(diff * diff + blocksizesqrd - dist);
-                        else if (g2->speed < 0.0)
-                            v = diff - sqrt(diff * diff + blocksizesqrd - dist);
-                        g2->x += g2->sa * v;
-                        g2->y -= g2->ca * v;
+                        dx = pObjOther->x - pObj->x;
+                        dy = pObjOther->y - pObj->y;
+                        diff = dy * pObjOther->ca - dx * pObjOther->sa;
+                        if (pObjOther->speed > 0.0)
+                            v = diff +
+                                sqrt(diff * diff + blockCollisionRadiusSq -
+                                     distanceSq);
+                        else if (pObjOther->speed < 0.0)
+                            v = diff -
+                                sqrt(diff * diff + blockCollisionRadiusSq -
+                                     distanceSq);
+                        pObjOther->x += pObjOther->sa * v;
+                        pObjOther->y -= pObjOther->ca * v;
                         }
                     }
             }
@@ -448,110 +462,111 @@ int main(int argc, char *argv[])
         /* if the player moved, or if an enemy did, we need to recompute */
         /* the range to that enemy.                                      */
 
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
-            if (g->attr & IS_ALIVE &&
-                (g->attr & IS_BLOCKED || pl->attr & IS_BLOCKED))
-                g->range = sqrt(DIST(g, pl));
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            if (pObj->attr & IS_ALIVE &&
+                (pObj->attr & IS_BLOCKED || pPlayer->attr & IS_BLOCKED))
+                pObj->range = sqrt(DIST(pObj, pPlayer));
 
         /* now check to see if the player is blocked by any enemy.  */
         /* if so, project them back.                                */
 
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
-            if (g->attr & IS_ALIVE && g->range < blocksize)
-                if (!(g->type & (IS_MISSILE | IS_COPTER)))
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            if (pObj->attr & IS_ALIVE && pObj->range < blockCollisionRadius)
+                if (!(pObj->type & (IS_MISSILE | IS_COPTER)))
                     {
-                    if (g->attr & IS_BLOCKED)
+                    if (pObj->attr & IS_BLOCKED)
                         {
-                        pl->speed = 0.0;
-                        if (fabs(g->speed) < 0.001)
-                            g->speed = sign(0.001, g->speed);
+                        pPlayer->speed = 0.0;
+                        if (fabs(pObj->speed) < 0.001)
+                            pObj->speed = sign(0.001, pObj->speed);
                         }
-                    pl->attr |= BLOCKED_BY_ENEMY;
-                    g->attr |= BLOCKED_BY_ENEMY;
-                    ddx = pl->speed * pl->sa - g->speed * g->sa;
-                    ddy = pl->speed * pl->ca - g->speed * g->ca;
+                    pPlayer->attr |= BLOCKED_BY_ENEMY;
+                    pObj->attr |= BLOCKED_BY_ENEMY;
+                    ddx = pPlayer->speed * pPlayer->sa - pObj->speed * pObj->sa;
+                    ddy = pPlayer->speed * pPlayer->ca - pObj->speed * pObj->ca;
                     ddx2 = ddx * ddx;
                     ddy2 = ddy * ddy;
-                    dx = pl->x - g->x;
-                    dy = pl->y - g->y;
+                    dx = pPlayer->x - pObj->x;
+                    dy = pPlayer->y - pObj->y;
                     dif = ddy * dy - ddx * dx;
-                    alpha = (dif + sqrt(dif * dif +
-                                        (blocksizesqrd - g->range * g->range) *
-                                            (ddx2 + ddy2))) /
-                            (ddx2 + ddy2);
-                    pl->x += alpha * pl->speed * pl->sa;
-                    pl->y -= alpha * pl->speed * pl->ca;
-                    g->x += alpha * g->speed * g->sa;
-                    g->y -= alpha * g->speed * g->ca;
+                    alpha =
+                        (dif + sqrt(dif * dif + (blockCollisionRadiusSq -
+                                                 pObj->range * pObj->range) *
+                                                    (ddx2 + ddy2))) /
+                        (ddx2 + ddy2);
+                    pPlayer->x += alpha * pPlayer->speed * pPlayer->sa;
+                    pPlayer->y -= alpha * pPlayer->speed * pPlayer->ca;
+                    pObj->x += alpha * pObj->speed * pObj->sa;
+                    pObj->y -= alpha * pObj->speed * pObj->ca;
                     }
 
         /* if we've moved, recompute distance to all the salvos */
 
-        if (pl->attr & IS_BLOCKED)
-            for (g = o + opt->sstart; g < o + opt->bstart; g++)
-                if (g->attr & IS_ALIVE)
-                    g->range = sqrt(DIST(g, pl));
+        if (pPlayer->attr & IS_BLOCKED)
+            for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+                if (pObj->attr & IS_ALIVE)
+                    pObj->range = sqrt(DIST(pObj, pPlayer));
 
         /* enemies disappear if their range is greater than 2200. */
         /* We check last[0] to see if they need to be erased.  In */
         /* most cases probably not, unless we really screw with   */
         /* their speed.                                           */
 
-        tank_stranded = False;
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
+        tankStranded = False;
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
             {
-            g->ecount++;
-            if (g->attr & IS_ALIVE)
+            pObj->ecount++;
+            if (pObj->attr & IS_ALIVE)
                 {
-                if (g->range > 2200.0)
+                if (pObj->range > 2200.0)
                     {
-                    if (g->dc[0].last)
-                        g->attr = ERASE;
+                    if (pObj->dc[0].last)
+                        pObj->attr = ERASE;
                     else
-                        g->attr = 0;
+                        pObj->attr = 0;
                     }
-                else if (g->type & (IS_SUPER | IS_TANK) &&
-                         g->ecount > TANK_STRAND_COUNT)
-                    tank_stranded = True;
+                else if (pObj->type & (IS_SUPER | IS_TANK) &&
+                         pObj->ecount > TANK_STRAND_COUNT)
+                    tankStranded = True;
                 }
             }
 
         /* landers are out of range at 2750 */
 
-        for (g = o + opt->lstart; g < o + opt->sstart; g++)
+        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
             {
-            g->ecount++;
-            if (g->attr & IS_ALIVE && g->range > 2750.0)
+            pObj->ecount++;
+            if (pObj->attr & IS_ALIVE && pObj->range > 2750.0)
                 {
-                if (g->dc[0].last)
-                    g->attr = ERASE;
+                if (pObj->dc[0].last)
+                    pObj->attr = ERASE;
                 else
-                    g->attr = 0;
+                    pObj->attr = 0;
                 }
             }
 
         /* blocks also at 2200 */
 
-        for (g = o + opt->bstart; g < o + opt->mobjects; g++)
-            if (g->range > 2200.0)
+        for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
+            if (pObj->range > 2200.0)
                 {
-                if (g->dc[0].last)
-                    g->attr = ERASE;
+                if (pObj->dc[0].last)
+                    pObj->attr = ERASE;
                 else
-                    g->attr = 0;
+                    pObj->attr = 0;
                 }
 
         /* salvos are never out of range, but their lifetime is limited */
 
-        for (g = o + opt->sstart; g < o + opt->bstart; g++)
+        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
             {
-            g->ecount++;
-            if (g->attr & IS_ALIVE && g->ecount >= SALVO_LIFETIME_TICKS)
+            pObj->ecount++;
+            if (pObj->attr & IS_ALIVE && pObj->ecount >= SALVO_LIFETIME_TICKS)
                 {
-                if (g->dc[0].last)
-                    g->attr = ERASE;
+                if (pObj->dc[0].last)
+                    pObj->attr = ERASE;
                 else
-                    g->attr = 0;
+                    pObj->attr = 0;
                 }
             }
 
@@ -560,51 +575,53 @@ int main(int argc, char *argv[])
         /* we assume the message is on, once no enemy salvos are    */
         /* alive we turn it off.                                    */
 
-        new_salvo_flag = False;
-        for (g = o + opt->sstart; g < o + opt->bstart; g++)
-            if (g->attr & IS_ALIVE)
-                {                          /* if salvo exist and   */
-                if (g->salvo != pl)        /* not owned by player  */
-                    new_salvo_flag = True; /* then the flag is set */
+        salvoWarningNeeded = False;
+        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+            if (pObj->attr & IS_ALIVE)
+                {                              /* if salvo exist and   */
+                if (pObj->salvo != pPlayer)    /* not owned by player  */
+                    salvoWarningNeeded = True; /* then the flag is set */
 
                 /* check to see if a salvo hits a block */
 
-                for (g2 = o + opt->bstart; g2 < o + opt->mobjects; g2++)
-                    if (g2->lntype != LN_ROCK2 &&
-                        fabs(g2->x - g->x) < g2->criticalx &&
-                        fabs(g2->y - g->y) < g2->criticaly)
+                for (pObjOther = pObjs + opt->bstart;
+                     pObjOther < pObjs + opt->mobjects; pObjOther++)
+                    if (pObjOther->lntype != LN_ROCK2 &&
+                        fabs(pObjOther->x - pObj->x) < pObjOther->criticalx &&
+                        fabs(pObjOther->y - pObj->y) < pObjOther->criticaly)
                         {
-                        if (g->attr & IS_ALIVE)
+                        if (pObj->attr & IS_ALIVE)
                             audioEventEmit(CB_AUDIO_EXPLOSION, 0.65f);
-                        g->attr = START_EXPLODING;
-                        g->ecount = 0;
+                        pObj->attr = START_EXPLODING;
+                        pObj->ecount = 0;
                         }
 
                 /* now check to see if the salvo kills a lander. */
                 /* If so, and the player fired the salvo, update */
                 /* the score.                                    */
 
-                for (g2 = o + opt->lstart; g2 < o + opt->sstart; g2++)
-                    if (g2->attr & IS_ALIVE)
-                        if (DIST(g, g2) < g2->criticalx)
+                for (pObjOther = pObjs + opt->lstart;
+                     pObjOther < pObjs + opt->sstart; pObjOther++)
+                    if (pObjOther->attr & IS_ALIVE)
+                        if (DIST(pObj, pObjOther) < pObjOther->criticalx)
                             {
-                            if (g->attr & IS_ALIVE)
+                            if (pObj->attr & IS_ALIVE)
                                 audioEventEmit(CB_AUDIO_EXPLOSION, 0.8f);
-                            g->attr = START_EXPLODING;
-                            g2->attr = START_EXPLODING;
-                            g->ecount = 0;
-                            g2->ecount = 0;
-                            if (g->salvo == pl)
+                            pObj->attr = START_EXPLODING;
+                            pObjOther->attr = START_EXPLODING;
+                            pObj->ecount = 0;
+                            pObjOther->ecount = 0;
+                            if (pObj->salvo == pPlayer)
                                 {
                                 score += 10000;
-                                icheck = score / 100000;
-                                if (icheck > scorebase)
+                                bonusScoreTier = score / 100000;
+                                if (bonusScoreTier > lastBonusScoreTier)
                                     {
-                                    numleft++;
-                                    if (numleft > 4)
-                                        numleft = 4;
+                                    nTanksRemaining++;
+                                    if (nTanksRemaining > 4)
+                                        nTanksRemaining = 4;
                                     audioEventEmit(CB_AUDIO_BONUS, 1.0f);
-                                    scorebase = icheck;
+                                    lastBonusScoreTier = bonusScoreTier;
                                     }
                                 }
                             }
@@ -613,45 +630,48 @@ int main(int argc, char *argv[])
                 /* cannot hit the one who fired it.  This prevents range    */
                 /* checking problems when first fired.                      */
 
-                for (g2 = o + opt->estart; g2 < o + opt->lstart; g2++)
-                    if (g2->attr & IS_ALIVE && g->salvo != g2)
+                for (pObjOther = pObjs + opt->estart;
+                     pObjOther < pObjs + opt->lstart; pObjOther++)
+                    if (pObjOther->attr & IS_ALIVE && pObj->salvo != pObjOther)
                         {
-                        dx = g->x - g2->x;
-                        dy = g->y - g2->y;
-                        testx = fabs(dx * g2->ca + dy * g2->sa);
-                        testy = fabs(-dx * g2->sa + dy * g2->ca);
-                        if (testx < g2->criticalx && testy < g2->criticaly &&
-                            (!(g2->type & (IS_MISSILE | IS_COPTER)) ||
-                             g2->z < 80.0))
+                        dx = pObj->x - pObjOther->x;
+                        dy = pObj->y - pObjOther->y;
+                        testx = fabs(dx * pObjOther->ca + dy * pObjOther->sa);
+                        testy = fabs(-dx * pObjOther->sa + dy * pObjOther->ca);
+                        if (testx < pObjOther->criticalx &&
+                            testy < pObjOther->criticaly &&
+                            (!(pObjOther->type & (IS_MISSILE | IS_COPTER)) ||
+                             pObjOther->z < 80.0))
                             {
-                            if (g->attr & IS_ALIVE)
+                            if (pObj->attr & IS_ALIVE)
                                 audioEventEmit(CB_AUDIO_EXPLOSION, 1.0f);
-                            g->attr = START_EXPLODING;
-                            g2->attr = START_EXPLODING;
-                            g->ecount = 0;
-                            g2->ecount = 0;
+                            pObj->attr = START_EXPLODING;
+                            pObjOther->attr = START_EXPLODING;
+                            pObj->ecount = 0;
+                            pObjOther->ecount = 0;
 
                             /* if the player fired, give him credit */
 
-                            if (g->salvo == pl)
+                            if (pObj->salvo == pPlayer)
                                 {
-                                if (g2->type & IS_SUPER)
+                                if (pObjOther->type & IS_SUPER)
                                     score += 5000;
-                                else if (g2->type & (IS_MISSILE | IS_COPTER))
+                                else if (pObjOther->type &
+                                         (IS_MISSILE | IS_COPTER))
                                     {
                                     score += 5000;
-                                    nummissile--;
+                                    nMissilesActive--;
                                     }
                                 else
                                     score += 3000;
-                                icheck = score / 100000;
-                                if (icheck > scorebase)
+                                bonusScoreTier = score / 100000;
+                                if (bonusScoreTier > lastBonusScoreTier)
                                     {
-                                    numleft++;
-                                    if (numleft > 4)
-                                        numleft = 4;
+                                    nTanksRemaining++;
+                                    if (nTanksRemaining > 4)
+                                        nTanksRemaining = 4;
                                     audioEventEmit(CB_AUDIO_BONUS, 1.0f);
-                                    scorebase = icheck;
+                                    lastBonusScoreTier = bonusScoreTier;
                                     }
                                 }
                             }
@@ -660,17 +680,19 @@ int main(int argc, char *argv[])
 
         /* check to see if a missile or copter rams a lander */
 
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
-            if (g->type & (IS_MISSILE | IS_COPTER) && g->attr & IS_ALIVE)
-                for (g2 = o + opt->lstart; g2 < o + opt->sstart; g2++)
-                    if (g2->attr & IS_ALIVE && DIST(g, g2) < g2->criticalx &&
-                        g->z < 80)
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            if (pObj->type & (IS_MISSILE | IS_COPTER) && pObj->attr & IS_ALIVE)
+                for (pObjOther = pObjs + opt->lstart;
+                     pObjOther < pObjs + opt->sstart; pObjOther++)
+                    if (pObjOther->attr & IS_ALIVE &&
+                        DIST(pObj, pObjOther) < pObjOther->criticalx &&
+                        pObj->z < 80)
                         {
-                        nummissile--;
-                        g->attr = START_EXPLODING;
-                        g2->attr = START_EXPLODING;
-                        g->ecount = 0;
-                        g2->ecount = 0;
+                        nMissilesActive--;
+                        pObj->attr = START_EXPLODING;
+                        pObjOther->attr = START_EXPLODING;
+                        pObj->ecount = 0;
+                        pObjOther->ecount = 0;
                         }
 
         /* now check if we need to draw the object.  */
@@ -679,39 +701,39 @@ int main(int argc, char *argv[])
         /* enemy is within it. Also align the gun    */
         /* gun sights if necessary.                  */
 
-        new_sight_flag = False;
-        aligned = False;
-        lander = False;
-        missile_indicator = False;
-        for (g = o + opt->estart; g < o + opt->mobjects; g++)
-            if (g->attr & (IS_ALIVE | IS_EXPLODING))
+        sightWarningNeeded = False;
+        crosshairsAligned = False;
+        landerIndicator = False;
+        missileIndicator = False;
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+            if (pObj->attr & (IS_ALIVE | IS_EXPLODING))
                 {
-                if (g->type & IS_MISSILE)
-                    missile_indicator = True;
-                if (g->type & IS_LANDER)
-                    lander = True;
-                g->dc[0].seen = False;
-                if (g->range < 2000.0)
+                if (pObj->type & IS_MISSILE)
+                    missileIndicator = True;
+                if (pObj->type & IS_LANDER)
+                    landerIndicator = True;
+                pObj->dc[0].seen = False;
+                if (pObj->range < 2000.0)
                     {
-                    dx = g->x - pl->x;
-                    dy = g->y - pl->y;
-                    g->proy = -dx * pl->sa + dy * pl->ca;
-                    g->prox = dx * pl->ca + dy * pl->sa;
-                    check = g->proy / (fabs(g->prox) + 1.0);
+                    dx = pObj->x - pPlayer->x;
+                    dy = pObj->y - pPlayer->y;
+                    pObj->proy = -dx * pPlayer->sa + dy * pPlayer->ca;
+                    pObj->prox = dx * pPlayer->ca + dy * pPlayer->sa;
+                    check = pObj->proy / (fabs(pObj->prox) + 1.0);
                     if (check > threshold)
                         {
-                        g->dc[0].seen = True;
-                        if (g->type & IS_ENEMY && g->attr & IS_ALIVE)
-                            new_sight_flag = True;
-                        if (fabs(g->prox) < 50 && g->attr & IS_ALIVE &&
-                            !(g->type & (IS_ABLOCK | IS_SALVO)))
-                            aligned = True;
+                        pObj->dc[0].seen = True;
+                        if (pObj->type & IS_ENEMY && pObj->attr & IS_ALIVE)
+                            sightWarningNeeded = True;
+                        if (fabs(pObj->prox) < 50 && pObj->attr & IS_ALIVE &&
+                            !(pObj->type & (IS_ABLOCK | IS_SALVO)))
+                            crosshairsAligned = True;
                         }
-                    if (g->type & IS_LANDER && g->attr & IS_ALIVE &&
+                    if (pObj->type & IS_LANDER && pObj->attr & IS_ALIVE &&
                         check > landerthreshold)
                         {
-                        if (fabs(g->prox) < 60)
-                            aligned = True;
+                        if (fabs(pObj->prox) < 60)
+                            crosshairsAligned = True;
                         }
                     }
                 }
@@ -719,174 +741,179 @@ int main(int argc, char *argv[])
         /* change the various messages, if necessary.  Never use */
         /* the bell, unless opt->loud is True.                   */
 
-        if (sight_flag && !new_sight_flag)
+        if (sightWarningShown && !sightWarningNeeded)
             {
             hudMessageUpdate(-1, False);
-            sight_flag = False;
+            sightWarningShown = False;
             }
-        else if (!sight_flag && new_sight_flag)
+        else if (!sightWarningShown && sightWarningNeeded)
             {
             hudMessageUpdate(1, False);
             audioEventEmit(CB_AUDIO_WARNING, 1.0f);
-            sight_flag = True;
+            sightWarningShown = True;
             }
-        if (pl->attr & IS_BLOCKED && !blocked_flag)
+        if (pPlayer->attr & IS_BLOCKED && !blocked_flag)
             {
             hudMessageUpdate(2, False);
             blocked_flag = True;
             }
-        else if (!(pl->attr & IS_BLOCKED) && blocked_flag)
+        else if (!(pPlayer->attr & IS_BLOCKED) && blocked_flag)
             {
             hudMessageUpdate(-2, False);
             blocked_flag = False;
             }
-        if ((pl->attr & IS_BLOCKED) && player_driving && !collision_audio_flag)
+        if ((pPlayer->attr & IS_BLOCKED) && player_driving &&
+            !collisionAudioActive)
             {
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 1.0f);
-            collision_audio_flag = True;
+            collisionAudioActive = True;
             }
-        else if ((!(pl->attr & IS_BLOCKED) || !player_driving) &&
-                 collision_audio_flag)
+        else if ((!(pPlayer->attr & IS_BLOCKED) || !player_driving) &&
+                 collisionAudioActive)
             {
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-            collision_audio_flag = False;
+            collisionAudioActive = False;
             }
-        if (salvo_flag && !new_salvo_flag)
+        if (salvoWarningShown && !salvoWarningNeeded)
             {
             hudMessageUpdate(-3, False);
-            salvo_flag = False;
+            salvoWarningShown = False;
             }
-        else if (!salvo_flag && new_salvo_flag)
-            salvo_flag = True;
+        else if (!salvoWarningShown && salvoWarningNeeded)
+            salvoWarningShown = True;
 
-        radarUpdate(o);
-        hudUpdate(missile_indicator, lander, score, numleft, sens, False);
+        radarUpdate(pObjs);
+        hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
+                  highGear, False);
 
         /* Erase old foreground vectors before restoring the horizon.  The old
      * ordering erased objects after horizonDraw(), cutting black gaps in the
      * freshly drawn line wherever an object had previously overlapped it. */
-        for (g = o + opt->estart; g < o + opt->mobjects; g++)
-            if (g->attr & (IS_ALIVE | ERASE))
-                objErase(g);
-            else if (g->attr & (IS_EXPLODING | EXERASE))
-                explosionErase(g);
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+            if (pObj->attr & (IS_ALIVE | ERASE))
+                objErase(pObj);
+            else if (pObj->attr & (IS_EXPLODING | EXERASE))
+                explosionErase(pObj);
 
-        crosshairsUpdate(aligned);
-        horizonDraw(pl->azm);
+        crosshairsUpdate(crosshairsAligned);
+        horizonDraw(pPlayer->azm);
 
         /* now draw all the objects */
 
-        for (g = o + opt->estart; g < o + opt->mobjects; g++)
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
             {
-            if (g->attr & (IS_ALIVE | ERASE))
-                objDraw(g, pl);
-            else if (g->attr & (IS_EXPLODING | EXERASE))
-                switch (g->type)
+            if (pObj->attr & (IS_ALIVE | ERASE))
+                objDraw(pObj, pPlayer);
+            else if (pObj->attr & (IS_EXPLODING | EXERASE))
+                switch (pObj->type)
                     {
                 case IS_SALVO:
-                    salvoExplosionUpdate(g, pl);
+                    salvoExplosionUpdate(pObj, pPlayer);
                     break;
                 case IS_COPTER:
                 case IS_MISSILE:
                 case IS_LANDER:
                 case IS_TANK:
                 case IS_SUPER:
-                    objExplosionUpdate(g, pl);
+                    objExplosionUpdate(pObj, pPlayer);
                     break;
                 default:
                     printf("Help! Cannot explode what doesn't exist.\n");
                     exit(1);
                     }
-            g->attr &= ~(ERASE | EXERASE);
+            pObj->attr &= ~(ERASE | EXERASE);
             }
 
         /* now start checking for player death.  if there is a missile, */
         /* check to see if it rammed the player.                        */
 
-        if (missilerun)
-            for (g = o + opt->estart; g < o + opt->lstart; g++)
-                if (g->attr & IS_ALIVE && g->type & (IS_MISSILE | IS_COPTER) &&
-                    g->range < blocksize && g->z < 80)
+        if (missileRunActive)
+            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+                if (pObj->attr & IS_ALIVE &&
+                    pObj->type & (IS_MISSILE | IS_COPTER) &&
+                    pObj->range < blockCollisionRadius && pObj->z < 80)
                     {
-                    g->attr = START_EXPLODING;
+                    pObj->attr = START_EXPLODING;
                     if (!opt->play)
                         {
                         audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                         windshieldCracksDraw();
-                        pl->attr &= ~IS_ALIVE;
-                        dead = True;
-                        deadcount = 0;
+                        pPlayer->attr &= ~IS_ALIVE;
+                        playerDead = True;
+                        deathTicks = 0;
                         }
                     }
 
         /* check to see if any salvos hit. */
 
-        for (g = o + opt->sstart; g < o + opt->bstart; g++)
-            if (g->attr & IS_ALIVE && g->salvo != pl && g->range < 100.0 &&
-                fabs(g->prox) < pl->criticalx && fabs(g->proy) < pl->criticaly)
+        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+            if (pObj->attr & IS_ALIVE && pObj->salvo != pPlayer &&
+                pObj->range < 100.0 && fabs(pObj->prox) < pPlayer->criticalx &&
+                fabs(pObj->proy) < pPlayer->criticaly)
                 {
                 /* Erase the cached salvo without drawing it again.  Calling
          * objDraw while it is still alive first erases and then
          * redraws it, leaving a ghost after the object is removed. */
-                objErase(g);
-                g->attr = 0;
+                objErase(pObj);
+                pObj->attr = 0;
                 if (!opt->play)
                     {
                     audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                     windshieldCracksDraw();
-                    pl->attr &= ~IS_ALIVE;
-                    dead = True;
-                    deadcount = 0;
+                    pPlayer->attr &= ~IS_ALIVE;
+                    playerDead = True;
+                    deathTicks = 0;
                     }
                 }
 
         /* if we are dead, redraw the cracks every five turns.  after 50 */
         /* turns, we can start playing again if we have any lives left.  */
 
-        if (dead)
+        if (playerDead)
             {
-            if (deadcount % 5 == 0)
+            if (deathTicks % 5 == 0)
                 windshieldCracksDraw();
-            if (deadcount > 50)
+            if (deathTicks > 50)
                 {
-                dead = False;
-                numleft--;
-                if (numleft < 0)
+                playerDead = False;
+                nTanksRemaining--;
+                if (nTanksRemaining < 0)
                     {
-                    free(o);
+                    free(pObjs);
                     exit(scoresProcess(score));
                     }
-                if (missilerun)
+                if (missileRunActive)
                     {
-                    nummissile -= 2;
-                    if (nummissile <= 0 && opt->mtanks)
+                    nMissilesActive -= 2;
+                    if (nMissilesActive <= 0 && opt->mtanks)
                         {
-                        missilerun = False;
-                        nextmissile = 750 * frand() + 750;
+                        missileRunActive = False;
+                        missileWaitLimitTicks = 750 * frand() + 750;
                         }
                     }
                 viewportClear();
-                pl->x = 0.0; /* reset all our attributes */
-                pl->y = 0.0;
-                pl->speed = 0.0;
-                pl->azm = 0.0;
-                pl->ca = 1.0;
-                pl->sa = 0.0;
-                pl->attr = START_LIVING;
-                position[0] = 500; /* return controls to neutral */
-                position[1] = 355;
-                gprsetcursorposition(position);
-                joystickUpdate(position, sens, pl);
+                pPlayer->x = 0.0; /* reset all our attributes */
+                pPlayer->y = 0.0;
+                pPlayer->speed = 0.0;
+                pPlayer->azm = 0.0;
+                pPlayer->ca = 1.0;
+                pPlayer->sa = 0.0;
+                pPlayer->attr = START_LIVING;
+                joystickPosition[0] = 500; /* return controls to neutral */
+                joystickPosition[1] = 355;
+                gprsetcursorposition(joystickPosition);
+                joystickUpdate(joystickPosition, highGear, pPlayer);
                 hudMessageUpdate(-1, False); /* turn off all the messages */
-                sight_flag = False;
+                sightWarningShown = False;
                 hudMessageUpdate(-2, False);
                 blocked_flag = False;
                 audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-                collision_audio_flag = False;
+                collisionAudioActive = False;
                 hudMessageUpdate(-3, False);
-                salvo_flag = False;
-                for (g = o + opt->estart; g < o + opt->mobjects; g++)
-                    g->attr = 0; /* remove all objects */
+                salvoWarningShown = False;
+                for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects;
+                     pObj++)
+                    pObj->attr = 0; /* remove all objects */
                 }
             }
 
@@ -897,14 +924,16 @@ int main(int argc, char *argv[])
         /* A faithful missile is one encounter, not a timed run.  End it before
      * selecting the replacement so the next unit gets the original 50/50
      * tank/missile decision too. */
-        if (encounterArcadeIsEnabled() && missilerun && nummissile <= 0)
-            missilerun = False;
+        if (encounterArcadeIsEnabled() && missileRunActive &&
+            nMissilesActive <= 0)
+            missileRunActive = False;
 
-        if (encounterArcadeIsEnabled() && pl->attr & IS_ALIVE && !missilerun)
+        if (encounterArcadeIsEnabled() && pPlayer->attr & IS_ALIVE &&
+            !missileRunActive)
             {
             Bool enemy_present = False;
-            for (g = o + opt->estart; g < o + opt->lstart; g++)
-                if (g->attr & STILL_THERE)
+            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+                if (pObj->attr & STILL_THERE)
                     {
                     enemy_present = True;
                     break;
@@ -912,59 +941,61 @@ int main(int argc, char *argv[])
             if (!enemy_present && opt->mmissiles &&
                 encounterMissileShouldStart(score))
                 {
-                nummissile = 1;
-                first = firstmissile;
-                firstmissile = False;
-                missilerun = True;
+                nMissilesActive = 1;
+                firstMissileRun = firstMissilePending;
+                firstMissilePending = False;
+                missileRunActive = True;
                 encounterMissileRecord();
                 }
             }
 
-        if (!encounterArcadeIsEnabled() && pl->attr & IS_ALIVE &&
+        if (!encounterArcadeIsEnabled() && pPlayer->attr & IS_ALIVE &&
             opt->mmissiles &&
-            (!opt->mtanks || opt->copters || tank_stranded ||
-             missilecount > nextmissile))
-            if (!missilerun)
+            (!opt->mtanks || opt->copters || tankStranded ||
+             missileWaitTicks > missileWaitLimitTicks))
+            if (!missileRunActive)
                 {
-                missilecount = 0;
-                for (g = o + opt->estart; g < o + opt->bstart; g++)
+                missileWaitTicks = 0;
+                for (pObj = pObjs + opt->estart; pObj < pObjs + opt->bstart;
+                     pObj++)
                     {
-                    if (!(g->type & (IS_LANDER | IS_MISSILE | IS_COPTER)))
+                    if (!(pObj->type & (IS_LANDER | IS_MISSILE | IS_COPTER)))
                         {
-                        if (g->attr & IS_ALIVE)
-                            g->attr = ERASE;
-                        else if (g->attr & IS_EXPLODING)
-                            g->attr = EXERASE;
+                        if (pObj->attr & IS_ALIVE)
+                            pObj->attr = ERASE;
+                        else if (pObj->attr & IS_EXPLODING)
+                            pObj->attr = EXERASE;
                         }
                     }
-                nummissile = frand() * 3 * opt->mmissiles + 1;
-                if (firstmissile)
-                    nummissile = 1;
-                first = firstmissile;
-                firstmissile = False;
-                missilerun = True;
+                nMissilesActive = frand() * 3 * opt->mmissiles + 1;
+                if (firstMissilePending)
+                    nMissilesActive = 1;
+                firstMissileRun = firstMissilePending;
+                firstMissilePending = False;
+                missileRunActive = True;
                 }
 
         /* once this run is over, schedule another one for a later date */
 
-        if (missilerun && opt->mtanks && nummissile <= 0)
+        if (missileRunActive && opt->mtanks && nMissilesActive <= 0)
             {
-            missilerun = False;
-            nextmissile = 750 * frand() + 750;
+            missileRunActive = False;
+            missileWaitLimitTicks = 750 * frand() + 750;
             }
 
         /* now place whatever objects need to be placed.  */
 
-        if (!dead)
-            worldPopulate(o, missilerun, score);
-        pl->attr &= ~IS_NEW; /* in case the player was new */
+        if (!playerDead)
+            worldPopulate(pObjs, missileRunActive, score);
+        pPlayer->attr &= ~IS_NEW; /* in case the player was new */
 
             {
             float missile_level = 0.0f;
-            for (g = o + opt->estart; g < o + opt->lstart; g++)
-                if ((g->attr & IS_ALIVE) && g->type == IS_MISSILE)
+            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+                if ((pObj->attr & IS_ALIVE) && pObj->type == IS_MISSILE)
                     {
-                    float approach = (1900.0f - sqrt(DIST(g, pl))) / 1800.0f;
+                    float approach =
+                        (1900.0f - sqrt(DIST(pObj, pPlayer))) / 1800.0f;
                     float level;
                     if (approach < 0.0f)
                         approach = 0.0f;
@@ -980,13 +1011,13 @@ int main(int argc, char *argv[])
             {
             Bool saucer_present = False;
             float saucer_audible = 0.0f;
-            for (g = o + opt->lstart; g < o + opt->sstart; g++)
-                if (g->attr & STILL_THERE)
+            for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
+                if (pObj->attr & STILL_THERE)
                     {
                     saucer_present = True;
                     /* Atari enables SAUSND only after the saucer survives projection
            * into the current view.  A saucer behind the player is silent. */
-                    if ((g->attr & IS_ALIVE) && g->dc[0].seen)
+                    if ((pObj->attr & IS_ALIVE) && pObj->dc[0].seen)
                         saucer_audible = 1.0f;
                     }
             audioParamSet(CB_AUDIO_SAUCER_PRESENT,
@@ -994,16 +1025,16 @@ int main(int argc, char *argv[])
             audioParamSet(CB_AUDIO_SAUCER_LEVEL, saucer_audible);
             }
 
-        deadcount++;
-        if (!encounterArcadeIsEnabled() && !missilerun)
-            missilecount++;
+        deathTicks++;
+        if (!encounterArcadeIsEnabled() && !missileRunActive)
+            missileWaitTicks++;
 
         /* use timeclock here instead of gettimeofday to get a sync(d, 0)
  * just in case there are graphics we need to draw.
  */
-        timeclock(&tend);
-        tdiff = limit - (long)(tend - tstart);
-        if (tdiff > 0)
-            cb_os_sleep_us((CbTime)tdiff);
+        timeclock(&frameEndUs);
+        frameSleepUs = frameBudgetUs - (long)(frameEndUs - frameStartUs);
+        if (frameSleepUs > 0)
+            cb_os_sleep_us((CbTime)frameSleepUs);
         }
     }
