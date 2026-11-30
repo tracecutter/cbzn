@@ -21,21 +21,23 @@ def main():
         if not isinstance(targets, dict) or not targets:
             raise ValueError("expected a nonempty [targets] table")
 
-        configurations = []
+        configurations = {}
         for name, target in targets.items():
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+                raise ValueError(f"{name}: invalid target name")
             fields = [target.get(key) for key in ("platform", "port", "view")]
             if any(not isinstance(value, str) or
                    not re.fullmatch(r"[a-z0-9][a-z0-9-]*", value)
                    for value in fields):
                 raise ValueError(f"{name}: expected platform, port and view identifiers")
             configuration = "/".join(fields)
-            if configuration in configurations:
+            if configuration in configurations.values():
                 raise ValueError(f"{name}: duplicate target configuration {configuration}")
-            configurations.append(configuration)
+            configurations[name] = configuration
     except (OSError, ValueError, KeyError, AttributeError) as error:
         parser.exit(1, f"cfig: {args.manifest}: {error}\n")
 
-    print(" ".join(configurations))
+    print(" ".join(f"{name}={value}" for name, value in configurations.items()))
 
 
 if __name__ == "__main__":

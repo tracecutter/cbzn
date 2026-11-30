@@ -34,7 +34,7 @@ help:
 	  'dist        Package host binaries with the inherited license notice' \
 	  'release     Preflight, tag and publish TAG=<release-tag> with binaries' \
 	  'pub-docs    Dispatch the GitHub Pages documentation workflow' \
-	  'build       Build PLATFORM=host BACKEND=native VIEW=mono by default' \
+	  'build       Build the host default or select TARGET=<manifest-target>' \
 	  'terminal    Build the terminal backend' \
 	  'macos       Build the native macOS backend' \
 	  'stereo-macos Build the parallel stereo backend' \
@@ -101,7 +101,7 @@ AUDIO_DEMO := _build/tools/cbzone-audio-demo
 AUDIO_WAV := _build/cbzone-audio-test-pattern.wav
 HOST_PLATFORM := $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))
 PLATFORM ?= $(HOST_PLATFORM)
-BACKEND ?= native
+BACKEND ?= $(if $(filter linux,$(PLATFORM)),terminal,native)
 VIEW ?= mono
 GCC ?= $(if $(filter macos,$(HOST_PLATFORM)),gcc-15,gcc)
 OBJC ?= clang
@@ -179,10 +179,12 @@ ifeq ($(strip $(CFIG_PYTHON)),)
 $(error cfig requires Python 3.11 or later; set CFIG_PYTHON)
 endif
 
-TARGET_CONFIGS := $(shell $(CFIG_PYTHON) tools/cfig.py cproject.toml)
-ifeq ($(strip $(TARGET_CONFIGS)),)
+TARGET_ENTRIES := $(shell $(CFIG_PYTHON) tools/cfig.py cproject.toml)
+ifeq ($(strip $(TARGET_ENTRIES)),)
 $(error No build targets resolved from cproject.toml)
 endif
+target_config = $(word 2,$(subst =, ,$(1)))
+TARGET_CONFIGS := $(foreach entry,$(TARGET_ENTRIES),$(call target_config,$(entry)))
 
 TERMINAL_TARGETS := $(filter macos/terminal/mono linux/terminal/mono,$(TARGET_CONFIGS))
 COCOA_VIEWS := mono stereo anaglyph
@@ -200,14 +202,35 @@ $(foreach target,$(COCOA_CONFIGS),$(eval $(call build_variant,_build/$(subst /co
 $(foreach target,$(TERMINAL_TARGETS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC))))
 
 BUILD_CONFIG := $(PLATFORM)/$(BACKEND)/$(VIEW)
+ifneq ($(strip $(TARGET)),)
+TARGET_ENTRY := $(filter $(TARGET)=%,$(TARGET_ENTRIES))
+ifeq ($(words $(TARGET_ENTRY)),1)
+BUILD_CONFIG := $(subst /cocoa/,/native/,$(call target_config,$(TARGET_ENTRY)))
+else
+$(error Unknown TARGET=$(TARGET). Available: $(foreach entry,$(TARGET_ENTRIES),$(word 1,$(subst =, ,$(entry)))))
+endif
+endif
 
 .PHONY: build
-ifeq ($(filter $(SUPPORTED_BUILDS),$(BUILD_CONFIG)),)
+ifeq ($(RUN_ON_HOST),1)
+ifeq ($(filter $(HOST_PLATFORM)/%,$(BUILD_CONFIG)),)
 build:
+	@echo "Can't run $(BUILD_CONFIG) on $(HOST_PLATFORM)" >&2
+	@exit 1
+else
+build: host-build
+endif
+else
+build: host-build
+endif
+
+.PHONY: host-build
+ifeq ($(filter $(SUPPORTED_BUILDS),$(BUILD_CONFIG)),)
+host-build:
 	@echo "Unsupported build: $(BUILD_CONFIG). Supported: $(SUPPORTED_BUILDS)" >&2
 	@exit 1
 else
-build: _build/$(BUILD_CONFIG)/cbzone
+host-build: _build/$(BUILD_CONFIG)/cbzone
 	@printf '%s\n' "$<"
 endif
 

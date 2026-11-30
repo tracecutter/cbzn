@@ -81,13 +81,14 @@ From the source checkout, use the launcher to build and run the selected view:
 
 ```sh
 bin/cbzn
-bin/cbzn --view anaglyph --play
-bin/cbzn --view stereo -quiet
-bin/cbzn --terminal --help
+bin/cbzn -T macos-anaglyph --play
+bin/cbzn -T macos-stereo -quiet
+bin/cbzn -T macos-terminal --help
 ```
 
-Put launcher options before game options. Use `--` to pass all remaining
-arguments directly to the game.
+The optional leading `-T` selects a named target in `cproject.toml`. All
+remaining arguments go directly to the game. Use a leading `--` to pass
+everything through without interpreting `-T`.
 
 The game core is compiled with Homebrew GCC and the small AppKit adapter with
 Apple Clang:
