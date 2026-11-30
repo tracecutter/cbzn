@@ -1,4 +1,4 @@
-"""Read CBZN target declarations for Make until cfig provides this query."""
+"""Read CBZN project metadata and target declarations for Make until cfig provides this query."""
 
 import argparse
 import re
@@ -13,11 +13,23 @@ except ModuleNotFoundError:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--version", action="store_true",
+                        help="print the project release version")
     args = parser.parse_args()
 
     try:
         with args.manifest.open("rb") as source:
-            targets = tomllib.load(source)["targets"]
+            manifest = tomllib.load(source)
+        if args.version:
+            version = manifest["project"]["version"]
+            if not isinstance(version, str) or not re.fullmatch(
+                r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version
+            ):
+                raise ValueError("expected [project].version in MAJOR.MINOR.PATCH form")
+            print(version)
+            return
+
+        targets = manifest["targets"]
         if not isinstance(targets, dict) or not targets:
             raise ValueError("expected a nonempty [targets] table")
 

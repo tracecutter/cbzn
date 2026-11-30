@@ -9,7 +9,6 @@ CLANG_FORMAT ?= $(or $(wildcard $(LLVM_BIN)/clang-format),clang-format)
 CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
-TAG ?=
 # Generated vector tables are outside the style check.
 STYLE_FILES ?= $(filter-out include/private/render/hershey_simplex.h,$(sort $(filter %.c %.h %.m,$(shell find src include tests -type f))))
 LINT_FILES ?= src/audio/audio.c src/audio/engine.c
@@ -32,7 +31,7 @@ help:
 	  'reformat    Format the selected files in place' \
 	  'preflight   Run tests and build the supported local binaries' \
 	  'dist        Package host binaries with the inherited license notice' \
-	  'release     Preflight, tag and publish TAG=<release-tag> with binaries' \
+	  'release     Preflight, tag and publish the manifest version with binaries' \
 	  'pub-docs    Dispatch the GitHub Pages documentation workflow' \
 	  'build       Build the host default or select TARGET=<manifest-target>' \
 	  'terminal    Build the terminal backend' \
@@ -75,7 +74,7 @@ preflight: macos stereo-macos anal
 endif
 
 release:
-	@test -n "$(TAG)" || { echo 'Usage: make release TAG=vX.Y.Z' >&2; exit 1; }
+	@test -n "$(VERSION)" || { echo 'Could not resolve project version' >&2; exit 1; }
 	@git check-ref-format "refs/tags/$(TAG)"
 	@test -z "$$(git status --porcelain)" || { echo 'Release requires a clean tree' >&2; exit 1; }
 	@git cat-file -e HEAD:LICENSE
@@ -178,6 +177,9 @@ CFIG_PYTHON ?= $(shell for python in python3 python3.14 python3.13 python3.12 py
 ifeq ($(strip $(CFIG_PYTHON)),)
 $(error cfig requires Python 3.11 or later; set CFIG_PYTHON)
 endif
+
+VERSION := $(shell $(CFIG_PYTHON) tools/cfig.py --version cproject.toml)
+override TAG := v$(VERSION)
 
 TARGET_ENTRIES := $(shell $(CFIG_PYTHON) tools/cfig.py cproject.toml)
 ifeq ($(strip $(TARGET_ENTRIES)),)
