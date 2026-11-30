@@ -170,13 +170,32 @@ MAC_FLAGS = $(FB_FLAGS) -DCBZONE_MACOS
 MAC_SRC = $(FRAMEBUFFER_SRC) src/port/macos/cocoa.m
 MAC_LIBS = -framework Cocoa -framework AVFoundation
 
-$(eval $(call build_variant,_build/macos/native/mono,$(MAC_FLAGS),$(MAC_SRC),$(OBJC),$(MAC_LIBS)))
-$(eval $(call build_variant,_build/macos/native/stereo,$(MAC_FLAGS) -DCBZONE_STEREO,$(MAC_SRC),$(OBJC),$(MAC_LIBS)))
-$(eval $(call build_variant,_build/macos/native/anaglyph,$(MAC_FLAGS) -DCBZONE_STEREO -DCBZONE_ANAGLYPH,$(MAC_SRC),$(OBJC),$(MAC_LIBS)))
-$(eval $(call build_variant,_build/macos/terminal/mono,$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC)))
-$(eval $(call build_variant,_build/linux/terminal/mono,$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC)))
+CFIG_PYTHON ?= $(shell for python in python3 python3.14 python3.13 python3.12 python3.11; do \
+	$$python -c 'import tomllib' >/dev/null 2>&1 && { printf '%s' "$$python"; break; }; done)
+ifeq ($(strip $(CFIG_PYTHON)),)
+$(error cfig requires Python 3.11 or later; set CFIG_PYTHON)
+endif
 
-SUPPORTED_BUILDS = macos/native/mono macos/native/stereo macos/native/anaglyph macos/terminal/mono linux/terminal/mono
+TARGET_CONFIGS := $(shell $(CFIG_PYTHON) tools/cfig.py cproject.toml)
+ifeq ($(strip $(TARGET_CONFIGS)),)
+$(error No build targets resolved from cproject.toml)
+endif
+
+TERMINAL_TARGETS := $(filter macos/terminal/mono linux/terminal/mono,$(TARGET_CONFIGS))
+COCOA_VIEWS := mono stereo anaglyph
+COCOA_CONFIGS := $(filter $(addprefix macos/cocoa/,$(COCOA_VIEWS)),$(TARGET_CONFIGS))
+UNHANDLED_TARGETS := $(filter-out $(COCOA_CONFIGS) $(TERMINAL_TARGETS),$(TARGET_CONFIGS))
+ifneq ($(strip $(UNHANDLED_TARGETS)),)
+$(error No Make recipe for manifest configuration(s): $(UNHANDLED_TARGETS))
+endif
+
+VIEW_FLAGS_stereo = -DCBZONE_STEREO
+VIEW_FLAGS_anaglyph = -DCBZONE_STEREO -DCBZONE_ANAGLYPH
+SUPPORTED_BUILDS := $(subst /cocoa/,/native/,$(TARGET_CONFIGS))
+
+$(foreach target,$(COCOA_CONFIGS),$(eval $(call build_variant,_build/$(subst /cocoa/,/native/,$(target)),$(MAC_FLAGS) $(VIEW_FLAGS_$(notdir $(target))),$(MAC_SRC),$(OBJC),$(MAC_LIBS))))
+$(foreach target,$(TERMINAL_TARGETS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC))))
+
 BUILD_CONFIG := $(PLATFORM)/$(BACKEND)/$(VIEW)
 
 .PHONY: build
