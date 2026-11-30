@@ -90,7 +90,12 @@ CORE_SRC = src/audio/audio.c src/audio/engine.c src/render/draw.c src/game/encou
 FRAMEBUFFER_SRC = $(CORE_SRC) src/render/framebuffer.c src/render/gpr_framebuffer.c
 TERMINAL_SRC = $(FRAMEBUFFER_SRC) src/port/terminal/terminal.c
 TEST_SRC = $(filter-out src/port/posix/services.c,$(CORE_SRC)) src/render/framebuffer.c src/render/gpr_framebuffer.c tests/support/backend.c tests/support/services.c
-STEREO_TEST_BUILD = build-stereo-test
+TEST_BUILD := _build/tests
+RENDER_TEST := $(TEST_BUILD)/cbzone-render-test
+STEREO_TEST := $(TEST_BUILD)/cbzone-stereo-render-test
+AUDIO_TEST := $(TEST_BUILD)/cbzone-audio-test
+AUDIO_DEMO := _build/tools/cbzone-audio-demo
+AUDIO_WAV := _build/cbzone-audio-test-pattern.wav
 HOST_PLATFORM := $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))
 PLATFORM ?= $(HOST_PLATFORM)
 BACKEND ?= native
@@ -109,50 +114,55 @@ docs:
 docs-check:
 	./docs/generate_docs.py --check
 
-terminal: cbzone-terminal
+terminal: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
 
-cbzone-render-test: $(filter-out src/port/posix/services.c,$(TEST_SRC)) $(H)
-	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -o $@ $(filter-out src/port/posix/services.c,$(TEST_SRC)) -lm
+$(RENDER_TEST): $(TEST_SRC) $(H) Makefile
+	@mkdir -p $(@D)
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -o $@ $(TEST_SRC) -lm
 
-render-smoke: cbzone-render-test
-	./tests/render_smoke.sh
+render-smoke: $(RENDER_TEST)
+	./tests/render_smoke.sh ./$<
 
-$(STEREO_TEST_BUILD):
-	mkdir -p $@
-
-$(STEREO_TEST_BUILD)/cbzone-stereo-render-test: $(TEST_SRC) $(H) | $(STEREO_TEST_BUILD)
+$(STEREO_TEST): $(TEST_SRC) $(H) Makefile
+	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -DCBZONE_STEREO -o $@ $(TEST_SRC) -lm
 
-stereo-render-smoke: $(STEREO_TEST_BUILD)/cbzone-stereo-render-test
+stereo-render-smoke: $(STEREO_TEST)
 	./tests/render_smoke.sh ./$< tests/stereo_render_smoke.expected "stereo render smoke test"
 
-audio-smoke: src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_engine_test.c
-	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o /tmp/cbzone-audio-test src/audio/engine.c tests/audio_engine_test.c -lm
-	/tmp/cbzone-audio-test
+$(AUDIO_TEST): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_engine_test.c Makefile
+	@mkdir -p $(@D)
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_engine_test.c -lm
 
-audio-demo: src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_test_pattern.c
-	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o /tmp/cbzone-audio-demo src/audio/engine.c tests/audio_test_pattern.c -lm
-	/tmp/cbzone-audio-demo cbzone-audio-test-pattern.wav
+audio-smoke: $(AUDIO_TEST)
+	./$<
 
-help-smoke: cbzone-terminal
-	./tests/help_smoke.sh ./cbzone-terminal
+$(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_test_pattern.c Makefile
+	@mkdir -p $(@D)
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_test_pattern.c -lm
+
+audio-demo: $(AUDIO_DEMO)
+	./$< $(AUDIO_WAV)
+
+help-smoke: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
+	./tests/help_smoke.sh ./$<
 
 test: render-smoke stereo-render-smoke audio-smoke help-smoke docs-check
 
 # Each supported configuration owns its objects and compiler-generated deps.
 define build_variant
-$(1)/%.o: %.c Makefile
+$(1)/obj/%.o: src/%.c Makefile
 	@mkdir -p $$(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
-$(1)/%.o: %.m Makefile
+$(1)/obj/%.o: src/%.m Makefile
 	@mkdir -p $$(@D)
 	$(OBJC) -fobjc-arc -Wall -Wextra $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
-$(1)/cbzone: $(addprefix $(1)/,$(addsuffix .o,$(basename $(3))))
+$(1)/cbzone: $(patsubst src/%,$(1)/obj/%.o,$(basename $(3)))
 	$(4) -o $$@ $$^ $(5) -lm
 
--include $(addprefix $(1)/,$(addsuffix .d,$(basename $(3))))
+-include $(patsubst src/%,$(1)/obj/%.d,$(basename $(3)))
 endef
 
 FB_FLAGS = -DCBZONE_FRAMEBUFFER
@@ -179,18 +189,10 @@ build: _build/$(BUILD_CONFIG)/cbzone
 	@printf '%s\n' "$<"
 endif
 
-macos: cbzone-macos
-stereo-macos: cbzone-stereo-macos
-anal: cbzone-anal
-
-cbzone-macos: _build/macos/native/mono/cbzone
-cbzone-stereo-macos: _build/macos/native/stereo/cbzone
-cbzone-anal: _build/macos/native/anaglyph/cbzone
-cbzone-terminal: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
-
-cbzone-macos cbzone-stereo-macos cbzone-anal cbzone-terminal:
-	cp $< $@
+macos: _build/macos/native/mono/cbzone
+stereo-macos: _build/macos/native/stereo/cbzone
+anal: _build/macos/native/anaglyph/cbzone
 
 clean:
 	rm -f cbzone cbzone-terminal cbzone-macos cbzone-stereo-macos cbzone-anal cbzone-render-test *.o
-	rm -rf _build build-macos build-stereo-macos build-anal-macos $(STEREO_TEST_BUILD)
+	rm -rf _build docs/_build build-macos build-stereo-macos build-anal-macos build-stereo-test

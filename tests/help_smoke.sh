@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
 
-program=${1:-./cbzone-terminal}
+program=${1:?supply the terminal executable path}
 
 short_output=$("$program" -h)
 long_output=$("$program" --help)
 
 test "$short_output" = "$long_output"
-printf '%s\n' "$long_output" | grep -q "Usage: cbzone-terminal \[options\]"
+printf '%s\n' "$long_output" | grep -Fxq "Usage: ${program##*/} [options]"
 printf '%s\n' "$long_output" | grep -q "Backend: interactive UTF-8 terminal"
 printf '%s\n' "$long_output" | grep -q -- "-blocks N"
 printf '%s\n' "$long_output" | grep -q "Controls:"

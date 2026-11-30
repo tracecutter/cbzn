@@ -27,7 +27,7 @@
  * these are the defaults...the conditions under which the game is
  * to be played to make the score file
  *
- * If you change these, change the defaults specified in cbzone.help
+ * If you change these, update the defaults in docs/legacy/cbzone.help
  */
 #define MMISSILES 1
 #define MTANKS 1

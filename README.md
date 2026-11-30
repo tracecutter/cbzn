@@ -34,7 +34,7 @@ Supplying `-tanks`, `-missiles`, `-landers`, or `-coptersonly` selects that
 legacy/custom scheduler; for example:
 
 ```sh
-./cbzone-macos -tanks 2 -missiles 3 -landers 4
+./_build/macos/native/mono/cbzone -tanks 2 -missiles 3 -landers 4
 ```
 
 Use `-original` after population options to return to the faithful profile.
@@ -82,7 +82,7 @@ Apple Clang:
 
 ```sh
 make macos
-./cbzone-macos -quiet
+./_build/macos/native/mono/cbzone -quiet
 ```
 
 The native window uses Cocoa/AppKit only; no X11 or third-party runtime library
@@ -95,7 +95,7 @@ Homebrew GCC is used by default:
 
 ```sh
 make terminal
-./cbzone-terminal -quiet
+./_build/macos/terminal/mono/cbzone -quiet
 ```
 
 Set `GCC` to select another GCC-compatible cross compiler:
@@ -146,7 +146,7 @@ Build and run the parallel side-by-side stereo client with:
 
 ```sh
 make stereo-macos
-./cbzone-stereo-macos -quiet
+./_build/macos/native/stereo/cbzone -quiet
 ```
 
 The left eye is displayed on the left and the existing, gameplay-authoritative

@@ -93,8 +93,9 @@ def main():
     values = {name: extract(name, source) for name, _ in ITEMS}
     outputs = {
         ROOT / "README.md": replace_section(ROOT / "README.md", generated(values, True)),
-        ROOT / "cbzone.help": replace_section(ROOT / "cbzone.help", generated(values, False)),
-        ROOT / "cbzone.6": manpage(values),
+        ROOT / "docs/legacy/cbzone.help": replace_section(
+            ROOT / "docs/legacy/cbzone.help", generated(values, False)
+        ),
     }
     stale = [path for path, content in outputs.items()
              if not path.exists() or path.read_text() != content]
@@ -105,6 +106,9 @@ def main():
         return
     for path, content in outputs.items():
         path.write_text(content)
+    manual = ROOT / "docs/_build/man/cbzone.6"
+    manual.parent.mkdir(parents=True, exist_ok=True)
+    manual.write_text(manpage(values))
 
 
 if __name__ == "__main__":

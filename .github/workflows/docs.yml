@@ -23,10 +23,11 @@ jobs:
       - name: Build documentation site
         run: |
           make docs-check
+          make docs
           sudo apt-get update
           sudo apt-get install -y pandoc
           mkdir site
-          cp cbzone.6 site/
+          cp docs/_build/man/cbzone.6 site/
           printf '<p><a href="cbzone.6">Download the CBZone manpage</a></p>\n' > /tmp/cbzone-man-link.html
           pandoc --standalone --metadata title=CBZone --include-after-body=/tmp/cbzone-man-link.html README.md -o site/index.html
       - uses: actions/upload-pages-artifact@v3

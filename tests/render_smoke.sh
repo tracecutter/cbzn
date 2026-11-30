@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-binary="${1:-./cbzone-render-test}"
+binary="${1:-./_build/tests/cbzone-render-test}"
 expected_file="${2:-tests/render_smoke.expected}"
 test_name="${3:-render smoke test}"
 
