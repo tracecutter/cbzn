@@ -20,8 +20,8 @@ typedef struct
     } AudioCommand;
 
 static AudioCommand commands[AUDIO_QUEUE_SIZE];
-static unsigned int command_read;
-static unsigned int command_write;
+static unsigned int commandReadIx;
+static unsigned int commandWriteIx;
 
 typedef struct
     {
@@ -196,7 +196,7 @@ static const float pokey_effect_gain[] = {0.0f, 1.0f,  1.0f, 1.0f,
  * inversion are taken from the Atari circuit model preserved by MAME.  The
  * shell uses the first divide-by-two output; the explosion uses the slower,
  * irregular NAND-of-bits-11..14 clock path. */
-static void advance_noise(float sample_rate)
+static void noiseAdvance(float sample_rate)
     {
     noise_clock_phase += 6000.0f / sample_rate;
     while (noise_clock_phase >= 1.0f)
@@ -232,41 +232,41 @@ static float rc_step(float current, float target, float seconds,
  * that inertia inside the voice so the simulation remains four-switch/binary.
  * The attack measured from the cabinet reference takes roughly a second to
  * settle; release is slightly more leisurely. */
-static float engine_sample(EngineVoice *voice, float high_idle,
+static float engine_sample(EngineVoice *pVoice, float high_idle,
                            float sample_rate)
     {
     float target = high_idle > 0.01f ? 1.0f : 0.0f;
-    float time_constant = target > voice->rev ? 0.30f : 0.42f;
+    float time_constant = target > pVoice->rev ? 0.30f : 0.42f;
     float clock;
     float mixed;
     float high_passed;
     float body_alpha;
     float presence_alpha;
 
-    voice->rev = rc_step(voice->rev, target, time_constant, sample_rate);
-    clock = 485.0f + 115.0f * voice->rev;
+    pVoice->rev = rc_step(pVoice->rev, target, time_constant, sample_rate);
+    clock = 485.0f + 115.0f * pVoice->rev;
 
-    voice->clock_phase += clock / sample_rate;
-    while (voice->clock_phase >= 1.0f)
+    pVoice->clock_phase += clock / sample_rate;
+    while (pVoice->clock_phase >= 1.0f)
         {
-        voice->clock_phase -= 1.0f;
-        voice->counter12 = (voice->counter12 + 1) % 12;
-        voice->counter10 = (voice->counter10 + 1) % 10;
+        pVoice->clock_phase -= 1.0f;
+        pVoice->counter12 = (pVoice->counter12 + 1) % 12;
+        pVoice->counter10 = (pVoice->counter10 + 1) % 10;
         }
-    mixed = ((voice->counter12 & 4u) ? 1.0f : -1.0f) +
-            ((voice->counter12 & 8u) ? 1.0f : -1.0f) +
-            ((voice->counter10 & 4u) ? 1.0f : -1.0f) +
-            ((voice->counter10 & 8u) ? 1.0f : -1.0f);
+    mixed = ((pVoice->counter12 & 4u) ? 1.0f : -1.0f) +
+            ((pVoice->counter12 & 8u) ? 1.0f : -1.0f) +
+            ((pVoice->counter10 & 4u) ? 1.0f : -1.0f) +
+            ((pVoice->counter10 & 8u) ? 1.0f : -1.0f);
     mixed *= 0.25f;
 
     /* C29 AC-couples the four counter taps into the final mixer.  Keep its
    * corner below the counter chains' 10 Hz common cycle.  The earlier 0.995
    * coefficient put the corner near 38 Hz at 48 kHz and stripped away the
    * cabinet recording's characteristic low, throaty beat. */
-    high_passed =
-        mixed - voice->dc_previous_input + 0.9995f * voice->dc_previous_output;
-    voice->dc_previous_input = mixed;
-    voice->dc_previous_output = high_passed;
+    high_passed = mixed - pVoice->dc_previous_input +
+                  0.9995f * pVoice->dc_previous_output;
+    pVoice->dc_previous_input = mixed;
+    pVoice->dc_previous_output = high_passed;
 
     /* ENGINE OUT drove its own cabinet speaker path rather than sharing the
    * small-signal response of the POKEY/effects mix.  Approximate that woofer
@@ -276,42 +276,43 @@ static float engine_sample(EngineVoice *voice, float high_idle,
    * in cabinet recordings. */
     body_alpha = 1.0f - expf(-6.28318530718f * 180.0f / sample_rate);
     presence_alpha = 1.0f - expf(-6.28318530718f * 700.0f / sample_rate);
-    voice->speaker_body += body_alpha * (high_passed - voice->speaker_body);
-    voice->speaker_presence +=
-        presence_alpha * (high_passed - voice->speaker_presence);
-    return 1.60f * voice->speaker_body + 0.45f * voice->speaker_presence;
+    pVoice->speaker_body += body_alpha * (high_passed - pVoice->speaker_body);
+    pVoice->speaker_presence +=
+        presence_alpha * (high_passed - pVoice->speaker_presence);
+    return 1.60f * pVoice->speaker_body + 0.45f * pVoice->speaker_presence;
     }
 
 /* POKEY's nominal 64 kHz audio clock.  AUDC $A1/$A3 selects a pure square
  * wave at volume 1/3; AUDF is the divisor. */
-static float pokey_pure_tone_clock(float *phase, int divisor, float clock,
+static float pokey_pure_tone_clock(float *pPhase, int divisor, float clock,
                                    float sample_rate)
     {
     float frequency = clock / (2.0f * (divisor + 1));
-    float sample = *phase < 0.5f ? 1.0f : -1.0f;
-    *phase += frequency / sample_rate;
-    if (*phase >= 1.0f)
-        *phase -= 1.0f;
+    float sample = *pPhase < 0.5f ? 1.0f : -1.0f;
+    *pPhase += frequency / sample_rate;
+    if (*pPhase >= 1.0f)
+        *pPhase -= 1.0f;
     return sample;
     }
 
-static float pokey_pure_tone(float *phase, int divisor, float sample_rate)
+static float pokey_pure_tone(float *pPhase, int divisor, float sample_rate)
     {
-    return pokey_pure_tone_clock(phase, divisor, 63920.0f, sample_rate);
+    return pokey_pure_tone_clock(pPhase, divisor, 63920.0f, sample_rate);
     }
 
-static int pokey_sequence_value(const PokeySegment *segments,
+static int pokey_sequence_value(const PokeySegment *pSegments,
                                 unsigned int segment_count, int frame,
-                                int *value)
+                                int *pValue)
     {
     unsigned int i;
     for (i = 0; i < segment_count; ++i)
         {
-        int duration = segments[i].frames * segments[i].count;
+        int duration = pSegments[i].frames * pSegments[i].count;
         if (frame < duration)
             {
-            int change = segments[i].frames ? frame / segments[i].frames : 0;
-            *value = (segments[i].start + segments[i].change * change) & 0xff;
+            int change = pSegments[i].frames ? frame / pSegments[i].frames : 0;
+            *pValue =
+                (pSegments[i].start + pSegments[i].change * change) & 0xff;
             return 1;
             }
         frame -= duration;
@@ -319,11 +320,11 @@ static int pokey_sequence_value(const PokeySegment *segments,
     return 0;
     }
 
-static void start_pokey_effect(int effect);
+static void pokeyEffectStart(int effect);
 
 static float pokey_score_sample(float sample_rate)
     {
-    const PokeyScore *score;
+    const PokeyScore *pScore;
     int frame;
     float result = 0.0f;
     int active = 0;
@@ -332,7 +333,7 @@ static float pokey_score_sample(float sample_rate)
     if (pokey_effect <= 0 ||
         pokey_effect >= (int)(sizeof(pokey_scores) / sizeof(pokey_scores[0])))
         return 0.0f;
-    score = &pokey_scores[pokey_effect];
+    pScore = &pokey_scores[pokey_effect];
     /* Battlezone services MODSND from its 4 ms interrupt.  BZSOUN.MAC's
    * generic 16 ms comment does not describe this game's integration. */
     frame = (int)(pokey_effect_time / BATTLEZONE_SOUND_FRAME_SECONDS);
@@ -340,11 +341,11 @@ static float pokey_score_sample(float sample_rate)
         {
         int divisor, control;
         int frequency_active = pokey_sequence_value(
-            score->frequency[channel], score->frequency_count[channel], frame,
+            pScore->frequency[channel], pScore->frequency_count[channel], frame,
             &divisor);
-        int control_active = pokey_sequence_value(score->control[channel],
-                                                  score->control_count[channel],
-                                                  frame, &control);
+        int control_active = pokey_sequence_value(
+            pScore->control[channel], pScore->control_count[channel], frame,
+            &control);
         if (frequency_active && control_active)
             {
             int distortion = control & 0xf0;
@@ -371,7 +372,7 @@ static float pokey_score_sample(float sample_rate)
             game_over_explosion_pending = 0;
             }
         if (collision_level > 0.0f)
-            start_pokey_effect(POKEY_BLOCK);
+            pokeyEffectStart(POKEY_BLOCK);
         else
             {
             pokey_effect = POKEY_NONE;
@@ -381,7 +382,7 @@ static float pokey_score_sample(float sample_rate)
     return result * pokey_effect_gain[pokey_effect];
     }
 
-static void start_pokey_effect(int effect)
+static void pokeyEffectStart(int effect)
     {
     pokey_effect = effect;
     pokey_effect_time = 0.000001f;
@@ -416,35 +417,35 @@ static float missile_sample(float sample_rate)
     return pokey_pure_tone(&missile_phase, 0xfe, sample_rate);
     }
 
-static void queue_command(int kind, int command, float value)
+static void commandQueuePush(int kind, int command, float value)
     {
-    unsigned int write = __atomic_load_n(&command_write, __ATOMIC_RELAXED);
+    unsigned int write = __atomic_load_n(&commandWriteIx, __ATOMIC_RELAXED);
     unsigned int next = (write + 1) % AUDIO_QUEUE_SIZE;
-    if (next == __atomic_load_n(&command_read, __ATOMIC_ACQUIRE))
+    if (next == __atomic_load_n(&commandReadIx, __ATOMIC_ACQUIRE))
         return;
     commands[write].kind = kind;
     commands[write].command = command;
     commands[write].value = value;
-    __atomic_store_n(&command_write, next, __ATOMIC_RELEASE);
+    __atomic_store_n(&commandWriteIx, next, __ATOMIC_RELEASE);
     }
 
-void cb_audio_engine_event(CbAudioEvent event, float intensity)
+void audioEngineEventEnqueue(CbAudioEvent event, float intensity)
     {
-    queue_command(1, event, intensity);
+    commandQueuePush(1, event, intensity);
     }
 
-void cb_audio_engine_set(CbAudioParameter parameter, float value)
+void audioEngineParamSet(CbAudioParameter parameter, float value)
     {
     if (parameter == CB_AUDIO_ENABLED)
         __atomic_store_n(&enabled, value != 0.0f, __ATOMIC_RELEASE);
     else
-        queue_command(2, parameter, value);
+        commandQueuePush(2, parameter, value);
     }
 
-static void consume_commands(void)
+static void commandQueueDrain(void)
     {
-    unsigned int read = __atomic_load_n(&command_read, __ATOMIC_RELAXED);
-    unsigned int write = __atomic_load_n(&command_write, __ATOMIC_ACQUIRE);
+    unsigned int read = __atomic_load_n(&commandReadIx, __ATOMIC_RELAXED);
+    unsigned int write = __atomic_load_n(&commandWriteIx, __ATOMIC_ACQUIRE);
     while (read != write)
         {
         AudioCommand command = commands[read];
@@ -452,23 +453,23 @@ static void consume_commands(void)
             {
             if (command.command == CB_AUDIO_ALERT ||
                 command.command == CB_AUDIO_RADAR_BEEP)
-                start_pokey_effect(2);
+                pokeyEffectStart(2);
             else if (command.command == CB_AUDIO_WARNING)
-                start_pokey_effect(1);
+                pokeyEffectStart(1);
             else if (command.command == CB_AUDIO_BLOCKED)
-                start_pokey_effect(3);
+                pokeyEffectStart(3);
             else if (command.command == CB_AUDIO_BUMP)
-                start_pokey_effect(4);
+                pokeyEffectStart(4);
             else if (command.command == CB_AUDIO_BONUS)
-                start_pokey_effect(5);
+                pokeyEffectStart(5);
             else if (command.command == CB_AUDIO_SUPER_BONUS)
                 {
-                start_pokey_effect(6);
+                pokeyEffectStart(6);
                 outro_silence = 1;
                 }
             else if (command.command == CB_AUDIO_GAME_OVER)
                 {
-                start_pokey_effect(POKEY_SUPER_BONUS);
+                pokeyEffectStart(POKEY_SUPER_BONUS);
                 game_over_explosion_pending = 1;
                 outro_silence = 1;
                 }
@@ -524,27 +525,27 @@ static void consume_commands(void)
             else if (command.command == CB_AUDIO_COLLISION_LEVEL)
                 {
                 if (command.value > 0.0f && collision_level <= 0.0f)
-                    start_pokey_effect(POKEY_BUMP);
+                    pokeyEffectStart(POKEY_BUMP);
                 collision_level = command.value;
                 }
             }
         read = (read + 1) % AUDIO_QUEUE_SIZE;
         }
-    __atomic_store_n(&command_read, read, __ATOMIC_RELEASE);
+    __atomic_store_n(&commandReadIx, read, __ATOMIC_RELEASE);
     }
 
-void cb_audio_engine_render(float *left, float *right, unsigned int frames,
-                            float sample_rate)
+void audioEngineRender(float *pLeft, float *pRight, unsigned int frames,
+                       float sample_rate)
     {
     unsigned int i;
     float destruction_decay = powf(0.001f, 1.0f / (sample_rate * 1.7f));
     float bass_alpha = 1.0f - expf(-6.28318530718f * 180.0f / sample_rate);
 
-    consume_commands();
+    commandQueueDrain();
     if (!__atomic_load_n(&enabled, __ATOMIC_ACQUIRE))
         {
         for (i = 0; i < frames; ++i)
-            left[i] = right[i] = 0.0f;
+            pLeft[i] = pRight[i] = 0.0f;
         return;
         }
 
@@ -555,7 +556,7 @@ void cb_audio_engine_render(float *left, float *right, unsigned int frames,
         float center;
         float left_output;
         float right_output;
-        advance_noise(sample_rate);
+        noiseAdvance(sample_rate);
         shell_noise = shell_noise_bit ? 1.0f : -1.0f;
         explosion_noise = explosion_noise_bit ? 1.0f : -1.0f;
 
@@ -692,8 +693,8 @@ void cb_audio_engine_render(float *left, float *right, unsigned int frames,
                 right_output *= limit_gain;
                 }
             }
-        left[i] = left_output;
-        right[i] = right_output;
+        pLeft[i] = left_output;
+        pRight[i] = right_output;
         if (shell_hold > 0.0f)
             {
             shell_hold -= 1.0f / sample_rate;

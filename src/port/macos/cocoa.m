@@ -483,7 +483,7 @@ static void start_audio(void)
              float *right = outputData->mBuffers[1].mData;
              (void)silence;
              (void)timestamp;
-             cb_audio_engine_render(left, right, frameCount, 48000.0f);
+             audioEngineRender(left, right, frameCount, 48000.0f);
              return noErr;
            }];
     [audioEngine attachNode:audioSource];
@@ -672,7 +672,7 @@ void cb_backend_audio_event(CbAudioEvent event, float intensity)
         NSBeep();
     else
         {
-        cb_audio_engine_event(event, intensity);
+        audioEngineEventEnqueue(event, intensity);
         }
     }
 
@@ -680,7 +680,7 @@ void cb_backend_audio_set(CbAudioParameter parameter, float value)
     {
     if (parameter == CB_AUDIO_ENABLED)
         audio_enabled = value != 0.0f;
-    cb_audio_engine_set(parameter, value);
+    audioEngineParamSet(parameter, value);
     }
 
 void cb_backend_wait_for_key(char wanted)

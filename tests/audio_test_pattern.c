@@ -57,7 +57,7 @@ static void render(float seconds)
         unsigned int count =
             remaining > BLOCK_FRAMES ? BLOCK_FRAMES : remaining;
         unsigned int i;
-        cb_audio_engine_render(left, right, count, SAMPLE_RATE);
+        audioEngineRender(left, right, count, SAMPLE_RATE);
         for (i = 0; i < count; ++i)
             {
             put_u16((uint16_t)pcm16(left[i]));
@@ -79,45 +79,45 @@ int main(int argc, char **argv)
         }
     write_header(0);
 
-    render(1.0f);                                     /* 0.0 silence */
-    cb_audio_engine_event(CB_AUDIO_SHELL_FIRE, 1.0f); /* 1.0 cannon */
+    render(1.0f);                                       /* 0.0 silence */
+    audioEngineEventEnqueue(CB_AUDIO_SHELL_FIRE, 1.0f); /* 1.0 cannon */
     render(2.0f);
-    cb_audio_engine_event(CB_AUDIO_EXPLOSION, 1.0f); /* 3.0 impact */
+    audioEngineEventEnqueue(CB_AUDIO_EXPLOSION, 1.0f); /* 3.0 impact */
     render(2.0f);
-    cb_audio_engine_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f); /* 5.0 death */
+    audioEngineEventEnqueue(CB_AUDIO_PLAYER_DESTROYED, 1.0f); /* 5.0 death */
     render(4.0f);
 
-    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.2f); /* 9.0 distant */
+    audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.2f); /* 9.0 distant */
     render(1.0f);
-    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.5f); /* 10.0 closing */
+    audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.5f); /* 10.0 closing */
     render(1.0f);
-    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 1.0f); /* 11.0 close */
+    audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 1.0f); /* 11.0 close */
     render(1.0f);
-    cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.0f);
+    audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.0f);
     render(0.5f);
 
-    cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 1.0f);
-    cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 1.0f); /* 12.5 saucer */
+    audioEngineParamSet(CB_AUDIO_SAUCER_PRESENT, 1.0f);
+    audioEngineParamSet(CB_AUDIO_SAUCER_LEVEL, 1.0f); /* 12.5 saucer */
     render(0.9f);
-    cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 0.0f);
-    cb_audio_engine_event(CB_AUDIO_SAUCER_DESTROYED, 1.0f); /* 13.4 hit */
-    render(2.1f);                                           /* blink to 15.45 */
-    cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 0.0f);     /* saucer removed */
+    audioEngineParamSet(CB_AUDIO_SAUCER_LEVEL, 0.0f);
+    audioEngineEventEnqueue(CB_AUDIO_SAUCER_DESTROYED, 1.0f); /* 13.4 hit */
+    render(2.1f);                                       /* blink to 15.45 */
+    audioEngineParamSet(CB_AUDIO_SAUCER_PRESENT, 0.0f); /* saucer removed */
     render(0.5f);
 
-    cb_audio_engine_event(CB_AUDIO_WARNING, 1.0f); /* 16.0 warning */
+    audioEngineEventEnqueue(CB_AUDIO_WARNING, 1.0f); /* 16.0 warning */
     render(3.0f);
-    cb_audio_engine_event(CB_AUDIO_RADAR_BEEP, 1.0f); /* 19.0 radar */
+    audioEngineEventEnqueue(CB_AUDIO_RADAR_BEEP, 1.0f); /* 19.0 radar */
     render(1.0f);
-    cb_audio_engine_event(CB_AUDIO_BLOCKED, 1.0f); /* 20.0 block */
+    audioEngineEventEnqueue(CB_AUDIO_BLOCKED, 1.0f); /* 20.0 block */
     render(1.0f);
-    cb_audio_engine_event(CB_AUDIO_BUMP, 1.0f); /* 21.0 bump */
+    audioEngineEventEnqueue(CB_AUDIO_BUMP, 1.0f); /* 21.0 bump */
     render(2.5f);
-    cb_audio_engine_event(CB_AUDIO_BONUS, 1.0f); /* 23.5 bonus */
+    audioEngineEventEnqueue(CB_AUDIO_BONUS, 1.0f); /* 23.5 bonus */
     render(4.0f);
-    cb_audio_engine_event(CB_AUDIO_SUPER_BONUS, 1.0f); /* 27.5 super bonus */
+    audioEngineEventEnqueue(CB_AUDIO_SUPER_BONUS, 1.0f); /* 27.5 super bonus */
     render(3.5f);
-    cb_audio_engine_event(CB_AUDIO_GAME_OVER, 1.0f); /* 31.0 outro + blast */
+    audioEngineEventEnqueue(CB_AUDIO_GAME_OVER, 1.0f); /* 31.0 outro + blast */
     render(7.5f);
 
     fseek(output, 0, SEEK_SET);

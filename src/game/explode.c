@@ -267,8 +267,8 @@ void explodeobject(g, pl) Genericp g, pl;
     if (g->attr & IS_NEW)
         {
         if (g->type == IS_LANDER)
-            cb_audio_event(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
-        cb_audio_event(CB_AUDIO_EXPLOSION, g->type == IS_LANDER ? 0.85f : 1.0f);
+            audioEventEmit(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
+        audioEventEmit(CB_AUDIO_EXPLOSION, g->type == IS_LANDER ? 0.85f : 1.0f);
         g->attr &= ~IS_NEW;
         }
 

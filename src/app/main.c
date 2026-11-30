@@ -251,9 +251,9 @@ int main(int argc, char *argv[])
         joystick(position, sens, pl);
         if (paused)
             {
-            cb_audio_set(CB_AUDIO_LEFT_TREAD, 0.0f);
-            cb_audio_set(CB_AUDIO_RIGHT_TREAD, 0.0f);
-            cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+            audioParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
+            audioParamSet(CB_AUDIO_RIGHT_TREAD, 0.0f);
+            audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
             collision_audio_flag = False;
             continue;
             }
@@ -272,8 +272,8 @@ int main(int argc, char *argv[])
                 right_tread = -1.0f;
             player_driving =
                 fabs(left_tread) > 0.01f || fabs(right_tread) > 0.01f;
-            cb_audio_set(CB_AUDIO_LEFT_TREAD, left_tread);
-            cb_audio_set(CB_AUDIO_RIGHT_TREAD, right_tread);
+            audioParamSet(CB_AUDIO_LEFT_TREAD, left_tread);
+            audioParamSet(CB_AUDIO_RIGHT_TREAD, right_tread);
             }
 
         for (i = 0; i < opt->msalvos; i++)
@@ -305,7 +305,7 @@ int main(int argc, char *argv[])
                     s->proy = 0;
                     s->azm = pl->azm;
                     s->speed = SALVO_SPEED;
-                    cb_audio_event(CB_AUDIO_SHELL_FIRE, 1.0f);
+                    audioEventEmit(CB_AUDIO_SHELL_FIRE, 1.0f);
                     keylast = False;
                     }
                 else if (key == 'b')
@@ -576,7 +576,7 @@ int main(int argc, char *argv[])
                         fabs(g2->y - g->y) < g2->criticaly)
                         {
                         if (g->attr & IS_ALIVE)
-                            cb_audio_event(CB_AUDIO_EXPLOSION, 0.65f);
+                            audioEventEmit(CB_AUDIO_EXPLOSION, 0.65f);
                         g->attr = START_EXPLODING;
                         g->ecount = 0;
                         }
@@ -590,7 +590,7 @@ int main(int argc, char *argv[])
                         if (DIST(g, g2) < g2->criticalx)
                             {
                             if (g->attr & IS_ALIVE)
-                                cb_audio_event(CB_AUDIO_EXPLOSION, 0.8f);
+                                audioEventEmit(CB_AUDIO_EXPLOSION, 0.8f);
                             g->attr = START_EXPLODING;
                             g2->attr = START_EXPLODING;
                             g->ecount = 0;
@@ -604,7 +604,7 @@ int main(int argc, char *argv[])
                                     numleft++;
                                     if (numleft > 4)
                                         numleft = 4;
-                                    cb_audio_event(CB_AUDIO_BONUS, 1.0f);
+                                    audioEventEmit(CB_AUDIO_BONUS, 1.0f);
                                     scorebase = icheck;
                                     }
                                 }
@@ -626,7 +626,7 @@ int main(int argc, char *argv[])
                              g2->z < 80.0))
                             {
                             if (g->attr & IS_ALIVE)
-                                cb_audio_event(CB_AUDIO_EXPLOSION, 1.0f);
+                                audioEventEmit(CB_AUDIO_EXPLOSION, 1.0f);
                             g->attr = START_EXPLODING;
                             g2->attr = START_EXPLODING;
                             g->ecount = 0;
@@ -651,7 +651,7 @@ int main(int argc, char *argv[])
                                     numleft++;
                                     if (numleft > 4)
                                         numleft = 4;
-                                    cb_audio_event(CB_AUDIO_BONUS, 1.0f);
+                                    audioEventEmit(CB_AUDIO_BONUS, 1.0f);
                                     scorebase = icheck;
                                     }
                                 }
@@ -728,7 +728,7 @@ int main(int argc, char *argv[])
         else if (!sight_flag && new_sight_flag)
             {
             message(1, False);
-            cb_audio_event(CB_AUDIO_WARNING, 1.0f);
+            audioEventEmit(CB_AUDIO_WARNING, 1.0f);
             sight_flag = True;
             }
         if (pl->attr & IS_BLOCKED && !blocked_flag)
@@ -743,13 +743,13 @@ int main(int argc, char *argv[])
             }
         if ((pl->attr & IS_BLOCKED) && player_driving && !collision_audio_flag)
             {
-            cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 1.0f);
+            audioParamSet(CB_AUDIO_COLLISION_LEVEL, 1.0f);
             collision_audio_flag = True;
             }
         else if ((!(pl->attr & IS_BLOCKED) || !player_driving) &&
                  collision_audio_flag)
             {
-            cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+            audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
             collision_audio_flag = False;
             }
         if (salvo_flag && !new_salvo_flag)
@@ -812,7 +812,7 @@ int main(int argc, char *argv[])
                     g->attr = START_EXPLODING;
                     if (!opt->play)
                         {
-                        cb_audio_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
+                        audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                         drawcracks();
                         pl->attr &= ~IS_ALIVE;
                         dead = True;
@@ -833,7 +833,7 @@ int main(int argc, char *argv[])
                 g->attr = 0;
                 if (!opt->play)
                     {
-                    cb_audio_event(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
+                    audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                     drawcracks();
                     pl->attr &= ~IS_ALIVE;
                     dead = True;
@@ -882,7 +882,7 @@ int main(int argc, char *argv[])
                 sight_flag = False;
                 message(-2, False);
                 blocked_flag = False;
-                cb_audio_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+                audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
                 collision_audio_flag = False;
                 message(-3, False);
                 salvo_flag = False;
@@ -976,7 +976,7 @@ int main(int argc, char *argv[])
                     if (level > missile_level)
                         missile_level = level;
                     }
-            cb_audio_set(CB_AUDIO_MISSILE_LEVEL, missile_level);
+            audioParamSet(CB_AUDIO_MISSILE_LEVEL, missile_level);
             }
             {
             Bool saucer_present = False;
@@ -990,8 +990,9 @@ int main(int argc, char *argv[])
                     if ((g->attr & IS_ALIVE) && g->dc[0].seen)
                         saucer_audible = 1.0f;
                     }
-            cb_audio_set(CB_AUDIO_SAUCER_PRESENT, saucer_present ? 1.0f : 0.0f);
-            cb_audio_set(CB_AUDIO_SAUCER_LEVEL, saucer_audible);
+            audioParamSet(CB_AUDIO_SAUCER_PRESENT,
+                          saucer_present ? 1.0f : 0.0f);
+            audioParamSet(CB_AUDIO_SAUCER_LEVEL, saucer_audible);
             }
 
         deadcount++;

@@ -23,7 +23,7 @@ int main(void)
     float peak = 0.0f;
     unsigned int i;
 
-    cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    audioEngineRender(samples, right, 2048, 48000.0f);
     if (!buffer_is_silent(samples, 2048) || !buffer_is_silent(right, 2048))
         {
         fprintf(stderr,
@@ -33,33 +33,33 @@ int main(void)
 
     /* Keep exercising the control path while the tread voice is deliberately
    * mixed at zero during effects calibration. */
-    cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 1.0f);
-    cb_audio_engine_set(CB_AUDIO_RIGHT_TREAD, 1.0f);
-    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    audioEngineParamSet(CB_AUDIO_LEFT_TREAD, 1.0f);
+    audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, 1.0f);
+    audioEngineRender(samples, right, 256, 48000.0f);
     if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256))
         {
         fprintf(stderr,
                 "audio engine test failed: muted treads leaked output\n");
         return 1;
         }
-    cb_audio_engine_set(CB_AUDIO_LEFT_TREAD, 0.0f);
-    cb_audio_engine_set(CB_AUDIO_RIGHT_TREAD, 0.0f);
+    audioEngineParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
+    audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, 0.0f);
 
         {
         float distant_energy = 0.0f;
         float close_energy = 0.0f;
         unsigned int block;
-        cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.2f);
+        audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.2f);
         for (block = 0; block < 24; ++block)
             {
-            cb_audio_engine_render(samples, right, 2048, 48000.0f);
+            audioEngineRender(samples, right, 2048, 48000.0f);
             for (i = 0; i < 2048; ++i)
                 distant_energy += samples[i] * samples[i] + right[i] * right[i];
             }
-        cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 1.0f);
+        audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 1.0f);
         for (block = 0; block < 24; ++block)
             {
-            cb_audio_engine_render(samples, right, 2048, 48000.0f);
+            audioEngineRender(samples, right, 2048, 48000.0f);
             for (i = 0; i < 2048; ++i)
                 close_energy += samples[i] * samples[i] + right[i] * right[i];
             }
@@ -72,11 +72,11 @@ int main(void)
                 distant_energy, close_energy);
             return 1;
             }
-        cb_audio_engine_set(CB_AUDIO_MISSILE_LEVEL, 0.0f);
+        audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.0f);
         }
 
-    cb_audio_engine_event(CB_AUDIO_SHELL_FIRE, 1.0f);
-    cb_audio_engine_render(samples, right, 2048, 48000.0f);
+    audioEngineEventEnqueue(CB_AUDIO_SHELL_FIRE, 1.0f);
+    audioEngineRender(samples, right, 2048, 48000.0f);
     for (i = 0; i < 2048; ++i)
         if (fabsf(samples[i]) > peak)
             peak = fabsf(samples[i]);
@@ -88,9 +88,9 @@ int main(void)
         return 1;
         }
 
-    cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 1.0f);
-    cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 1.0f);
-    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    audioEngineParamSet(CB_AUDIO_SAUCER_PRESENT, 1.0f);
+    audioEngineParamSet(CB_AUDIO_SAUCER_LEVEL, 1.0f);
+    audioEngineRender(samples, right, 256, 48000.0f);
     peak = 0.0f;
     for (i = 0; i < 256; ++i)
         {
@@ -103,10 +103,10 @@ int main(void)
                         "audible PCM\n");
         return 1;
         }
-    cb_audio_engine_set(CB_AUDIO_SAUCER_LEVEL, 0.0f);
+    audioEngineParamSet(CB_AUDIO_SAUCER_LEVEL, 0.0f);
 
-    cb_audio_engine_event(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
-    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    audioEngineEventEnqueue(CB_AUDIO_SAUCER_DESTROYED, 1.0f);
+    audioEngineRender(samples, right, 256, 48000.0f);
     peak = 0.0f;
     for (i = 0; i < 256; ++i)
         if (fabsf(samples[i]) > peak)
@@ -123,7 +123,7 @@ int main(void)
         /* Cross the old fixed 2.05 s cutoff.  DISINT must remain active for as
      * long as gameplay retains the destroyed saucer. */
         for (block = 0; block < 50; ++block)
-            cb_audio_engine_render(samples, right, 2048, 48000.0f);
+            audioEngineRender(samples, right, 2048, 48000.0f);
         peak = 0.0f;
         for (i = 0; i < 2048; ++i)
             if (fabsf(samples[i]) > peak)
@@ -135,9 +135,9 @@ int main(void)
                     "gameplay removed the saucer\n");
             return 1;
             }
-        cb_audio_engine_set(CB_AUDIO_SAUCER_PRESENT, 0.0f);
+        audioEngineParamSet(CB_AUDIO_SAUCER_PRESENT, 0.0f);
         for (block = 0; block < 20; ++block)
-            cb_audio_engine_render(samples, right, 2048, 48000.0f);
+            audioEngineRender(samples, right, 2048, 48000.0f);
         peak = 0.0f;
         for (i = 0; i < 2048; ++i)
             if (fabsf(samples[i]) > peak)
@@ -156,8 +156,8 @@ int main(void)
         {
         unsigned int j;
         peak = 0.0f;
-        cb_audio_engine_event(pokey_events[i], 1.0f);
-        cb_audio_engine_render(samples, right, 256, 48000.0f);
+        audioEngineEventEnqueue(pokey_events[i], 1.0f);
+        audioEngineRender(samples, right, 256, 48000.0f);
         for (j = 0; j < 256; ++j)
             if (fabsf(samples[j]) > peak)
                 peak = fabsf(samples[j]);
@@ -170,18 +170,18 @@ int main(void)
             }
         }
 
-    cb_audio_engine_set(CB_AUDIO_COLLISION_LEVEL, 1.0f);
-    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    audioEngineParamSet(CB_AUDIO_COLLISION_LEVEL, 1.0f);
+    audioEngineRender(samples, right, 256, 48000.0f);
     if (buffer_is_silent(samples, 256) || buffer_is_silent(right, 256))
         {
         fprintf(stderr,
                 "audio engine test failed: collision did not start boing\n");
         return 1;
         }
-    cb_audio_engine_set(CB_AUDIO_COLLISION_LEVEL, 0.0f);
+    audioEngineParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
 
-    cb_audio_engine_set(CB_AUDIO_ENABLED, 0.0f);
-    cb_audio_engine_render(samples, right, 256, 48000.0f);
+    audioEngineParamSet(CB_AUDIO_ENABLED, 0.0f);
+    audioEngineRender(samples, right, 256, 48000.0f);
     if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256))
         {
         fprintf(stderr,

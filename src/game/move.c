@@ -366,7 +366,7 @@ Genericp pl;
                 s->azm = g->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
-                cb_audio_event(CB_AUDIO_SHELL_FIRE, 0.75f);
+                audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
                 message(3, False);
                 break;
                 }
@@ -601,7 +601,7 @@ Genericp pl;
                 s->azm = g->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
-                cb_audio_event(CB_AUDIO_SHELL_FIRE, 0.75f);
+                audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
                 message(3, False);
                 break;
                 }
@@ -771,7 +771,7 @@ Genericp pl;
                 s->azm = g->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
-                cb_audio_event(CB_AUDIO_SHELL_FIRE, 0.75f);
+                audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
                 message(3, False);
                 break;
                 }
