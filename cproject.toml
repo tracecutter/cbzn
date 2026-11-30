@@ -1,6 +1,23 @@
 [project]
 name = "cbzn"
+version = "0.1.0"
+description = "Vector tank game with terminal, native macOS, and stereoscopic views."
+maintainers = [{ name = "John Fogelin" }]
+readme = { file = "README.md", content-type = "text/markdown" }
+license = "LicenseRef-CBZone-Nonprofit"
+license-files = ["LICENSE"]
 repository = "https://github.com/tracecutter/cbzn"
+# Candidate cpkg registry vocabulary. See [targets] for build configurations.
+classifiers = [
+    "Programming Language :: C",
+    "Programming Language :: Objective-C",
+    "Development Status :: In Development",
+    "Natural Language :: English",
+    "Environment :: Terminal",
+    "Environment :: Desktop",
+    "Topic :: Games :: Arcade",
+    "Topic :: Graphics :: Stereoscopic Rendering",
+]
 
 [products.cbzone]
 kind = "executable"
@@ -21,3 +38,6 @@ linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
 [tool.check]
 
 [tool.psym]
+
+[tool.cfig]
+requires-python = ">=3.11"

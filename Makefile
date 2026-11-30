@@ -17,7 +17,7 @@ INCLUDE_FLAGS = -Iinclude
 
 BINARY_BASE ?= HEAD
 
-.PHONY: help init init-gh check check-binary check-style check-lint reformat preflight release pub-docs
+.PHONY: help init init-gh check check-binary check-style check-lint reformat preflight dist release pub-docs
 
 help:
 	@printf '%s\n' \
@@ -31,7 +31,8 @@ help:
 	  'check-lint  Run Clang static analysis on selected C sources' \
 	  'reformat    Format the selected files in place' \
 	  'preflight   Run tests and build the supported local binaries' \
-	  'release     Preflight, annotate and push TAG=<release-tag>' \
+	  'dist        Package host binaries with the inherited license notice' \
+	  'release     Preflight, tag and publish TAG=<release-tag> with binaries' \
 	  'pub-docs    Dispatch the GitHub Pages documentation workflow' \
 	  'build       Build PLATFORM=host BACKEND=native VIEW=mono by default' \
 	  'terminal    Build the terminal backend' \
@@ -77,9 +78,11 @@ release:
 	@test -n "$(TAG)" || { echo 'Usage: make release TAG=vX.Y.Z' >&2; exit 1; }
 	@git check-ref-format "refs/tags/$(TAG)"
 	@test -z "$$(git status --porcelain)" || { echo 'Release requires a clean tree' >&2; exit 1; }
-	$(MAKE) preflight
+	@git cat-file -e HEAD:LICENSE
+	$(MAKE) preflight dist
 	git tag -a "$(TAG)" -m "CBZone $(TAG)"
 	git push "$(REMOTE)" "refs/tags/$(TAG)"
+	$(GH) release create "$(TAG)" "$(DIST_ARCHIVE)" --repo "$(GITHUB_REPO)" --verify-tag --generate-notes
 
 pub-docs: docs-check
 	$(GH) workflow run docs.yml --repo "$(GITHUB_REPO)"
@@ -211,6 +214,14 @@ endif
 macos: _build/macos/native/mono/cbzone
 stereo-macos: _build/macos/native/stereo/cbzone
 anal: _build/macos/native/anaglyph/cbzone
+
+DIST_ARCHIVE = _build/dist/cbzn-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
+DIST_BINARIES := $(addsuffix /cbzone,$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
+
+dist: LICENSE $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
+	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
+	@mkdir -p _build/dist
+	tar -czf "$(DIST_ARCHIVE)" LICENSE -C "_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
 
 clean:
 	rm -f cbzone cbzone-terminal cbzone-macos cbzone-stereo-macos cbzone-anal cbzone-render-test *.o

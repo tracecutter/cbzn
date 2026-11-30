@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
+view=mono
+backend=native
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --view)
+            if [ "$#" -lt 2 ]; then
+                echo "cbzn: --view requires mono, stereo, or anaglyph" >&2
+                exit 2
+            fi
+            view=$2
+            shift 2
+            ;;
+        --terminal)
+            backend=terminal
+            shift
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+case "$view" in
+    mono|stereo|anaglyph) ;;
+    *)
+        printf 'cbzn: unknown view: %s\n' "$view" >&2
+        exit 2
+        ;;
+esac
+
+binary=$(cd "$root" && make -s build BACKEND="$backend" VIEW="$view")
+exec "$root/$binary" "$@"
