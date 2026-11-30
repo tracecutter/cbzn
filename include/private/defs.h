@@ -25,22 +25,22 @@
 #endif
 #define CB_STEREO_WORLD_MAX_DISPARITY ((float)CB_STEREO_DASHBOARD_DISPARITY)
 #define CB_STEREO_WORLD_DISPARITY(pry)                                         \
-    (CB_STEREO_EYE_SEPARATION * 450.0f / (pry) > CB_STEREO_WORLD_MAX_DISPARITY \
+        (CB_STEREO_EYE_SEPARATION * 450.0f / (pry) > CB_STEREO_WORLD_MAX_DISPARITY \
          ? CB_STEREO_WORLD_MAX_DISPARITY                                       \
          : CB_STEREO_EYE_SEPARATION * 450.0f / (pry))
 #define CB_STEREO_PROJECT_LEFT(dc, point, prx, pry)                            \
-    do                                                                         \
-        {                                                                      \
-        Coord2dp cb_left = (dc)->leftpoints + ((point) - (dc)->points);        \
-        cb_left->x = (point)->x + CB_STEREO_WORLD_DISPARITY(pry);              \
-        cb_left->y = (point)->y;                                               \
-        } while (0)
+        do                                                                         \
+            {                                                                      \
+            Coord2dp cb_left = (dc)->leftpoints + ((point) - (dc)->points);        \
+            cb_left->x = (point)->x + CB_STEREO_WORLD_DISPARITY(pry);              \
+            cb_left->y = (point)->y;                                               \
+            } while (0)
 #endif
 
 /* some tolerances for certain objects */
-#define BMT_TOL 14400 /* tank      */
-#define BMC_TOL 6000  /* copter    */
-#define BMS_TOL 14400 /* supertank */
+#define BMT_TOL 14400          /* tank      */
+#define BMC_TOL 6000           /* copter    */
+#define BMS_TOL 14400          /* supertank */
 
 /*
  * the following types and attributes are defined
@@ -65,20 +65,20 @@
 #define IS_LANDER 0x40
 #define IS_SALVO 0x80
 #define IS_PLAYER 0x100
-#define IS_ENEMY 0x3c     /* derived */
-#define IS_ANYTHING 0x1ff /* derived */
-#define IS_NOTBLOCK 0x1fc /* derived */
+#define IS_ENEMY 0x3c          /* derived */
+#define IS_ANYTHING 0x1ff      /* derived */
+#define IS_NOTBLOCK 0x1fc      /* derived */
 
-#define LN_PYRAMID 0x0 /* the log base 2 of the above values  */
-#define LN_CUBE 0x1    /* we use this number to index into an */
-#define LN_TANK 0x2    /* array in the objDraw stage       */
+#define LN_PYRAMID 0x0         /* the log base 2 of the above values  */
+#define LN_CUBE 0x1            /* we use this number to index into an */
+#define LN_TANK 0x2            /* array in the objDraw stage       */
 #define LN_SUPER 0x3
 #define LN_MISSILE 0x4
 #define LN_COPTER 0x5
 #define LN_LANDER 0x6
 #define LN_SALVO 0x7
-#define LN_ROCK1 0x8 /* Atari's larger pyramid obstacle */
-#define LN_ROCK2 0x9 /* Atari's low, shell-clear cuboid */
+#define LN_ROCK1 0x8           /* Atari's larger pyramid obstacle */
+#define LN_ROCK2 0x9           /* Atari's low, shell-clear cuboid */
 
 #define IS_ALIVE 0x1
 #define IS_NEW 0x2
@@ -92,13 +92,13 @@
 #define BLOCKED_BY_BLOCK 0x400
 #define LAST_BLOCKED 0x800
 #define HAS_DC 0x1000
-#define IS_BLOCKED 0x600      /* derived */
-#define STILL_THERE 0x119     /* derived */
-#define START_LIVING 0x3      /* derived */
-#define START_EXPLODING 0x10a /* derived */
+#define IS_BLOCKED 0x600       /* derived */
+#define STILL_THERE 0x119      /* derived */
+#define START_LIVING 0x3       /* derived */
+#define START_EXPLODING 0x10a  /* derived */
 
 #define DIST(a, b)                                                             \
-    ((a->x - b->x) * (a->x - b->x) + (a->y - b->y) * (a->y - b->y))
+        ((a->x - b->x) * (a->x - b->x) + (a->y - b->y) * (a->y - b->y))
 #define frand() ((cb_os_random() & 0xffff) / 65535.0)
 #define ra(x) (x) * PI / 180.0
 #define sign(v, c) ((c) < 0.0 ? -(v) : (v))

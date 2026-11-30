@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * Cbzone - xbzone w/ improvements in C
  *
@@ -82,7 +82,15 @@ const char cbzone_doc_scoring[] =
  * the salvos with the correct objects.  Set the cosines of some
  * of the angles to 1.
  */
-void initarray(pObjs) Genericp pObjs;
+/*******************************************************************************
+*
+* initarray - initialize world objects and assign their salvos
+*/
+
+void initarray
+    (
+    pObjs                      /* world object array, with the player first */
+    ) Genericp pObjs;
     {
     Genericp pSalvo;
     Genericp pObj;
@@ -98,21 +106,21 @@ void initarray(pObjs) Genericp pObjs;
         pObj->ca = 1.0;                        /* for those objects which */
         for (ixPart = 0; ixPart < 5; ixPart++) /* have rotating parts, set */
             pObj->dc[ixPart].ctp = pObj->dc[ixPart].cta =
-                1.0; /* the cos to 1.0 */
+                1.0;                           /* the cos to 1.0 */
         }
 
     pSalvo = pObjs + opt->sstart; /* player gets msalvos, each  */
     pPlayer->salvo = pSalvo;      /* enemy gets one.  the salvos */
     for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
-        {                        /* must know who their owner */
-        pSalvo->salvo = pPlayer; /* is for a variety of reasons */
-        pSalvo->type = IS_SALVO; /* first the player */
+        {                         /* must know who their owner */
+        pSalvo->salvo = pPlayer;  /* is for a variety of reasons */
+        pSalvo->type = IS_SALVO;  /* first the player */
         pSalvo->lntype = LN_SALVO;
         pSalvo++;
         }
     for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
         {
-        pObj->salvo = pSalvo; /* now the enemies */
+        pObj->salvo = pSalvo;  /* now the enemies */
         pSalvo->salvo = pObj;
         pSalvo->type = IS_SALVO;
         pSalvo->lntype = LN_SALVO;
@@ -127,7 +135,18 @@ void initarray(pObjs) Genericp pObjs;
  * worldPopulate() will place however many objects it can, while
  * radarUpdate() needs to know where all the enemies are.
  */
-int main(int argc, char *argv[])
+/*******************************************************************************
+*
+* main - run the game loop
+*
+* RETURNS: The process exit status.
+*/
+
+int main
+    (
+    int argc,                  /* number of command-line arguments */
+    char *argv[]               /* command-line argument vector */
+    )
     {
     Genericp pObjs;
     Genericp pPlayer, pObj, pObjOther, pSalvo;
@@ -146,7 +165,7 @@ int main(int argc, char *argv[])
     LONG score = 0;
     LONG lastBonusScoreTier = 0;
     Bool salvoWarningNeeded, sightWarningNeeded, inputEventReceived,
-        tankStranded;
+         tankStranded;
     Bool crosshairsAligned = False;
     Bool blocked_flag = False;
     Bool collisionAudioActive = False;
@@ -197,8 +216,8 @@ int main(int argc, char *argv[])
     /* the objects get placed on the horizon.                           */
 
     worldPopulate(pObjs, missileRunActive, score);
-    pPlayer->attr &= ~IS_NEW; /* now the objects can be */
-                              /* placed at the horizon. */
+    pPlayer->attr &= ~IS_NEW;  /* now the objects can be */
+                               /* placed at the horizon. */
 
     /* now calculate ranges to all the objects and translate them */
     /* into a player-centric coordinate system                    */
@@ -282,7 +301,7 @@ int main(int argc, char *argv[])
             }
 
         for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
-            { /* now find a shot we can use */
+            {                  /* now find a shot we can use */
             pSalvo = pPlayer->salvo + ixSalvo;
             if (!(pSalvo->attr & STILL_THERE))
                 break;
@@ -293,14 +312,14 @@ int main(int argc, char *argv[])
             if (keyReady)
                 {
                 for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
-                    { /* now find a shot we can use */
+                    {          /* now find a shot we can use */
                     pSalvo = pPlayer->salvo + ixSalvo;
                     if (!(pSalvo->attr & STILL_THERE))
                         break;
                     pSalvo = NULL;
                     }
                 if (cKey == 'a' && pSalvo != NULL)
-                    { /* fire up one shot */
+                    {          /* fire up one shot */
                     pSalvo->attr = START_LIVING;
                     pSalvo->ecount = 0;
                     pSalvo->x = pPlayer->x;
@@ -314,7 +333,7 @@ int main(int argc, char *argv[])
                     keyReady = False;
                     }
                 else if (cKey == 'b')
-                    { /* center our joystick */
+                    {          /* center our joystick */
                     joystickPosition[0] = 500;
                     joystickPosition[1] = 355;
                     gprsetcursorposition(joystickPosition);
@@ -322,14 +341,14 @@ int main(int argc, char *argv[])
                     keyReady = False;
                     }
                 else if (cKey == 'c')
-                    { /* toggle sensitivity */
+                    {          /* toggle sensitivity */
                     highGear = !highGear;
                     joystickUpdate(joystickPosition, highGear, pPlayer);
                     keyReady = False;
                     }
                 }
             else if (cKey == 'A' || cKey == 'B' || cKey == 'C')
-                keyReady = True; /* button released */
+                keyReady = True;  /* button released */
             }
 
         /* if we can move, update our rotation, bearing (azimuth), and */
@@ -360,7 +379,7 @@ int main(int argc, char *argv[])
         for (pObj = pObjs + opt->estart; pObj < pObjs + opt->sstart; pObj++)
             if (pObj->attr & IS_ALIVE)
                 switch (pObj->type)
-                    {
+                {
                 case IS_TANK:
                     tankMove(pObj, pPlayer);
                     break;
@@ -378,9 +397,9 @@ int main(int argc, char *argv[])
                     break;
                 default:
                     printf(
-                        "Help! Something's alive and I don't know what...\n");
+                           "Help! Something's alive and I don't know what...\n");
                     exit(1);
-                    }
+                }
 
         /* now update their bearing and position */
 
@@ -409,8 +428,8 @@ int main(int argc, char *argv[])
                 pObj->range = sqrt(DIST(pObj, pPlayer));
 
         for (pObj = pObjs; pObj < pObjs + opt->lstart;
-             pObj++)                   /* assume all objects are */
-            pObj->attr &= ~IS_BLOCKED; /* unblocked              */
+             pObj++)                    /* assume all objects are */
+            pObj->attr &= ~IS_BLOCKED;  /* unblocked              */
 
         /* now check to see if they really were unblocked.  If not, then */
         /* project them back along their path until they are.  This      */
@@ -437,7 +456,7 @@ int main(int argc, char *argv[])
                  pObjOther < pObjs + opt->lstart; pObjOther++)
                 if (pObjOther->attr & IS_ALIVE &&
                     (distanceSq = DIST(pObj, pObjOther)) <
-                        blockCollisionRadiusSq)
+                    blockCollisionRadiusSq)
                     {
                     pObjOther->attr |= BLOCKED_BY_BLOCK;
                     if (!(pObjOther->type & (IS_MISSILE | IS_COPTER)))
@@ -492,7 +511,7 @@ int main(int argc, char *argv[])
                     alpha =
                         (dif + sqrt(dif * dif + (blockCollisionRadiusSq -
                                                  pObj->range * pObj->range) *
-                                                    (ddx2 + ddy2))) /
+                                    (ddx2 + ddy2))) /
                         (ddx2 + ddy2);
                     pPlayer->x += alpha * pPlayer->speed * pPlayer->sa;
                     pPlayer->y -= alpha * pPlayer->speed * pPlayer->ca;
@@ -578,9 +597,9 @@ int main(int argc, char *argv[])
         salvoWarningNeeded = False;
         for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
             if (pObj->attr & IS_ALIVE)
-                {                              /* if salvo exist and   */
-                if (pObj->salvo != pPlayer)    /* not owned by player  */
-                    salvoWarningNeeded = True; /* then the flag is set */
+                {                               /* if salvo exist and   */
+                if (pObj->salvo != pPlayer)     /* not owned by player  */
+                    salvoWarningNeeded = True;  /* then the flag is set */
 
                 /* check to see if a salvo hits a block */
 
@@ -806,7 +825,7 @@ int main(int argc, char *argv[])
                 objDraw(pObj, pPlayer);
             else if (pObj->attr & (IS_EXPLODING | EXERASE))
                 switch (pObj->type)
-                    {
+                {
                 case IS_SALVO:
                     salvoExplosionUpdate(pObj, pPlayer);
                     break;
@@ -820,7 +839,7 @@ int main(int argc, char *argv[])
                 default:
                     printf("Help! Cannot explode what doesn't exist.\n");
                     exit(1);
-                    }
+                }
             pObj->attr &= ~(ERASE | EXERASE);
             }
 
@@ -913,7 +932,7 @@ int main(int argc, char *argv[])
                 salvoWarningShown = False;
                 for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects;
                      pObj++)
-                    pObj->attr = 0; /* remove all objects */
+                    pObj->attr = 0;  /* remove all objects */
                 }
             }
 

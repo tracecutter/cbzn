@@ -5,12 +5,11 @@ GITHUB_OWNER ?= tracecutter
 GITHUB_REPO := $(GITHUB_OWNER)/$(PROJECT_NAME)
 
 LLVM_BIN := $(shell if command -v brew >/dev/null 2>&1; then brew --prefix llvm 2>/dev/null | sed 's|$$|/bin|'; fi)
-CLANG_FORMAT ?= $(or $(wildcard $(LLVM_BIN)/clang-format),clang-format)
+UNCRUSTIFY ?= uncrustify
 CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
-# Generated vector tables are outside the style check.
-STYLE_FILES ?= $(filter-out include/private/render/hershey_simplex.h,$(sort $(filter %.c %.h %.m,$(shell find src include tests -type f))))
+STYLE_FILES := $(sort $(filter %.c %.h %.m,$(shell find src include tests -type f)))
 LINT_FILES ?= src/audio/audio.c src/audio/engine.c
 INCLUDE_FLAGS = -Iinclude
 
@@ -24,11 +23,11 @@ help:
 	  'init-gh     Create or verify the private GitHub repository' \
 	  'test        Run render, audio, CLI and generated-doc checks' \
 	  'docs        Regenerate README instructions, help and manpage' \
-	  'check-style Check formatting on the selected files' \
+	  'check-style Verify C and Objective-C formatting with Uncrustify' \
 	  'check       Compare binaries first, then run style, lint and preflight' \
 	  'check-binary Compare clean builds against BINARY_BASE (default HEAD)' \
 	  'check-lint  Run Clang static analysis on selected C sources' \
-	  'reformat    Format the selected files in place' \
+	  'reformat    Apply .uncrustify.cfg in place' \
 	  'preflight   Run tests and build the supported local binaries' \
 	  'dist        Package host binaries with the inherited license notice' \
 	  'release     Preflight, tag and publish the manifest version with binaries' \
@@ -41,7 +40,7 @@ help:
 	  'audio-demo  Generate the audio listening pattern' \
 	  'clean       Remove build artifacts'
 
-init:
+init: init-style
 	@command -v "$(GCC)" >/dev/null || { echo "Missing C compiler $(GCC)" >&2; exit 1; }
 	@command -v python3 >/dev/null || { echo "Missing python3 for generated docs" >&2; exit 1; }
 	@if [ "$$(uname -s)" = Darwin ]; then command -v "$(OBJC)" >/dev/null; fi
@@ -53,11 +52,15 @@ init-gh:
 	@$(GH) repo view "$(GITHUB_REPO)" --json visibility,viewerPermission,url \
 	  --jq 'if .visibility == "PRIVATE" and (.viewerPermission == "ADMIN" or .viewerPermission == "MAINTAIN" or .viewerPermission == "WRITE") then .url else error("Expected a private repository with write access") end'
 
-check-style:
-	$(CLANG_FORMAT) --style=file --dry-run --Werror $(STYLE_FILES)
+.PHONY: init-style
+init-style:
+	@command -v "$(UNCRUSTIFY)" >/dev/null || { echo "Missing Uncrustify. Install uncrustify or set UNCRUSTIFY." >&2; exit 1; }
 
-reformat:
-	$(CLANG_FORMAT) --style=file -i $(STYLE_FILES)
+check-style: init-style
+	"$(UNCRUSTIFY)" -q -c .uncrustify.cfg --check $(STYLE_FILES)
+
+reformat: init-style
+	"$(UNCRUSTIFY)" -q -c .uncrustify.cfg --replace --no-backup $(STYLE_FILES)
 
 check-lint:
 	$(CLANG_TIDY) $(LINT_FILES) --checks='-*,clang-analyzer-*' --warnings-as-errors='*' -- -std=gnu99 $(INCLUDE_FLAGS)
@@ -118,28 +121,28 @@ docs-check:
 
 terminal: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
 
-$(RENDER_TEST): $(TEST_SRC) $(H) Makefile
+$(RENDER_TEST): $(TEST_SRC) $(H) Makefile | check-style
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -o $@ $(TEST_SRC) -lm
 
 render-smoke: $(RENDER_TEST)
 	./tests/render_smoke.sh ./$<
 
-$(STEREO_TEST): $(TEST_SRC) $(H) Makefile
+$(STEREO_TEST): $(TEST_SRC) $(H) Makefile | check-style
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -DCBZONE_STEREO -o $@ $(TEST_SRC) -lm
 
 stereo-render-smoke: $(STEREO_TEST)
 	./tests/render_smoke.sh ./$< tests/stereo_render_smoke.expected "stereo render smoke test"
 
-$(AUDIO_TEST): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_engine_test.c Makefile
+$(AUDIO_TEST): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_engine_test.c Makefile | check-style
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_engine_test.c -lm
 
 audio-smoke: $(AUDIO_TEST)
 	./$<
 
-$(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_test_pattern.c Makefile
+$(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_test_pattern.c Makefile | check-style
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_test_pattern.c -lm
 
@@ -153,11 +156,11 @@ test: render-smoke stereo-render-smoke audio-smoke help-smoke docs-check
 
 # Each supported configuration owns its objects and compiler-generated deps.
 define build_variant
-$(1)/obj/%.o: src/%.c Makefile
+$(1)/obj/%.o: src/%.c Makefile | check-style
 	@mkdir -p $$(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
-$(1)/obj/%.o: src/%.m Makefile
+$(1)/obj/%.o: src/%.m Makefile | check-style
 	@mkdir -p $$(@D)
 	$(OBJC) -fobjc-arc -Wall -Wextra $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 

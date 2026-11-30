@@ -4,14 +4,32 @@
 #include <stdlib.h>
 #include <time.h>
 
-CbTime cb_os_now_us(void)
+/*******************************************************************************
+*
+* cb_os_now_us - read the monotonic clock
+*
+* RETURNS: Monotonic time in microseconds.
+*/
+
+CbTime cb_os_now_us
+    (
+    void
+    )
     {
     struct timespec value;
     clock_gettime(CLOCK_MONOTONIC, &value);
     return (CbTime)value.tv_sec * 1000000u + (CbTime)value.tv_nsec / 1000u;
     }
 
-void cb_os_sleep_us(CbTime duration)
+/*******************************************************************************
+*
+* cb_os_sleep_us - sleep for the requested interval
+*/
+
+void cb_os_sleep_us
+    (
+    CbTime duration            /* sleep interval in microseconds */
+    )
     {
     struct timespec request;
     request.tv_sec = (time_t)(duration / 1000000u);
@@ -20,11 +38,29 @@ void cb_os_sleep_us(CbTime duration)
         ;
     }
 
-void cb_os_seed(unsigned long seed)
+/*******************************************************************************
+*
+* cb_os_seed - seed the platform pseudorandom generator
+*/
+
+void cb_os_seed
+    (
+    unsigned long seed         /* seed value */
+    )
     {
     srandom((unsigned int)seed);
     }
-long cb_os_random(void)
+/*******************************************************************************
+*
+* cb_os_random - advance the platform pseudorandom generator
+*
+* RETURNS: The next value from random().
+*/
+
+long cb_os_random
+    (
+    void
+    )
     {
     return random();
     }

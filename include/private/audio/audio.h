@@ -30,7 +30,15 @@ typedef enum
     CB_AUDIO_COLLISION_LEVEL
     } CbAudioParameter;
 
-void audioEventEmit(CbAudioEvent event, float intensity);
-void audioParamSet(CbAudioParameter parameter, float value);
+void audioEventEmit
+    (
+    CbAudioEvent event,
+    float intensity
+    );
+void audioParamSet
+    (
+    CbAudioParameter parameter,
+    float value
+    );
 
 #endif

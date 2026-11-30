@@ -1,3 +1,4 @@
+#include "cpkg.h"
 #include "private/port/presentation.h"
 
 #include <errno.h>
@@ -51,8 +52,19 @@ static CbTime right_tread_deadline;
 static CbTime left_tread_last_key;
 static CbTime right_tread_last_key;
 
-static void press_tread(int *tread, CbTime *deadline, CbTime *last_key,
-                        int direction, CbTime now)
+/*******************************************************************************
+*
+* press_tread - record a terminal tread key press
+*/
+
+LOCAL void press_tread
+    (
+    int *tread,                /* tread direction to update */
+    CbTime *deadline,          /* tread release deadline to update */
+    CbTime *last_key,          /* last key timestamp to update */
+    int direction,             /* requested tread direction */
+    CbTime now                 /* current monotonic time */
+    )
     {
     CbTime hold = *last_key && now - *last_key < TREAD_REPEAT_GAP_US
                       ? TREAD_REPEAT_HOLD_US
@@ -63,7 +75,15 @@ static void press_tread(int *tread, CbTime *deadline, CbTime *last_key,
     digital_controls = 1;
     }
 
-static void flush_pending_output(void)
+/*******************************************************************************
+*
+* flush_pending_output - write buffered frame output to the terminal
+*/
+
+LOCAL void flush_pending_output
+    (
+    void
+    )
     {
     while (output_offset < output_length)
         {
@@ -79,7 +99,16 @@ static void flush_pending_output(void)
     output_length = output_offset = 0;
     }
 
-static void output_append(const char *data, size_t length)
+/*******************************************************************************
+*
+* output_append - append bytes to the terminal output buffer
+*/
+
+LOCAL void output_append
+    (
+    const char *data,          /* bytes to append */
+    size_t length              /* number of bytes to append */
+    )
     {
     size_t available = OUTPUT_CAPACITY - output_length;
     if (length > available)
@@ -88,7 +117,16 @@ static void output_append(const char *data, size_t length)
     output_length += length;
     }
 
-static void output_printf(const char *format, ...)
+/*******************************************************************************
+*
+* output_printf - format and append terminal output
+*/
+
+LOCAL void output_printf
+    (
+    const char *format,        /* printf format string */
+    ...                        /* values referenced by the format string */
+    )
     {
     va_list arguments;
     int length;
@@ -107,7 +145,15 @@ static void output_printf(const char *format, ...)
         }
     }
 
-static void restore_terminal(void)
+/*******************************************************************************
+*
+* restore_terminal - restore terminal settings on exit
+*/
+
+LOCAL void restore_terminal
+    (
+    void
+    )
     {
     if (!terminal_active)
         return;
@@ -120,7 +166,17 @@ static void restore_terminal(void)
     terminal_active = 0;
     }
 
-static int update_size(void)
+/*******************************************************************************
+*
+* update_size - refresh the cached terminal dimensions
+*
+* RETURNS: 1 when the cached dimensions are refreshed, otherwise 0.
+*/
+
+LOCAL int update_size
+    (
+    void
+    )
     {
     struct winsize size;
     int i, new_cols, new_rows;
@@ -156,7 +212,17 @@ static int update_size(void)
     return 1;
     }
 
-static int ansi_color(int value)
+/*******************************************************************************
+*
+* ansi_color - translate a framebuffer color into an ANSI foreground code
+*
+* RETURNS: The ANSI foreground color code.
+*/
+
+LOCAL int ansi_color
+    (
+    int value                  /* framebuffer color index */
+    )
     {
     static const int colors[MAX_COLORS] = {30, 96, 96, 96, 96, 97, 90,
                                            97, 91, 91, 91, 92, 92, 92,
@@ -164,7 +230,15 @@ static int ansi_color(int value)
     return value ? colors[(value - 1) % MAX_COLORS] : 30;
     }
 
-static void emit_glyph(unsigned char glyph)
+/*******************************************************************************
+*
+* emit_glyph - append the terminal encoding of a frame glyph
+*/
+
+LOCAL void emit_glyph
+    (
+    unsigned char glyph        /* frame glyph to encode */
+    )
     {
     unsigned int codepoint = 0x2800u + glyph;
     char bytes[3];
@@ -179,8 +253,21 @@ static void emit_glyph(unsigned char glyph)
     output_append(bytes, sizeof(bytes));
     }
 
-static int pixel_in_region(const CbFramebuffer *fb, int x0, int y0, int x1,
-                           int y1)
+/*******************************************************************************
+*
+* pixel_in_region - find a nonzero framebuffer pixel inside a region
+*
+* RETURNS: The first nonzero pixel value, or 0 when the region is empty.
+*/
+
+LOCAL int pixel_in_region
+    (
+    const CbFramebuffer *fb,   /* source framebuffer */
+    int x0,                    /* left edge */
+    int y0,                    /* top edge */
+    int x1,                    /* right edge */
+    int y1                     /* bottom edge */
+    )
     {
     int x, y;
     for (y = y0; y < y1; ++y)
@@ -190,7 +277,18 @@ static int pixel_in_region(const CbFramebuffer *fb, int x0, int y0, int x1,
     return 0;
     }
 
-static void put_frame_character(int row, int col, int character, int color)
+/*******************************************************************************
+*
+* put_frame_character - store a glyph and its color in the terminal frame
+*/
+
+LOCAL void put_frame_character
+    (
+    int row,                   /* terminal row */
+    int col,                   /* terminal column */
+    int character,             /* glyph to store */
+    int color                  /* glyph color */
+    )
     {
     if (row < 0 || row >= rows || col < 0 || col >= cols)
         return;
@@ -199,8 +297,16 @@ static void put_frame_character(int row, int col, int character, int color)
     new_ascii[row][col] = 1;
     }
 
-static void overlay_frame_rectangle(const CbFramebuffer *fb,
-                                    const CbFrameRect *rect)
+/*******************************************************************************
+*
+* overlay_frame_rectangle - overlay a recorded cabinet rectangle on the terminal frame
+*/
+
+LOCAL void overlay_frame_rectangle
+    (
+    const CbFramebuffer *fb,   /* source framebuffer */
+    const CbFrameRect *rect    /* recorded cabinet rectangle */
+    )
     {
     int left =
         canvas_left + (rect->x * canvas_cols + CB_FB_WIDTH / 2) / CB_FB_WIDTH;
@@ -211,7 +317,7 @@ static void overlay_frame_rectangle(const CbFramebuffer *fb,
         canvas_top + (rect->y * canvas_rows + CB_FB_HEIGHT / 2) / CB_FB_HEIGHT;
     int bottom = canvas_top +
                  ((rect->y + rect->height) * canvas_rows + CB_FB_HEIGHT / 2) /
-                     CB_FB_HEIGHT;
+                 CB_FB_HEIGHT;
     int horizontal = rect->role == CB_FRAME_MAJOR ? '=' : '-';
     int row, col;
 
@@ -284,7 +390,17 @@ static void overlay_frame_rectangle(const CbFramebuffer *fb,
     put_frame_character(bottom, right, '+', rect->color);
     }
 
-int cb_backend_start(void)
+/*******************************************************************************
+*
+* cb_backend_start - initialize terminal presentation and input
+*
+* RETURNS: 1 on success, otherwise 0.
+*/
+
+int cb_backend_start
+    (
+    void
+    )
     {
     struct termios raw;
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO))
@@ -310,19 +426,38 @@ int cb_backend_start(void)
     return 1;
     }
 
-CbFrameStyle cb_backend_frame_style(void)
+/*******************************************************************************
+*
+* cb_backend_frame_style - report the terminal cabinet frame style
+*
+* RETURNS: CB_FRAME_SEMANTIC.
+*/
+
+CbFrameStyle cb_backend_frame_style
+    (
+    void
+    )
     {
     return CB_FRAME_SEMANTIC;
     }
 
-void cb_backend_present(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* cb_backend_present - convert a framebuffer into terminal output
+*/
+
+void cb_backend_present
+    (
+    const CbFramebuffer *fb    /* framebuffer to present */
+    )
     {
     static const unsigned char bits[4][2] = {
-        {1, 8}, {2, 16}, {4, 32}, {64, 128}};
+            {1, 8}, {2, 16}, {4, 32}, {64, 128}
+        };
     int row, col, dx, dy, current_color = -1;
     flush_pending_output();
     if (output_length)
-        return; /* terminal is behind; preserve input latency */
+        return;                /* terminal is behind; preserve input latency */
     update_size();
     output_append("\033[?2026h", 8);
     if (resize_pending)
@@ -388,7 +523,7 @@ void cb_backend_present(const CbFramebuffer *fb)
         last_col = canvas_left +
                    ((run->x + run->advance * run->length) * canvas_cols +
                     CB_FB_WIDTH - 1) /
-                       CB_FB_WIDTH -
+                   CB_FB_WIDTH -
                    1;
         first_row =
             canvas_top + (run->y - run->ascent) * canvas_rows / CB_FB_HEIGHT;
@@ -498,7 +633,17 @@ void cb_backend_present(const CbFramebuffer *fb)
     flush_pending_output();
     }
 
-static int read_key(void)
+/*******************************************************************************
+*
+* read_key - read and decode pending terminal input
+*
+* RETURNS: A key code, or -1 when input is unavailable.
+*/
+
+LOCAL int read_key
+    (
+    void
+    )
     {
     static int escape_state;
     unsigned char key;
@@ -529,7 +674,19 @@ static int read_key(void)
     return -1;
     }
 
-int cb_backend_poll(char *key, int *x, int *y)
+/*******************************************************************************
+*
+* cb_backend_poll - poll terminal input and update the joystick position
+*
+* RETURNS: Nonzero when a key event was reported, otherwise zero.
+*/
+
+int cb_backend_poll
+    (
+    char *key,                 /* output key for a reported event */
+    int *x,                    /* output joystick x coordinate */
+    int *y                     /* output joystick y coordinate */
+    )
     {
     int input;
     int event_found = 0;
@@ -548,7 +705,7 @@ int cb_backend_poll(char *key, int *x, int *y)
         }
     while ((input = read_key()) >= 0)
         switch (input)
-            {
+        {
         case 0x141:
             left_tread = right_tread = digital_controls = 0;
             control_y -= 22;
@@ -626,7 +783,7 @@ int cb_backend_poll(char *key, int *x, int *y)
             break;
         default:
             break;
-            }
+        }
     if (digital_controls)
         {
         control_x = 500 + (right_tread - left_tread) * 110;
@@ -647,7 +804,16 @@ int cb_backend_poll(char *key, int *x, int *y)
     return event_found;
     }
 
-void cb_backend_set_position(int x, int y)
+/*******************************************************************************
+*
+* cb_backend_set_position - set the terminal joystick coordinates
+*/
+
+void cb_backend_set_position
+    (
+    int x,                     /* joystick x coordinate */
+    int y                      /* joystick y coordinate */
+    )
     {
     control_x = x;
     control_y = y;
@@ -655,20 +821,46 @@ void cb_backend_set_position(int x, int y)
     left_tread_deadline = right_tread_deadline = 0;
     left_tread_last_key = right_tread_last_key = 0;
     }
-void cb_backend_audio_event(CbAudioEvent event, float intensity)
+/*******************************************************************************
+*
+* cb_backend_audio_event - accept a sound event on the silent terminal backend
+*/
+
+void cb_backend_audio_event
+    (
+    CbAudioEvent event,        /* requested sound event */
+    float intensity            /* requested intensity */
+    )
     {
     (void)intensity;
     if (audio_enabled && event == CB_AUDIO_ALERT && terminal_active)
         (void)write(STDOUT_FILENO, "\a", 1);
     }
 
-void cb_backend_audio_set(CbAudioParameter parameter, float value)
+/*******************************************************************************
+*
+* cb_backend_audio_set - accept a control value on the silent terminal backend
+*/
+
+void cb_backend_audio_set
+    (
+    CbAudioParameter parameter, /* requested audio control */
+    float value                 /* requested value */
+    )
     {
     if (parameter == CB_AUDIO_ENABLED)
         audio_enabled = value != 0.0f;
     }
 
-void cb_backend_wait_for_key(char wanted)
+/*******************************************************************************
+*
+* cb_backend_wait_for_key - wait for matching terminal input
+*/
+
+void cb_backend_wait_for_key
+    (
+    char wanted                /* requested key, or zero for any key */
+    )
     {
     for (;;)
         {

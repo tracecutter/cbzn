@@ -1,12 +1,30 @@
 #include "private/audio/audio.h"
 #include "private/port/presentation.h"
 
-void audioEventEmit(CbAudioEvent event, float intensity)
+/*******************************************************************************
+*
+* audioEventEmit - send a one-shot sound event to the active backend
+*/
+
+void audioEventEmit
+    (
+    CbAudioEvent event,        /* sound event */
+    float intensity            /* event intensity */
+    )
     {
     cb_backend_audio_event(event, intensity);
     }
 
-void audioParamSet(CbAudioParameter parameter, float value)
+/*******************************************************************************
+*
+* audioParamSet - send a continuous audio control to the active backend
+*/
+
+void audioParamSet
+    (
+    CbAudioParameter parameter, /* audio control */
+    float value                 /* control value */
+    )
     {
     cb_backend_audio_set(parameter, value);
     }

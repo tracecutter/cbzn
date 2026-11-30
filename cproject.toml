@@ -31,7 +31,7 @@ linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
 
 # Reserved for tool configuration. Existing style and lint settings stay in
 # their current files and Make recipes until we define how to consume these.
-[tool.clang-format]
+[tool.uncrustify]
 
 [tool.clang-tidy]
 

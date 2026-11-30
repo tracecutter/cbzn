@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * cbzone_scores.c
  *  -- Todd W Mummert, December 1990, CMU
@@ -44,8 +44,17 @@
 extern int errno;
 int x, y, ydelta;
 
-void scoreLineScreenPrint(pText, output) /* Print to the game screen. */
-    char *pText;
+/*******************************************************************************
+*
+* scoreLineScreenPrint - draw a score line in the game window
+*/
+
+void scoreLineScreenPrint
+    (
+    pText,                     /* line to display */
+    output                     /* output flag from the shared printer interface */
+    )                          /* Print to the game screen. */
+char *pText;
 Bool output;
     {
     (void)output;
@@ -53,16 +62,34 @@ Bool output;
     y += ydelta;
     }
 
-void scoreLineTerminalPrint(pText, output) /* print to the parent tty   */
-    char *pText;
+/*******************************************************************************
+*
+* scoreLineTerminalPrint - print a score line when terminal output is enabled
+*/
+
+void scoreLineTerminalPrint
+    (
+    pText,                     /* line to display */
+    output                     /* whether terminal output is enabled */
+    )                          /* print to the parent tty   */
+char *pText;
 Bool output;
     {
     if (output)
         printf("%s\n", pText);
     }
 
-void scorePromptWait(pText, c) /* print a string and then */
-    char *pText;               /* wait for a character c  */
+/*******************************************************************************
+*
+* scorePromptWait - draw a prompt and wait for a key
+*/
+
+void scorePromptWait
+    (
+    pText,                     /* prompt text */
+    c                          /* key to wait for, or zero for any key */
+    )                          /* print a string and then */
+char *pText;                   /* wait for a character c  */
 char c;                        /* to be pressed.  If c==0 */
     {                          /* then any keypress will  */
     y += ydelta;               /* do.                     */
@@ -70,7 +97,17 @@ char c;                        /* to be pressed.  If c==0 */
     waitforkey(c);
     }
 
-LONG scoresProcess(score)
+/*******************************************************************************
+*
+* scoresProcess - display the score table and process a completed game
+*
+* RETURNS: 0 on completion, or 1 when the score table cannot be processed.
+*/
+
+LONG scoresProcess
+    (
+    score                      /* game score, or a negative value to display the table only */
+    )
 LONG score;
     {
     struct score_struct
@@ -99,7 +136,8 @@ LONG score;
     Bool file_writeable = False;
     Bool practice = opt->practice;
     struct passwd *pPasswd;
-    void (*pScoreLinePrint)();
+    void (*pScoreLinePrint)
+    ();
 
     version[0] = '\0';
     if (score < 0)
@@ -152,9 +190,9 @@ LONG score;
         if (pScoreFile != NULL)
             fclose(pScoreFile);
 
-    retry:
+retry:
         if (file_readable)
-            pScoreFile = fopen(buf, "r+"); /* okay, now open for update */
+            pScoreFile = fopen(buf, "r+");  /* okay, now open for update */
         else
             pScoreFile = fopen(buf, "w");
 

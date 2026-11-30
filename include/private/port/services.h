@@ -8,9 +8,21 @@
  * random-number services directly. */
 typedef uint64_t CbTime;
 
-CbTime cb_os_now_us(void);
-void cb_os_sleep_us(CbTime duration);
-void cb_os_seed(unsigned long seed);
-long cb_os_random(void);
+CbTime cb_os_now_us
+    (
+    void
+    );
+void cb_os_sleep_us
+    (
+    CbTime duration
+    );
+void cb_os_seed
+    (
+    unsigned long seed
+    );
+long cb_os_random
+    (
+    void
+    );
 
 #endif

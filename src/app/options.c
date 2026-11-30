@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 #include <sys/ioctl.h>
 /*
  * cbzone_parseopts.c
@@ -15,7 +15,17 @@
  * yet another flag that specifies that motd is not to be read.
  */
 
-int helpFilePage(pFileName)
+/*******************************************************************************
+*
+* helpFilePage - display a legacy help file through the configured pager
+*
+* RETURNS: 0 after waiting for the pager, or 1 on a local setup failure.
+*/
+
+int helpFilePage
+    (
+    pFileName                  /* file name relative to the legacy help directory */
+    )
 char *pFileName;
     {
     char buf[100], *pPager, *getenv();
@@ -29,7 +39,7 @@ char *pFileName;
         {
         fclose(pFile);
         switch (fork())
-            {
+        {
         case 0:
             execl(pPager, pPager, buf, (char *)NULL);
             fprintf(stderr, "Exec of %s failed\n", pPager);
@@ -40,7 +50,7 @@ char *pFileName;
         default:
             wait(0);
             break;
-            }
+        }
         }
     else
         {
@@ -50,7 +60,17 @@ char *pFileName;
     return 0;
     }
 
-int optionIntParse(pText)
+/*******************************************************************************
+*
+* optionIntParse - parse an integer option argument
+*
+* RETURNS: The parsed integer. An invalid argument terminates the program.
+*/
+
+int optionIntParse
+    (
+    pText                      /* option argument text */
+    )
 char *pText;
     {
     char rest[100];
@@ -85,7 +105,15 @@ extern const char cbzone_doc_scoring[];
 
 static int help_width = 80;
 
-static void helpWidthSet(void)
+/*******************************************************************************
+*
+* helpWidthSet - choose a width for wrapped command-line help
+*/
+
+LOCAL void helpWidthSet
+    (
+    void
+    )
     {
     const char *columns = getenv("COLUMNS");
     long value = columns ? strtol(columns, NULL, 10) : 0;
@@ -97,8 +125,17 @@ static void helpWidthSet(void)
         help_width = value > 100 ? 100 : (int)value;
     }
 
-static void helpWrappedTextPrint(const char *first_prefix,
-                                 const char *next_prefix, const char *text)
+/*******************************************************************************
+*
+* helpWrappedTextPrint - print text wrapped to the help width
+*/
+
+LOCAL void helpWrappedTextPrint
+    (
+    const char *first_prefix,  /* prefix for the first line */
+    const char *next_prefix,   /* prefix for continuation lines */
+    const char *text           /* text to wrap */
+    )
     {
     const char *word = text;
     int column = (int)strlen(first_prefix);
@@ -139,13 +176,30 @@ static void helpWrappedTextPrint(const char *first_prefix,
     putchar('\n');
     }
 
-static void helpParagraphPrint(const char *text)
+/*******************************************************************************
+*
+* helpParagraphPrint - print a wrapped help paragraph
+*/
+
+LOCAL void helpParagraphPrint
+    (
+    const char *text           /* paragraph text */
+    )
     {
     helpWrappedTextPrint("", "", text);
     putchar('\n');
     }
 
-static void helpOptionPrint(const char *name, const char *description)
+/*******************************************************************************
+*
+* helpOptionPrint - print a command-line option and its description
+*/
+
+LOCAL void helpOptionPrint
+    (
+    const char *name,          /* option label */
+    const char *description    /* option description */
+    )
     {
     char first[64];
     if (help_width < 48)
@@ -158,20 +212,47 @@ static void helpOptionPrint(const char *name, const char *description)
     helpWrappedTextPrint(first, "                    ", description);
     }
 
-static void helpInstructionPrint(const char *name, const char *description)
+/*******************************************************************************
+*
+* helpInstructionPrint - print a labeled cabinet instruction
+*/
+
+LOCAL void helpInstructionPrint
+    (
+    const char *name,          /* instruction label */
+    const char *description    /* instruction text */
+    )
     {
     helpWrappedTextPrint("  ", "  ", name);
     helpWrappedTextPrint("    ", "    ", description);
     putchar('\n');
     }
 
-static const char *programBasenameGet(const char *path)
+/*******************************************************************************
+*
+* programBasenameGet - locate the executable name within a path
+*
+* RETURNS: A pointer into the supplied string at its final path component.
+*/
+
+LOCAL const char *programBasenameGet
+    (
+    const char *path           /* path supplied as the executable name */
+    )
     {
     const char *slash = strrchr(path, '/');
     return slash ? slash + 1 : path;
     }
 
-static void helpControlsPrint(void)
+/*******************************************************************************
+*
+* helpControlsPrint - print the control bindings in command-line help
+*/
+
+LOCAL void helpControlsPrint
+    (
+    void
+    )
     {
     printf("Controls:\n");
 #ifdef CBZONE_TERMINAL
@@ -204,7 +285,15 @@ static void helpControlsPrint(void)
     putchar('\n');
     }
 
-static void helpPrint(const char *program)
+/*******************************************************************************
+*
+* helpPrint - print command-line help
+*/
+
+LOCAL void helpPrint
+    (
+    const char *program        /* executable name or path */
+    )
     {
     helpWidthSet();
     printf("Usage: %s [options]\n\n", programBasenameGet(program));
@@ -213,18 +302,18 @@ static void helpPrint(const char *program)
 #elif defined(CBZONE_STEREO) && defined(CBZONE_MACOS)
     helpParagraphPrint("Backend: native macOS side-by-side stereo");
     helpParagraphPrint(
-        "With an extended display, the first non-main screen is "
-        "covered with an aspect-correct SBS image suitable for a "
-        "3D TV. With one display, a resizable development window "
-        "is used instead.");
+                       "With an extended display, the first non-main screen is "
+                       "covered with an aspect-correct SBS image suitable for a "
+                       "3D TV. With one display, a resizable development window "
+                       "is used instead.");
 #elif defined(CBZONE_MACOS)
     helpParagraphPrint("Backend: native macOS Cocoa window");
 #elif defined(CBZONE_TERMINAL)
     helpParagraphPrint(
-        "Backend: interactive UTF-8 terminal using Unicode Braille "
-        "graphics");
+                       "Backend: interactive UTF-8 terminal using Unicode Braille "
+                       "graphics");
     helpParagraphPrint(
-        "A terminal size of 120 by 42 cells or larger is recommended.");
+                       "A terminal size of 120 by 42 cells or larger is recommended.");
 #else
     helpParagraphPrint("Backend: X11");
 #endif
@@ -272,7 +361,17 @@ static void helpPrint(const char *program)
     helpInstructionPrint("Scoring and bonus tanks", cbzone_doc_scoring);
     }
 
-void optionsParse(argc, argv, status) int argc;
+/*******************************************************************************
+*
+* optionsParse - apply command-line options and handle informational requests
+*/
+
+void optionsParse
+    (
+    argc,                      /* number of command-line arguments */
+    argv,                      /* command-line argument vector */
+    status                     /* whether to apply game configuration after parsing */
+    ) int argc;
 char *argv[];
 Bool status;
     {
@@ -288,7 +387,8 @@ Bool status;
         "-scores",  "-original",        "-version",
         "-help",    "-nooutput",        "-mono",
         "-cursor",  "-defaultcolormap", "-nofullscreen",
-        "-p",       "--play",           "--help"};
+        "-p",       "--play",           "--help"
+        };
 
     for (argc--, argv++; argc > 0; argc--, argv++)
         {
@@ -306,73 +406,73 @@ Bool status;
             argv++;
             }
         switch (ixOption)
-            {
-        case 0: /* xrm */
+        {
+        case 0:                /* xrm */
             break;
-        case 1: /* delay */
+        case 1:                /* delay */
             opt->delay = optionIntParse(*argv);
             break;
-        case 2: /* blocks*/
+        case 2:                /* blocks*/
             opt->mblocks = optionIntParse(*argv);
             break;
-        case 3: /* landers */
+        case 3:                /* landers */
             opt->mlanders = optionIntParse(*argv);
             opt->original = False;
             break;
-        case 4: /* tanks */
+        case 4:                /* tanks */
             opt->mtanks = optionIntParse(*argv);
             opt->original = False;
             break;
-        case 5: /* missiles */
+        case 5:                /* missiles */
             opt->mmissiles = optionIntParse(*argv);
             opt->original = False;
             break;
-        case 6: /* salvos */
+        case 6:                /* salvos */
             opt->msalvos = optionIntParse(*argv);
             break;
-        case 7: /* copter practice */
+        case 7:                /* copter practice */
             opt->copters = True;
             opt->original = False;
             break;
-        case 8: /* quiet mode */
+        case 8:                /* quiet mode */
             opt->loud = False;
             break;
-        case 9: /* scores only */
+        case 9:                /* scores only */
             opt->scores = True;
             break;
-        case 10: /* original */
+        case 10:               /* original */
             opt->original = True;
             break;
-        case 11: /* version */
+        case 11:               /* version */
             opt->version = True;
             break;
-        case 12: /* help */
+        case 12:               /* help */
             opt->help = True;
             break;
-        case 13: /* nooutput */
+        case 13:               /* nooutput */
             opt->output = False;
             break;
-        case 14: /* monocolor */
+        case 14:               /* monocolor */
             opt->mono = True;
             break;
-        case 15: /* cursor */
+        case 15:               /* cursor */
             opt->cursor = True;
             break;
-        case 16: /* default colormap */
+        case 16:               /* default colormap */
             opt->defaultcolormap = True;
             break;
-        case 17: /* fullscreen */
+        case 17:               /* fullscreen */
             opt->fullscreen = False;
             break;
-        case 18: /* short free-drive mode */
-        case 19: /* long free-drive mode */
+        case 18:               /* short free-drive mode */
+        case 19:               /* long free-drive mode */
             opt->play = True;
             opt->practice = True;
             break;
-        case 20: /* modern stdout help */
+        case 20:               /* modern stdout help */
             modern_help = True;
             break;
-            }
+        }
         }
 
     if (opt->scores || opt->help || opt->version || modern_help)

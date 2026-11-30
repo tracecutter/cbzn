@@ -15,7 +15,7 @@
 
 typedef struct
     {
-    int delay; /* the true delay will be delay * 0.012 */
+    int delay;                 /* the true delay will be delay * 0.012 */
     int mblocks;
     int mlanders;
     int mmissiles;
@@ -23,15 +23,15 @@ typedef struct
     int mtanks;
     int menemies;
     int mobjects;
-    int estart; /* indices into the object array */
+    int estart;                /* indices into the object array */
     int lstart;
     int sstart;
     int bstart;
-    Bool copters;  /* just helicopters        */
-    Bool loud;     /* to beep, or not to beep */
-    Bool practice; /* valid score?            */
-    Bool play;     /* free-drive, invulnerable player */
-    Bool output;   /* print messages to tty?  */
+    Bool copters;              /* just helicopters        */
+    Bool loud;                 /* to beep, or not to beep */
+    Bool practice;             /* valid score?            */
+    Bool play;                 /* free-drive, invulnerable player */
+    Bool output;               /* print messages to tty?  */
     Bool scores;
     Bool version;
     Bool help;
@@ -73,23 +73,24 @@ typedef struct
 typedef struct
     {
     int num;
-    void (*calc)();
+    void (*calc)
+    ();
     float *vars;
     } Method, *Methodp;
 
 typedef struct
-    {                 /* in the drawing contexts */
-    Coord3dp object;  /* this information will   */
-    int *pnum, *mnum; /* not change, therefore   */
-    Methodp methods;  /* we just need a pointer  */
-    int basecolor;    /* to the correct info     */
+    {                          /* in the drawing contexts */
+    Coord3dp object;           /* this information will   */
+    int *pnum, *mnum;          /* not change, therefore   */
+    Methodp methods;           /* we just need a pointer  */
+    int basecolor;             /* to the correct info     */
     } StaticDC, *StaticDCp;
 
 typedef struct
-    {              /* the information in this */
-    StaticDCp s;   /* block may change during */
-    int basecolor; /* a call to objDraw or */
-    Bool fades;    /* explode object          */
+    {                          /* the information in this */
+    StaticDCp s;               /* block may change during */
+    int basecolor;             /* a call to objDraw or */
+    Bool fades;                /* explode object          */
     Coord2d points[60];
 #ifdef CBZONE_STEREO
     Coord2d leftpoints[60];
@@ -105,39 +106,39 @@ typedef struct generic_s Generic;
 typedef Generic *Genericp;
 struct generic_s
     {
-    int type; /* uses the defines in */
+    int type;                  /* uses the defines in */
     int lntype;
-    int attr; /* cbzone_defs.h       */
+    int attr;                  /* cbzone_defs.h       */
 
-    float x; /* coordinates in 3 space */
+    float x;                   /* coordinates in 3 space */
     float y;
     float z;
-    float prox;      /* projection into player-centric */
-    float proy;      /* coordinates                    */
-    float azm;       /* direction we are pointing      */
-    float ca;        /* typically the sin and cos of   */
-    float sa;        /* the object's azm               */
-    float speed;     /* current speed                  */
-    float rotate;    /* current rotational speed       */
-    float range;     /* range from player */
-    float criticalx; /* critical distance */
-    float criticaly; /* critical distance */
+    float prox;                /* projection into player-centric */
+    float proy;                /* coordinates                    */
+    float azm;                 /* direction we are pointing      */
+    float ca;                  /* typically the sin and cos of   */
+    float sa;                  /* the object's azm               */
+    float speed;               /* current speed                  */
+    float rotate;              /* current rotational speed       */
+    float range;               /* range from player */
+    float criticalx;           /* critical distance */
+    float criticaly;           /* critical distance */
     float orientation;
 
-    int ecount; /* explosion or existance count   */
-    int ccount; /* cycle count (lander explosion) */
-    int pcount; /* plan count for movement plans  */
-    int bcount; /* how long we've been blocked    */
-    int fcount; /* how long since we've fired     */
+    int ecount;                /* explosion or existance count   */
+    int ccount;                /* cycle count (lander explosion) */
+    int pcount;                /* plan count for movement plans  */
+    int bcount;                /* how long we've been blocked    */
+    int fcount;                /* how long since we've fired     */
 
-    int pieces; /* # of pieces in the drawable    */
-    DC dc[5];   /* the drawing context            */
+    int pieces;                /* # of pieces in the drawable    */
+    DC dc[5];                  /* the drawing context            */
 
     /* now we need a method for associating a salvo with an object */
     /* since a salvo is another generic item, we just create a     */
     /* pointer to the first salvo owned by this object             */
     Genericp salvo;
-    int nsalvos; /* how many salvos do he have */
+    int nsalvos;               /* how many salvos do he have */
     };
 
 typedef struct

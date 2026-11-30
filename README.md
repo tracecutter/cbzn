@@ -90,6 +90,13 @@ The optional leading `-T` selects a named target in `cproject.toml`. All
 remaining arguments go directly to the game. Use a leading `--` to pass
 everything through without interpreting `-T`.
 
+Install Uncrustify before building (`brew install uncrustify` on macOS).
+Builds check the C and Objective-C source against `.uncrustify.cfg`.
+Use `make check-style` for a standalone check and `make reformat` to
+apply the style. Set `UNCRUSTIFY=/path/to/uncrustify` to select an
+alternate executable. `make check-lint` runs the separate Clang static
+analysis checks.
+
 The game core is compiled with Homebrew GCC and the small AppKit adapter with
 Apple Clang:
 

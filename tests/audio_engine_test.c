@@ -1,9 +1,21 @@
+#include "cpkg.h"
 #include "private/audio/engine.h"
 
 #include <math.h>
 #include <stdio.h>
 
-static int buffer_is_silent(const float *samples, unsigned int count)
+/*******************************************************************************
+*
+* buffer_is_silent - check a rendered sample buffer for silence
+*
+* RETURNS: 1 when every sample is zero, otherwise 0.
+*/
+
+LOCAL int buffer_is_silent
+    (
+    const float *samples,      /* samples to inspect */
+    unsigned int count         /* number of samples */
+    )
     {
     unsigned int i;
     for (i = 0; i < count; ++i)
@@ -12,12 +24,23 @@ static int buffer_is_silent(const float *samples, unsigned int count)
     return 1;
     }
 
-int main(void)
+/*******************************************************************************
+*
+* main - run audio engine regression checks
+*
+* RETURNS: Zero when the audio checks pass, otherwise nonzero.
+*/
+
+int main
+    (
+    void
+    )
     {
     static const CbAudioEvent pokey_events[] = {
         CB_AUDIO_WARNING,  CB_AUDIO_RADAR_BEEP, CB_AUDIO_BLOCKED,
         CB_AUDIO_BUMP,     CB_AUDIO_BONUS,      CB_AUDIO_SUPER_BONUS,
-        CB_AUDIO_GAME_OVER};
+        CB_AUDIO_GAME_OVER
+        };
     float samples[2048];
     float right[2048];
     float peak = 0.0f;
@@ -66,10 +89,10 @@ int main(void)
         if (distant_energy <= 0.0f || close_energy <= distant_energy)
             {
             fprintf(
-                stderr,
-                "audio engine test failed: missile did not grow with proximity "
-                "(distant energy %.6f, close energy %.6f)\n",
-                distant_energy, close_energy);
+                    stderr,
+                    "audio engine test failed: missile did not grow with proximity "
+                    "(distant energy %.6f, close energy %.6f)\n",
+                    distant_energy, close_energy);
             return 1;
             }
         audioEngineParamSet(CB_AUDIO_MISSILE_LEVEL, 0.0f);
@@ -83,8 +106,8 @@ int main(void)
     if (peak < 0.01f)
         {
         fprintf(
-            stderr,
-            "audio engine test failed: shell event produced no audible PCM\n");
+                stderr,
+                "audio engine test failed: shell event produced no audible PCM\n");
         return 1;
         }
 
@@ -100,7 +123,7 @@ int main(void)
     if (peak < 0.01f)
         {
         fprintf(stderr, "audio engine test failed: saucer flight produced no "
-                        "audible PCM\n");
+                "audible PCM\n");
         return 1;
         }
     audioEngineParamSet(CB_AUDIO_SAUCER_LEVEL, 0.0f);
@@ -114,8 +137,8 @@ int main(void)
     if (peak < 0.01f)
         {
         fprintf(
-            stderr,
-            "audio engine test failed: saucer destruction produced no PCM\n");
+                stderr,
+                "audio engine test failed: saucer destruction produced no PCM\n");
         return 1;
         }
         {
@@ -145,9 +168,9 @@ int main(void)
         if (peak > 0.01f)
             {
             fprintf(
-                stderr,
-                "audio engine test failed: saucer destruction continued after "
-                "gameplay removed the saucer\n");
+                    stderr,
+                    "audio engine test failed: saucer destruction continued after "
+                    "gameplay removed the saucer\n");
             return 1;
             }
         }

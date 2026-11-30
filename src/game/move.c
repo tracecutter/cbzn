@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * cbzone_move.c
  *  -- Todd W Mummert, December 1990, CMU
@@ -13,7 +13,17 @@
  * an object that had to be static into the Generic structure.
  */
 
-void worldPopulate(pObjs, missilerun, score) Genericp pObjs;
+/*******************************************************************************
+*
+* worldPopulate - populate available world slots with game objects
+*/
+
+void worldPopulate
+    (
+    pObjs,                     /* world object array */
+    missilerun,                /* whether a missile run is active */
+    score                      /* current player score */
+    ) Genericp pObjs;
 Bool missilerun;
 LONG score;
     {
@@ -32,7 +42,7 @@ LONG score;
     for (pObj = pObjs; pObj < pObjs + opt->mobjects; pObj++)
         if (pObj->attr & STILL_THERE)
             switch (pObj->type)
-                {
+            {
             case IS_TANK:
                 nta++;
                 break;
@@ -48,7 +58,7 @@ LONG score;
             case IS_LANDER:
                 nla++;
                 break;
-                }
+            }
 
     if (pPlayer->attr & IS_ALIVE &&
         ((missilerun && nta + nsu == 0 && nmi + nco < opt->mmissiles) ||
@@ -206,7 +216,16 @@ LONG score;
             }
     }
 
-void supertankMove(pObj, pPlayer) Genericp pObj;
+/*******************************************************************************
+*
+* supertankMove - update a supertank for the current frame
+*/
+
+void supertankMove
+    (
+    pObj,                      /* supertank to update */
+    pPlayer                    /* player tank */
+    ) Genericp pObj;
 Genericp pPlayer;
     {
     int i;
@@ -375,7 +394,17 @@ Genericp pPlayer;
         }
     }
 
-void missileMove(pObj, pPlayer, first) Genericp pObj;
+/*******************************************************************************
+*
+* missileMove - update a guided missile for the current frame
+*/
+
+void missileMove
+    (
+    pObj,                      /* missile to update */
+    pPlayer,                   /* player tank */
+    first                      /* whether this is the first missile run */
+    ) Genericp pObj;
 Genericp pPlayer;
 Bool first;
     {
@@ -461,7 +490,16 @@ Bool first;
     pObj->rotate = delta;
     }
 
-void copterMove(pObj, pPlayer) Genericp pObj;
+/*******************************************************************************
+*
+* copterMove - update a helicopter for the current frame
+*/
+
+void copterMove
+    (
+    pObj,                      /* helicopter to update */
+    pPlayer                    /* player tank */
+    ) Genericp pObj;
 Genericp pPlayer;
     {
     float dx, dy, tazm, t1, t2, t3, cp, sp, dcp, dsp, cm, sm;
@@ -610,7 +648,16 @@ Genericp pPlayer;
         }
     }
 
-void tankMove(pObj, pPlayer) Genericp pObj;
+/*******************************************************************************
+*
+* tankMove - update a tank for the current frame
+*/
+
+void tankMove
+    (
+    pObj,                      /* tank to update */
+    pPlayer                    /* player tank */
+    ) Genericp pObj;
 Genericp pPlayer;
     {
     int i;
@@ -780,7 +827,16 @@ Genericp pPlayer;
         }
     }
 
-void saucerMove(pObj, pPlayer) Genericp pObj;
+/*******************************************************************************
+*
+* saucerMove - update a saucer for the current frame
+*/
+
+void saucerMove
+    (
+    pObj,                      /* saucer to update */
+    pPlayer                    /* player tank */
+    ) Genericp pObj;
 Genericp pPlayer;
     {
     float dx, dy, theta;

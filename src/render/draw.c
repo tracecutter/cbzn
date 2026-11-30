@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * c_draw.c
  * Todd W Mummert, CMU, January 1991
@@ -10,7 +10,19 @@
  * this routine is for points which cannot change their bearing and have
  * no moving parts; i.e., blocks.
  */
-void objFixedProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* objFixedProject - project a fixed object into the view
+*/
+
+void objFixedProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* object to project */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -47,7 +59,19 @@ Genericp pObj, pPlayer;
  * this routine is for points which may change their bearing, but do not
  * have moving parts.
  */
-void objHeadingProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* objHeadingProject - project an object using its heading
+*/
+
+void objHeadingProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* object to project */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -87,14 +111,24 @@ Genericp pObj, pPlayer;
 
 /* REX0..REX7: the Buzz Bomber's eight-frame expanding exhaust-dot ring.
  * This is visual state only; ecount already advances once per game frame. */
-static void missileExhaustProject(pDc, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* missileExhaustProject - project the missile exhaust ring
+*/
+
+LOCAL void missileExhaustProject
+    (
+    pDc,                       /* drawing context */
+    pObj,                      /* missile to project */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Genericp pObj, pPlayer;
     {
     static const short cardinal[] = {13, 25, 38, 50, 63, 75, 88, 100};
     static const short diagonal[] = {9, 18, 27, 36, 44, 53, 66, 71};
     static const short height[] = {-45, -50, -55, -60, -65, -70, -75, -80};
     static const signed char unit[][2] = {{0, 1},  {1, 1},   {1, 0},  {1, -1},
-                                          {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}};
+                                              {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}};
     int phase = pObj->ecount & 7;
     int i;
     float csa = cos(pObj->azm), ssa = sin(pObj->azm);
@@ -139,7 +173,19 @@ Genericp pObj, pPlayer;
  * but have moving parts which rotate around the center of the
  * object.
  */
-void objSpinProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* objSpinProject - project a rotating object part
+*/
+
+void objSpinProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* object to project */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -184,7 +230,19 @@ Genericp pObj, pPlayer;
  * and have moving parts which do not rotate around the center of the
  * object.  an example is the offset radar dish of the normal tanks.
  */
-void objOffsetPartProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* objOffsetPartProject - project a part with its own position offset
+*/
+
+void objOffsetPartProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* object to project */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -231,7 +289,15 @@ Genericp pObj, pPlayer;
  * draw plines and mlines
  *
  */
-void objVectorsDraw(pDc) DCp pDc;
+/*******************************************************************************
+*
+* objVectorsDraw - draw projected object vectors
+*/
+
+void objVectorsDraw
+    (
+    pDc                        /* drawing context with projected points */
+    ) DCp pDc;
     {
     Coord2dp point;
     int *i;
@@ -262,7 +328,15 @@ void objVectorsDraw(pDc) DCp pDc;
 
 /* Remove cached vectors without calculating or drawing replacements.  The
  * frame loop does this before restoring persistent background geometry. */
-void objErase(pObj) Genericp pObj;
+/*******************************************************************************
+*
+* objErase - erase an object's previous drawing
+*/
+
+void objErase
+    (
+    pObj                       /* object to erase */
+    ) Genericp pObj;
     {
     DCp pDc = &pObj->dc[0];
 
@@ -279,7 +353,16 @@ void objErase(pObj) Genericp pObj;
         }
     }
 
-void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
+/*******************************************************************************
+*
+* objDraw - project and draw an object
+*/
+
+void objDraw
+    (
+    pObj,                      /* object to draw */
+    pPlayer                    /* player viewpoint */
+    ) Genericp pObj, pPlayer;
     {
     static Coord3d cube[] = {-40, 40,  -40, -40, 40,  40,  40,  40,  40,  40,
                              40,  -40, -40, 40,  -40, -40, -40, -40, 40,  -40,
@@ -328,7 +411,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         0,   -20, 0,   0,   20,  0,   80, -20, 0,   40,  -40, 0,   -40,
         -40, 0,   -80, -20, 0,   0,   20, -57, -57, -20, -28, -28, -40,
         28,  28,  -40, 57,  57,  -20, 0,  0,   20,  57,  -57, -20, 28,
-        -28, -40, -28, 28,  -40, -57, 57, -20, 0,   0,   20};
+        -28, -40, -28, 28,  -40, -57, 57, -20, 0,   0,   20
+        };
     static int landerpnum[] = {21, 0};
     static int landermnum[] = {0};
     static float landervars[] = {0.996195, 0.087156};
@@ -356,7 +440,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         /* Seven blank-vector restarts, represented as independent segments. */
         0, 3, 18, 0, -6, 12, 5, -24, 6, -5, -24, 6, -9, -24, 0, -5, -24, -6, 5,
         -24, -6, 9, -24, 0, 9, -9, -21, 3, -3, -12, 3, 3, -11, 9, 9, -21, -9, 9,
-        -21, -3, 3, -11};
+        -21, -3, 3, -11
+        };
     static int missilepnum[] = {23, 6, 10, 0};
     static int missilemnum[] = {14, 0};
     static Method missilemethods[] = {53,  objHeadingProject, NULL, 0, NULL,
@@ -364,7 +449,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
     static int missileexhaustpnum[] = {0};
     static int missileexhaustmnum[] = {16, 0};
     static StaticDC missileexhaustdc = {
-        NULL, missileexhaustpnum, missileexhaustmnum, NULL, COLOR_MISSILE};
+        NULL, missileexhaustpnum, missileexhaustmnum, NULL, COLOR_MISSILE
+        };
 
     static Coord3d copter[] = {
         6,   100, 30,   -6,   -100, 30,   6,   -100, 30,   -6,  100, 30,   6,
@@ -379,13 +465,15 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         -14, 40,  -40,  -14,  44,   -36,  14,  -30,  -40,  14,  40,  -40,  14,
         40,  -40, 14,   44,   -36,  -10,  -34, -14,  -4,   -22, 16,  10,   -34,
         -14, 4,   -22,  16,   0,    22,   16,  0,    60,   -14, -14, 34,   -34,
-        -26, 34,  -14,  -26,  34,   -14,  -4,  20,   16};
+        -26, 34,  -14,  -26,  34,   -14,  -4,  20,   16
+        };
     static int copterpnum[] = {5, 11, 19, 0};
     static int coptermnum[] = {10, 10, 0};
     static float coptervars[] = {0.819152, 0.573576};
     static Method coptermethods[] = {
         5, objSpinProject, coptervars, 50, objHeadingProject, NULL,
-        0, NULL,           NULL};
+        0, NULL,           NULL
+        };
 
     static Coord3d super[] = {
         3,   55,  -6,  3,   55,  0,   -3,  55,  0,   -3,  55,  -6,  3,   55,
@@ -396,7 +484,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         -52, 28,  3,   -17, 0,   3,   55,  0,   -3,  -17, 0,   -3,  55,  0,
         3,   -8,  -6,  3,   55,  -6,  -3,  -8,  -6,  -3,  55,  -6,  11,  -60,
         4,   -11, -60, 4,   11,  -25, 4,   -11, -25, 4,   -30, -60, -6,  30,
-        -60, -6,  -30, -60, -40, 30,  -60, -40};
+        -60, -6,  -30, -60, -40, 30,  -60, -40
+        };
     static int superpnum[] = {5, 9, 8, 0};
     static int supermnum[] = {2, 8, 4, 4, 0};
     static Method supermethods[] = {40, objHeadingProject, NULL, 0, NULL, NULL};
@@ -413,7 +502,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         -40, 30,  37,  -40, 5,   -40, 10,  5,   -40, 13,  3,   4,   3,
         3,   60,  3,   -3,  4,   3,   -3,  60,  3,   -3,  19,  -3,  -3,
         60,  -3,  3,   19,  -3,  3,   60,  -3,  35,  -60, -10, -35, -60,
-        -10, 35,  60,  -20, -35, 60,  -20, -30, -53, -40, -30, 37,  -40};
+        -10, 35,  60,  -20, -35, 60,  -20, -30, -53, -40, -30, 37,  -40
+        };
     static int tankpnum[] = {9, 5, 12, 10, 0};
     static int tankmnum[] = {2, 8, 6, 0};
     static float tankvars[] = {0.996195, 0.087156, 5, -40};
@@ -437,7 +527,8 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
         lander,  landerpnum,  landermnum,  landermethods,  COLOR_LANDER,
         salvo,   salvopnum,   salvomnum,   salvomethods,   COLOR_ESALVO,
         rock1,   rock1pnum,   rock1mnum,   rock1methods,   COLOR_PYRAMID,
-        rock2,   rock2pnum,   rock2mnum,   rock2methods,   COLOR_CUBE};
+        rock2,   rock2pnum,   rock2mnum,   rock2methods,   COLOR_CUBE
+        };
 
     int color, i;
     DCp pDc;
@@ -459,7 +550,7 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
             }
 
         switch (pObj->type)
-            {
+        {
         case IS_CUBE:
         case IS_PYRAMID:
         case IS_LANDER:
@@ -477,7 +568,7 @@ void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
             else
                 pDc->basecolor = COLOR_ESALVO;
             break;
-            }
+        }
         }
 
     if (pDc->seen)

@@ -1,3 +1,4 @@
+#include "cpkg.h"
 #include "private/port/presentation.h"
 
 #include <stdint.h>
@@ -10,7 +11,17 @@ static unsigned int frames;
 static struct timespec started;
 static uint64_t audio_hash = UINT64_C(1469598103934665603);
 
-static long long elapsed_us(void)
+/*******************************************************************************
+*
+* elapsed_us - measure the time since the test backend started
+*
+* RETURNS: Elapsed time in microseconds.
+*/
+
+LOCAL long long elapsed_us
+    (
+    void
+    )
     {
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
@@ -18,13 +29,35 @@ static long long elapsed_us(void)
            (now.tv_nsec - started.tv_nsec) / 1000LL;
     }
 
-static uint64_t hash_byte(uint64_t hash, unsigned int value)
+/*******************************************************************************
+*
+* hash_byte - mix the low byte of a value into the checkpoint hash
+*
+* RETURNS: The updated hash.
+*/
+
+LOCAL uint64_t hash_byte
+    (
+    uint64_t hash,             /* current hash */
+    unsigned int value         /* value whose low byte is mixed */
+    )
     {
     hash ^= value & 0xffu;
     return hash * UINT64_C(1099511628211);
     }
 
-static uint64_t hash_int(uint64_t hash, int value)
+/*******************************************************************************
+*
+* hash_int - mix four bytes of an integer into the checkpoint hash
+*
+* RETURNS: The updated hash.
+*/
+
+LOCAL uint64_t hash_int
+    (
+    uint64_t hash,             /* current hash */
+    int value                  /* integer to mix */
+    )
     {
     unsigned int v = (unsigned int)value;
     int i;
@@ -36,7 +69,17 @@ static uint64_t hash_int(uint64_t hash, int value)
     return hash;
     }
 
-static uint64_t pixel_hash(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* pixel_hash - hash all framebuffer pixels
+*
+* RETURNS: The pixel checkpoint hash.
+*/
+
+LOCAL uint64_t pixel_hash
+    (
+    const CbFramebuffer *fb    /* framebuffer to inspect */
+    )
     {
     uint64_t hash = UINT64_C(1469598103934665603);
     int x, y;
@@ -47,7 +90,17 @@ static uint64_t pixel_hash(const CbFramebuffer *fb)
     return hash;
     }
 
-static uint64_t text_hash(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* text_hash - hash the recorded text runs
+*
+* RETURNS: The text checkpoint hash.
+*/
+
+LOCAL uint64_t text_hash
+    (
+    const CbFramebuffer *fb    /* framebuffer to inspect */
+    )
     {
     uint64_t hash = UINT64_C(1469598103934665603);
     int i, j;
@@ -70,7 +123,17 @@ static uint64_t text_hash(const CbFramebuffer *fb)
     return hash;
     }
 
-static uint64_t frame_hash(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* frame_hash - hash the recorded cabinet rectangles
+*
+* RETURNS: The cabinet checkpoint hash.
+*/
+
+LOCAL uint64_t frame_hash
+    (
+    const CbFramebuffer *fb    /* framebuffer to inspect */
+    )
     {
     uint64_t hash = UINT64_C(1469598103934665603);
     int i;
@@ -89,7 +152,17 @@ static uint64_t frame_hash(const CbFramebuffer *fb)
     return hash;
     }
 
-static uint64_t tanks_hash(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* tanks_hash - hash the remaining tank indicator state
+*
+* RETURNS: The tank indicator checkpoint hash.
+*/
+
+LOCAL uint64_t tanks_hash
+    (
+    const CbFramebuffer *fb    /* framebuffer to inspect */
+    )
     {
     uint64_t hash = UINT64_C(1469598103934665603);
     hash = hash_int(hash, fb->tanks_remaining);
@@ -98,7 +171,15 @@ static uint64_t tanks_hash(const CbFramebuffer *fb)
     return hash;
     }
 
-static void print_checkpoint(const CbFramebuffer *fb)
+/*******************************************************************************
+*
+* print_checkpoint - print render and audio hashes for the current frame
+*/
+
+LOCAL void print_checkpoint
+    (
+    const CbFramebuffer *fb    /* framebuffer to inspect */
+    )
     {
     printf("frame %u pixels %016llx\n", frames,
            (unsigned long long)pixel_hash(fb));
@@ -111,7 +192,16 @@ static void print_checkpoint(const CbFramebuffer *fb)
     printf("frame %u audio %016llx\n", frames, (unsigned long long)audio_hash);
     }
 
-static void check_horizon(const CbFramebuffer *fb, const char *eye)
+/*******************************************************************************
+*
+* check_horizon - verify the drawn horizon is continuous
+*/
+
+LOCAL void check_horizon
+    (
+    const CbFramebuffer *fb,   /* framebuffer to inspect */
+    const char *eye            /* eye label for diagnostics */
+    )
     {
     int x;
     /* Reset/death transitions may intentionally present a cleared viewport.
@@ -124,25 +214,54 @@ static void check_horizon(const CbFramebuffer *fb, const char *eye)
         if (!fb->pixels[260][x])
             {
             fprintf(
-                stderr,
-                "render smoke test failed: frame %u %s horizon has a gap at "
-                "x=%d\n",
-                frames, eye, x);
+                    stderr,
+                    "render smoke test failed: frame %u %s horizon has a gap at "
+                    "x=%d\n",
+                    frames, eye, x);
             exit(1);
             }
     }
 
-int cb_backend_start(void)
+/*******************************************************************************
+*
+* cb_backend_start - start the render test timer
+*
+* RETURNS: 1 to report successful backend startup.
+*/
+
+int cb_backend_start
+    (
+    void
+    )
     {
     clock_gettime(CLOCK_MONOTONIC, &started);
     return 1;
     }
-CbFrameStyle cb_backend_frame_style(void)
+/*******************************************************************************
+*
+* cb_backend_frame_style - select vector cabinet frames for the render test
+*
+* RETURNS: CB_FRAME_VECTOR.
+*/
+
+CbFrameStyle cb_backend_frame_style
+    (
+    void
+    )
     {
     return CB_FRAME_VECTOR;
     }
 
-static void present_frame(const CbFramebuffer *right, const CbFramebuffer *left)
+/*******************************************************************************
+*
+* present_frame - check a frame and emit scheduled checkpoints
+*/
+
+LOCAL void present_frame
+    (
+    const CbFramebuffer *right, /* primary framebuffer */
+    const CbFramebuffer *left   /* left framebuffer, or NULL for mono */
+    )
     {
     frames++;
     check_horizon(right, "right-eye");
@@ -170,20 +289,48 @@ static void present_frame(const CbFramebuffer *right, const CbFramebuffer *left)
         }
     }
 
-void cb_backend_present(const CbFramebuffer *framebuffer)
+/*******************************************************************************
+*
+* cb_backend_present - check a mono render test frame
+*/
+
+void cb_backend_present
+    (
+    const CbFramebuffer *framebuffer /* framebuffer to inspect */
+    )
     {
     present_frame(framebuffer, NULL);
     }
 
 #ifdef CBZONE_STEREO
-void cb_backend_present_stereo(const CbFramebuffer *left,
-                               const CbFramebuffer *right)
+/*******************************************************************************
+*
+* cb_backend_present_stereo - check both eye buffers for a render test frame
+*/
+
+void cb_backend_present_stereo
+    (
+    const CbFramebuffer *left, /* left-eye framebuffer */
+    const CbFramebuffer *right /* right-eye framebuffer */
+    )
     {
     present_frame(right, left);
     }
 #endif
 
-int cb_backend_poll(char *key, int *x, int *y)
+/*******************************************************************************
+*
+* cb_backend_poll - supply scripted input to the render test
+*
+* RETURNS: 1 when a test key event was written, otherwise 0.
+*/
+
+int cb_backend_poll
+    (
+    char *key,                 /* output key for the scripted event */
+    int *x,                    /* output joystick x coordinate */
+    int *y                     /* output joystick y coordinate */
+    )
     {
     polls++;
     if (polls > 1)
@@ -204,25 +351,60 @@ int cb_backend_poll(char *key, int *x, int *y)
     return 0;
     }
 
-void cb_backend_set_position(int x, int y)
+/*******************************************************************************
+*
+* cb_backend_set_position - accept an unused cursor position in the test backend
+*/
+
+void cb_backend_set_position
+    (
+    int x,                     /* requested cursor x coordinate */
+    int y                      /* requested cursor y coordinate */
+    )
     {
     (void)x;
     (void)y;
     }
-void cb_backend_audio_event(CbAudioEvent event, float intensity)
+/*******************************************************************************
+*
+* cb_backend_audio_event - add a sound event to the audio checkpoint
+*/
+
+void cb_backend_audio_event
+    (
+    CbAudioEvent event,        /* sound event */
+    float intensity            /* event intensity */
+    )
     {
     audio_hash = hash_int(audio_hash, 1);
     audio_hash = hash_int(audio_hash, event);
     audio_hash = hash_int(audio_hash, (int)(intensity * 1000.0f));
     }
 
-void cb_backend_audio_set(CbAudioParameter parameter, float value)
+/*******************************************************************************
+*
+* cb_backend_audio_set - add an audio parameter update to the checkpoint
+*/
+
+void cb_backend_audio_set
+    (
+    CbAudioParameter parameter, /* audio control */
+    float value                 /* control value */
+    )
     {
     audio_hash = hash_int(audio_hash, 2);
     audio_hash = hash_int(audio_hash, parameter);
     audio_hash = hash_int(audio_hash, (int)(value * 1000.0f));
     }
-void cb_backend_wait_for_key(char wanted)
+/*******************************************************************************
+*
+* cb_backend_wait_for_key - skip interactive key waits in the render test
+*/
+
+void cb_backend_wait_for_key
+    (
+    char wanted                /* requested key */
+    )
     {
     (void)wanted;
     }

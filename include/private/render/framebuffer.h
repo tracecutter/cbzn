@@ -58,25 +58,102 @@ typedef struct
 extern CbFramebuffer cb_framebuffer;
 extern CbFramebuffer cb_framebuffer_left;
 
-void fbSelect(CbFramebuffer *pFb);
-void fbClear(void);
-void fbDrawColorSet(int color);
-void fbTextColorSet(int color);
-void cb_fb_set_text_font(int font);
-void fbClipRectSet(int x, int y, int width, int height);
-void fbClipActiveSet(int active);
-void fbLineDraw(int x0, int y0, int x1, int y1);
+void fbSelect
+    (
+    CbFramebuffer *pFb
+    );
+void fbClear
+    (
+    void
+    );
+void fbDrawColorSet
+    (
+    int color
+    );
+void fbTextColorSet
+    (
+    int color
+    );
+void cb_fb_set_text_font
+    (
+    int font
+    );
+void fbClipRectSet
+    (
+    int x,
+    int y,
+    int width,
+    int height
+    );
+void fbClipActiveSet
+    (
+    int active
+    );
+void fbLineDraw
+    (
+    int x0,
+    int y0,
+    int x1,
+    int y1
+    );
 #ifdef CBZONE_ANAGLYPH
 #define CB_FB_ANAGLYPH_NEAR 0x80
 #endif
-void fbRectDraw(int x, int y, int width, int height);
-void fbCabinetRectRecord(int x, int y, int width, int height, CbFrameRole role,
-                         int draw_pixels);
-void cb_fb_set_tanks_remaining(int count, int color, int active);
-void fbRectFill(int x, int y, int width, int height, int color);
-void cb_fb_xor_rectangle(int x, int y, int width, int height);
-void fbCircleDraw(int x, int y, int radius);
-void fbCircleFill(int x, int y, int radius);
-void fbTextDraw(int x, int y, const char *pText, int length);
+void fbRectDraw
+    (
+    int x,
+    int y,
+    int width,
+    int height
+    );
+void fbCabinetRectRecord
+    (
+    int x,
+    int y,
+    int width,
+    int height,
+    CbFrameRole role,
+    int draw_pixels
+    );
+void cb_fb_set_tanks_remaining
+    (
+    int count,
+    int color,
+    int active
+    );
+void fbRectFill
+    (
+    int x,
+    int y,
+    int width,
+    int height,
+    int color
+    );
+void cb_fb_xor_rectangle
+    (
+    int x,
+    int y,
+    int width,
+    int height
+    );
+void fbCircleDraw
+    (
+    int x,
+    int y,
+    int radius
+    );
+void fbCircleFill
+    (
+    int x,
+    int y,
+    int radius
+    );
+void fbTextDraw
+    (
+    int x,
+    int y,
+    const char *pText,
+    int length
+    );
 
 #endif

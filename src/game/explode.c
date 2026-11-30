@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * c_explode.c
  * Todd W Mummert, CMU, January 1991
@@ -16,7 +16,19 @@ static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
  * the standard routine for exploding pieces, which will not take
  * into account rotating objects.
  */
-void explosionPieceProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* explosionPieceProject - project a non-rotating explosion piece into the view
+*/
+
+void explosionPieceProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* exploding object */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -61,7 +73,19 @@ Genericp pObj, pPlayer;
  * the routine that is used for drawing the exploding
  * copter blade.
  */
-void explosionCopterBladeProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+/*******************************************************************************
+*
+* explosionCopterBladeProject - project a rotating helicopter blade into the view
+*/
+
+void explosionCopterBladeProject
+    (
+    pDc,                       /* drawing context */
+    pMethod,                   /* vector drawing method */
+    index,                     /* first model point */
+    pObj,                      /* exploding helicopter */
+    pPlayer                    /* player viewpoint */
+    ) DCp pDc;
 Methodp pMethod;
 int index;
 Genericp pObj, pPlayer;
@@ -114,7 +138,16 @@ Genericp pObj, pPlayer;
         }
     }
 
-void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
+/*******************************************************************************
+*
+* objExplosionUpdate - advance and draw an object explosion
+*/
+
+void objExplosionUpdate
+    (
+    pObj,                      /* exploding object */
+    pPlayer                    /* player viewpoint */
+    ) Genericp pObj, pPlayer;
     {
     static float vars0[] = {0.996195, 0.087156, 0.996195, 0.087156};
     static float vars1[] = {0.996195, -0.087156, 0.996195, -0.087156};
@@ -147,7 +180,8 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
     static StaticDC tankstaticdcs[] = {
         tank0, tank0pnum, tank0mnum, tank0methods, COLOR_TANK,
         tank1, tank1pnum, tank1mnum, tank1methods, COLOR_TANK,
-        tank2, tank2pnum, tank2mnum, tank2methods, COLOR_TANK};
+        tank2, tank2pnum, tank2mnum, tank2methods, COLOR_TANK
+        };
     static float *tankvars[] = {vars0, vars0, vars1};
     static float tankyoffsets[] = {0.0, 5.0, 32.0};
     static float tankzoffsets[] = {-25.0, 0.0, 0.0};
@@ -180,7 +214,8 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
     static StaticDC superstaticdcs[] = {
         super0, super0pnum, super0mnum, super0methods, COLOR_SUPER,
         super1, super1pnum, super1mnum, super1methods, COLOR_SUPER,
-        super2, super2pnum, super2mnum, super2methods, COLOR_SUPER};
+        super2, super2pnum, super2mnum, super2methods, COLOR_SUPER
+        };
     static float superyoffsets[] = {0.0, -12.0, 19.0};
     static float superzoffsets[] = {-25.0, -15.0, 0.0};
 
@@ -191,32 +226,37 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
     static int missile0pnum[] = {11, 0};
     static int missile0mnum[] = {0};
     static Method missile0methods[] = {
-        11, explosionPieceProject, NULL, 0, NULL, NULL};
+        11, explosionPieceProject, NULL, 0, NULL, NULL
+        };
     static Coord3d missile1[] = {15,  -30, -25, 0, 50, 0, 25,  -30, 0,
                                  15,  -30, 25,  0, 50, 0, -15, -30, -25,
                                  -25, -30, 0,   0, 50, 0, -15, -30, 25};
     static int missile1pnum[] = {9, 0};
     static int missile1mnum[] = {0};
     static Method missile1methods[] = {
-        9, explosionPieceProject, NULL, 0, NULL, NULL};
+        9, explosionPieceProject, NULL, 0, NULL, NULL
+        };
     static Coord3d missile2[] = {13,  -17, 11, 15,  -30, 5,   23, -38,
                                  -10, 23,  0,  -10, 13,  -17, 11};
     static int missile2pnum[] = {5, 0};
     static int missile2mnum[] = {0};
     static Method missile2methods[] = {
-        5, explosionPieceProject, NULL, 0, NULL, NULL};
+        5, explosionPieceProject, NULL, 0, NULL, NULL
+        };
     static Coord3d missile3[] = {-13, -17, 11, -15, -30, 5,   -23, -38,
                                  -10, -23, 0,  -10, -13, -17, 11};
     static int missile3pnum[] = {5, 0};
     static int missile3mnum[] = {0};
     static Method missile3methods[] = {
-        5, explosionPieceProject, NULL, 0, NULL, NULL};
+        5, explosionPieceProject, NULL, 0, NULL, NULL
+        };
 
     static StaticDC missilestaticdcs[] = {
         missile0, missile0pnum, missile0mnum, missile0methods, COLOR_MISSILE,
         missile1, missile1pnum, missile1mnum, missile1methods, COLOR_MISSILE,
         missile2, missile2pnum, missile2mnum, missile2methods, COLOR_MISSILE,
-        missile3, missile3pnum, missile3mnum, missile3methods, COLOR_MISSILE};
+        missile3, missile3pnum, missile3mnum, missile3methods, COLOR_MISSILE
+        };
     static float *missilevars[] = {vars0, vars0, vars1, vars1};
     static float missileyoffsets[] = {0.0, 0.0, 0.0, 0.0};
     static float missilezoffsets[] = {0.0, 0.0, -30.0, -30.0};
@@ -226,7 +266,8 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
     static int copter0pnum[] = {6, 0};
     static int copter0mnum[] = {0};
     static Method copter0methods[] = {
-        6, explosionCopterBladeProject, NULL, 0, NULL, NULL};
+        6, explosionCopterBladeProject, NULL, 0, NULL, NULL
+        };
     static Coord3d copter1[] = {0,   -32, -10, 7, 52,  -34, 10, 48,  -14,
                                 0,   -34, 0,   0, -52, 28,  0,  -62, 28,
                                 0,   -48, -10, 0, -32, -10, -7, 52,  -34,
@@ -242,7 +283,8 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
         4,   20,  16,  0,   22,  16,  -4,  20,  16,  -4,  -22, 16,  4,
         -22, 16,  4,   20,  16,  -10, -34, -14, -4,  -22, 16,  10,  -34,
         -14, 4,   -22, 16,  0,   22,  16,  0,   60,  -14, -14, 34,  -34,
-        -26, 34,  -14, -26, 34,  -14, -4,  20,  16};
+        -26, 34,  -14, -26, 34,  -14, -4,  20,  16
+        };
     static int copter2pnum[] = {19, 0};
     static int copter2mnum[] = {10, 0};
     static Method copter2methods[] = {29,  explosionPieceProject, NULL, 0, NULL,
@@ -251,20 +293,24 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
     static StaticDC copterstaticdcs[] = {
         copter0, copter0pnum, copter0mnum, copter0methods, COLOR_COPTER,
         copter1, copter1pnum, copter1mnum, copter1methods, COLOR_COPTER,
-        copter2, copter2pnum, copter2mnum, copter2methods, COLOR_COPTER};
+        copter2, copter2pnum, copter2mnum, copter2methods, COLOR_COPTER
+        };
     static float *coptervars[] = {vars2, vars0, vars1};
     static float copteryoffsets[] = {0.0, -82.0, 0.0};
     static float copterzoffsets[] = {30.0, 0.0, 0.0};
 
     static StaticDCp staticdcs[] = {
         NULL,           NULL, tankstaticdcs, superstaticdcs, missilestaticdcs,
-        copterstaticdcs};
+        copterstaticdcs
+        };
     static float *yoffsets[] = {
         NULL,          NULL, tankyoffsets, superyoffsets, missileyoffsets,
-        copteryoffsets};
+        copteryoffsets
+        };
     static float *zoffsets[] = {
         NULL,          NULL, tankzoffsets, superzoffsets, missilezoffsets,
-        copterzoffsets};
+        copterzoffsets
+        };
     static float **ppSpinParamsByType[] = {NULL,     NULL,        tankvars,
                                            tankvars, missilevars, coptervars};
     static float gravity = 1.0;
@@ -294,9 +340,9 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
             objDraw(pObj, pPlayer);
             pObj->attr = 0;
             return;
-            } /* lander just blinks on every */
+            }                  /* lander just blinks on every */
         if (pObj->dc[0].seen &&
-            pObj->ccount % 3) /* 3rd cycle                   */
+            pObj->ccount % 3)  /* 3rd cycle                   */
             pObj->dc[0].seen = False;
         else
             pObj->ccount = 0;
@@ -321,7 +367,7 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
             pDc->s = staticdcs[pObj->lntype] + i;
 
             switch (pObj->type)
-                {
+            {
             case IS_CUBE:
             case IS_PYRAMID:
             case IS_LANDER:
@@ -339,7 +385,7 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
                 else
                     pDc->basecolor = COLOR_ESALVO;
                 break;
-                }
+            }
 
             pDc->cta = pObj->ca;
             pDc->sta = pObj->sa;
@@ -417,7 +463,15 @@ void objExplosionUpdate(pObj, pPlayer) Genericp pObj, pPlayer;
 
 /* Erase the cached explosion representation before the horizon is restored.
  * A newly exploding object still has its intact-object cache at this point. */
-void explosionErase(pObj) Genericp pObj;
+/*******************************************************************************
+*
+* explosionErase - erase the previously drawn explosion
+*/
+
+void explosionErase
+    (
+    pObj                       /* exploding object */
+    ) Genericp pObj;
     {
     int i;
 
@@ -451,7 +505,16 @@ void explosionErase(pObj) Genericp pObj;
             }
     }
 
-void salvoExplosionUpdate(pObj, pPlayer) Genericp pObj;
+/*******************************************************************************
+*
+* salvoExplosionUpdate - advance the shell impact animation
+*/
+
+void salvoExplosionUpdate
+    (
+    pObj,                      /* exploding salvo */
+    pPlayer                    /* player viewpoint */
+    ) Genericp pObj;
 Genericp pPlayer;
     {
     float mrx[5], mry[5];

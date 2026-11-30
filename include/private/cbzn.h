@@ -1,3 +1,10 @@
+/* cbzn.h - shared definitions for the game */
+
+#ifndef CBZN_PRIVATE_H
+#define CBZN_PRIVATE_H
+
+#include "cpkg.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,3 +43,5 @@ enum
     YM = 7,
     YD = 10
     };
+
+#endif /* CBZN_PRIVATE_H */

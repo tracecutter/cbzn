@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 #include "private/game/encounter.h"
 
 /* The production cabinet allowed missiles to begin at 5K, 10K, 20K or
@@ -17,9 +17,19 @@ typedef struct
     unsigned int missileCount;
     } EncounterState;
 
-static EncounterState encounterState;
+LOCAL EncounterState encounterState;
 
-static int saucerDelayRandomize(void)
+/*******************************************************************************
+*
+* saucerDelayRandomize - choose a saucer respawn delay
+*
+* RETURNS: The delay in game ticks, or 0 if the tick length is invalid.
+*/
+
+LOCAL int saucerDelayRandomize
+    (
+    void
+    )
     {
     long maxTicks;
 
@@ -31,7 +41,16 @@ static int saucerDelayRandomize(void)
     return (int)(frand() * (maxTicks + 1));
     }
 
-void encounterInit(Bool arcadeEnabled, int delay)
+/*******************************************************************************
+*
+* encounterInit - reset the encounter scheduler
+*/
+
+void encounterInit
+    (
+    Bool arcadeEnabled,        /* enable arcade progression */
+    int delay                  /* tick length in 12 ms units */
+    )
     {
     encounterState.arcadeEnabled = arcadeEnabled;
     encounterState.saucerWasPresent = False;
@@ -40,32 +59,88 @@ void encounterInit(Bool arcadeEnabled, int delay)
     encounterState.missileCount = 0;
     }
 
-Bool encounterArcadeIsEnabled(void)
+/*******************************************************************************
+*
+* encounterArcadeIsEnabled - query arcade encounter progression
+*
+* RETURNS: TRUE when arcade progression is enabled, otherwise FALSE.
+*/
+
+Bool encounterArcadeIsEnabled
+    (
+    void
+    )
     {
     return encounterState.arcadeEnabled;
     }
 
-Bool encounterMissileShouldStart(LONG score)
+/*******************************************************************************
+*
+* encounterMissileShouldStart - decide whether to start a missile run
+*
+* Once the player reaches the arcade score threshold, the scheduler
+* chooses a missile run half the time.
+*
+* RETURNS: TRUE when a missile run is selected, otherwise FALSE.
+*/
+
+Bool encounterMissileShouldStart
+    (
+    LONG score                 /* current player score */
+    )
     {
     if (!encounterState.arcadeEnabled || score < ARCADE_MISSILE_SCORE)
         return False;
     return frand() >= 0.5;
     }
 
-void encounterMissileRecord(void)
+/*******************************************************************************
+*
+* encounterMissileRecord - count a missile run
+*/
+
+void encounterMissileRecord
+    (
+    void
+    )
     {
     encounterState.missileCount++;
     }
 
-Bool encounterSupertankShouldUse(void)
+/*******************************************************************************
+*
+* encounterSupertankShouldUse - decide whether to use a supertank
+*
+* Arcade progression uses the low byte of the missile count. Counts from
+* 5 through 127 select supertanks.
+*
+* RETURNS: TRUE when a supertank should be used, otherwise FALSE.
+*/
+
+Bool encounterSupertankShouldUse
+    (
+    void
+    )
     {
-    /* The byte-sized original counter selects supertanks for 5..127 and
-   * returns to slow tanks for 128..255. */
     unsigned int count = encounterState.missileCount & 0xff;
     return encounterState.arcadeEnabled && count >= 5 && count < 128;
     }
 
-Bool encounterSaucerSpawnDueUpdate(LONG score, Bool saucerPresent)
+/*******************************************************************************
+*
+* encounterSaucerSpawnDueUpdate - advance the saucer respawn timer
+*
+* Start a delay when a saucer disappears. Count down while the player
+* meets the arcade saucer score threshold.
+*
+* RETURNS: TRUE when the caller should spawn a saucer, otherwise FALSE.
+*/
+
+Bool encounterSaucerSpawnDueUpdate
+    (
+    LONG score,                /* current player score */
+    Bool saucerPresent         /* a saucer is still in play */
+    )
     {
     if (!encounterState.arcadeEnabled)
         return False;

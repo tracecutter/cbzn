@@ -1,4 +1,4 @@
-#include "private/common.h"
+#include "private/cbzn.h"
 /*
  * cbzone_graphics.c
  *  -- Todd W Mummert, December 1990, CMU
@@ -9,7 +9,16 @@
 
 Font controlfont, titlefont, generalfont;
 
-void hudMessageUpdate(number, bell) int number;
+/*******************************************************************************
+*
+* hudMessageUpdate - show or clear a dashboard message
+*/
+
+void hudMessageUpdate
+    (
+    number,                    /* positive message number to show, negative to clear */
+    bell                       /* whether to sound the bell */
+    ) int number;
 Bool bell;
     {
     static int xpt = 70;
@@ -33,7 +42,13 @@ Bool bell;
         tonetime();
     }
 
-void cabinetInit()
+/*******************************************************************************
+*
+* cabinetInit - load cabinet fonts and draw the cabinet
+*/
+
+void cabinetInit
+    ()
     {
     controlfont = gprloadfontfile(CONTROLFONT);
     titlefont = gprloadfontfile(TITLEFONT);
@@ -41,7 +56,13 @@ void cabinetInit()
     cabinetDraw();
     }
 
-void cabinetDraw()
+/*******************************************************************************
+*
+* cabinetDraw - draw the cabinet frame and fixed dashboard labels
+*/
+
+void cabinetDraw
+    ()
     {
     static int window[2][2] = {70, 75, 860, 350};
     int pt[2], radius;
@@ -85,13 +106,13 @@ void cabinetDraw()
         gprcircle(pt, radius);
         pt[0] = 62;
         gprcircle(pt, radius);
-        multiline(line, 8); /*        now the slots         */
+        multiline(line, 8);    /*        now the slots         */
         }
     pt[0] = 500;
     pt[1] = 560;
     radius = 65;
     gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
-    gprcircle(pt, radius); /*      radar screen            */
+    gprcircle(pt, radius);     /*      radar screen            */
     radius = 64;
     gprcircle(pt, radius);
     multiline(scan, 4);
@@ -99,7 +120,7 @@ void cabinetDraw()
     pt[1] = 560;
     radius = 65;
     gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
-    gprcircle(pt, radius); /*      joystick screen         */
+    gprcircle(pt, radius);     /*      joystick screen         */
     radius = 64;
     gprcircle(pt, radius);
     gprsetdrawvalue(opt->cpi[COLOR_TEXT]);
@@ -110,7 +131,7 @@ void cabinetDraw()
     strcpy(text, "BATTLEZONE V2.0c");
     printstring(50, 45, text, strlen(text));
     gprsettextvalue(opt->cpi[COLOR_JOYSTICK]);
-    strcpy(text, "F"); /* directions for the joystick  */
+    strcpy(text, "F");         /* directions for the joystick  */
     printstring(850, 503, text, 1);
     strcpy(text, "B");
     printstring(850, 630, text, 1);
@@ -120,15 +141,15 @@ void cabinetDraw()
     printstring(785, 570, text, 1);
     gprsettextvalue(opt->cpi[COLOR_TEXT]);
     gprsettextfont(controlfont);
-    strcpy(text, "Missile"); /*      warning messages        */
+    strcpy(text, "Missile");   /*      warning messages        */
     printstring(595, 590, text, 7);
     strcpy(text, "Lander");
     printstring(664, 590, text, 6);
-    strcpy(text, "H"); /*      switch positions        */
+    strcpy(text, "H");         /*      switch positions        */
     printstring(920, 608, text, 1);
     strcpy(text, "L");
     printstring(920, 642, text, 1);
-    gprsetclipwindow(window); /* define the playing field     */
+    gprsetclipwindow(window);  /* define the playing field     */
     gprsettextfont(generalfont);
     pt[0] = 500;
     pt[1] = 355;
@@ -136,9 +157,22 @@ void cabinetDraw()
     gprsetclippingactive(True);
     }
 
-void hudUpdate(missile, lander, score, numleft, sens, reset) Bool missile,
-    lander, sens, reset;
-LONG score; // Eric Fogelin made this LONG from int
+/*******************************************************************************
+*
+* hudUpdate - update dashboard indicators, score, and lives
+*/
+
+void hudUpdate
+    (
+    missile,                   /* missile warning state */
+    lander,                    /* lander warning state */
+    score,                     /* current player score */
+    numleft,                   /* remaining tank count */
+    sens,                      /* high gear state */
+    reset                      /* whether to reset cached indicators */
+    ) Bool missile,
+lander, sens, reset;
+LONG score;                    // Eric Fogelin made this LONG from int
 int numleft;
     {
     char text[11];
@@ -173,7 +207,7 @@ int numleft;
         bitblt(wind2);
         }
     if (score != currentscore)
-        { /*     change the score      */
+        {                              /*     change the score      */
         currentscore = score;
         sprintf(text, "%10ld", score); // Eric Fogelin changed this to ld from d
         printstring(608, 542, text, strlen(text));
@@ -200,7 +234,17 @@ int numleft;
     gprsetclippingactive(True);
     }
 
-void joystickUpdate(pPosition, sens, pPlayer) int *pPosition;
+/*******************************************************************************
+*
+* joystickUpdate - update movement and the dashboard joystick
+*/
+
+void joystickUpdate
+    (
+    pPosition,                 /* joystick position in screen coordinates */
+    sens,                      /* high gear state */
+    pPlayer                    /* player tank to update */
+    ) int *pPosition;
 Genericp pPlayer;
 Bool sens;
     {
@@ -280,14 +324,22 @@ Bool sens;
  *
  * draws the radar scan...
  */
-void radarUpdate(pObjs) Genericp pObjs;
+/*******************************************************************************
+*
+* radarUpdate - advance the radar sweep and redraw target blips
+*/
+
+void radarUpdate
+    (
+    pObjs                      /* world object array */
+    ) Genericp pObjs;
     {
     static float scale = 0.03;
     static XSegment scanline[] = {500, 560, 500, 560};
     static Bool init = True;
     static XSegment *pDots;
-    static float ca = 1.0; /* keep track of where the scanner line */
-    static float sa = 0.0; /* is currently positioned */
+    static float ca = 1.0;     /* keep track of where the scanner line */
+    static float sa = 0.0;     /* is currently positioned */
     static float sda = 0.087156;
     static float cda = 0.996195;
     static int dotSegmentCount = 0; /* number of enemies last on scanner */
@@ -309,8 +361,8 @@ void radarUpdate(pObjs) Genericp pObjs;
 
     gprsetclippingactive(False);
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
-    multiline(scanline, 1); /*       erase scan line       */
-    if (dotSegmentCount)    /* erase enemies, if necessary */
+    multiline(scanline, 1);    /*       erase scan line       */
+    if (dotSegmentCount)       /* erase enemies, if necessary */
         multiline(pDots, dotSegmentCount);
     temp = ca;
     ca = ca * cda - sa * sda;
@@ -318,7 +370,7 @@ void radarUpdate(pObjs) Genericp pObjs;
     scanline->x2 = 60.0 * ca + 500;
     scanline->y2 = 60.0 * sa + 560;
     gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
-    multiline(scanline, 1); /*     draw scanline           */
+    multiline(scanline, 1);    /*     draw scanline           */
     dotSegmentCount = 0;
     pDot = pDots;
     for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
@@ -334,11 +386,19 @@ void radarUpdate(pObjs) Genericp pObjs;
             pDot += 2;
             }
     if (dotSegmentCount)
-        multiline(pDots, dotSegmentCount); /* draw enemies, if necessary  */
+        multiline(pDots, dotSegmentCount);  /* draw enemies, if necessary  */
     gprsetclippingactive(True);
     }
 
-void crosshairsUpdate(aligned) Bool aligned;
+/*******************************************************************************
+*
+* crosshairsUpdate - update sight alignment marks
+*/
+
+void crosshairsUpdate
+    (
+    aligned                    /* whether the sight is aligned on a target */
+    ) Bool aligned;
     {
     static Bool last = False;
     static short pt1[] = {500, 215, 500, 235, 500, 285, 500, 305, 475, 240, 475,
@@ -406,13 +466,15 @@ static const AtariVector atari_mtn0[] = {
     AV(0x06, -0x01, 5),  AV(0x06, 0x0b, 5),   AV(-0x04, -0x01, 5),
     AV(-0x01, 0x02, 5),  AV(0x12, 0x14, 0),   AV(-0x03, -0x03, 5),
     AV(0x01, 0x03, 5),   AV(-0x03, 0x01, 5),  AV(0, 0x06, 5),
-    AV(0x01, 0x01, 2),   AV(0x07, -0x96, 0)};
+    AV(0x01, 0x01, 2),   AV(0x07, -0x96, 0)
+    };
 static const AtariVector atari_mtn1[] = {
     AV(0x20, 0, 0),      AV(0x40, 0x30, 3),  AV(0x20, -0x30, 3),
     AV(-0x20, 0x30, 0),  AV(0x20, -0x10, 3), AV(0x40, 0x20, 3),
     AV(0x0a0, -0x40, 3), AV(-0x80, 0x20, 3), AV(-0x20, 0x20, 3),
     AV(-0x40, -0x20, 0), AV(0x60, -0x20, 3), AV(0x80, 0, 0),
-    AV(0x0a0, 0x20, 3),  AV(0, -0x20, 0)};
+    AV(0x0a0, 0x20, 3),  AV(0, -0x20, 0)
+    };
 static const AtariVector atari_mtn2[] = {
     AV(0, 0x20, 0),      AV(0x40, 0, 3),     AV(0, -0x20, 0),
     AV(-0x40, 0x20, 3),  AV(0x40, 0, 0),     AV(0x40, 0x20, 3),
@@ -424,31 +486,36 @@ static const AtariVector atari_mtn2[] = {
     AV(0, -0x30, 0),     AV(0x60, 0x08, 3),  AV(-0x40, 0x18, 3),
     AV(0x20, 0x10, 3),   AV(0x40, -0x10, 3), AV(-0x20, -0x18, 3),
     AV(-0x20, 0x28, 3),  AV(0x40, -0x10, 0), AV(0x20, 0, 3),
-    AV(0, -0x20, 0)};
+    AV(0, -0x20, 0)
+    };
 static const AtariVector atari_mtn3[] = {
     AV(0, 0x20, 0),     AV(0x40, -0x20, 3), AV(-0x40, 0x20, 0),
     AV(0x80, -0x20, 3), AV(0x0a0, 0, 0),    AV(0x60, 0x20, 3),
     AV(0x20, -0x20, 3), AV(-0x20, 0x20, 0), AV(0x20, 0x20, 3),
     AV(0x20, -0x40, 3), AV(0x20, 0, 0),     AV(-0x40, 0x40, 3),
     AV(0x20, -0x20, 0), AV(0x20, 0x20, 3),  AV(0x20, -0x20, 3),
-    AV(0, -0x20, 0)};
+    AV(0, -0x20, 0)
+    };
 static const AtariVector atari_mtn4[] = {
     AV(0, 0x20, 0),     AV(0x40, 0x20, 3),  AV(0x20, -0x40, 3),
     AV(0x20, 0, 0),     AV(-0x40, 0x40, 3), AV(0x20, -0x20, 0),
     AV(0x20, 0x10, 3),  AV(0x60, -0x30, 3), AV(0x80, 0, 0),
-    AV(0x0a0, 0x20, 3), AV(0, -0x20, 0)};
+    AV(0x0a0, 0x20, 3), AV(0, -0x20, 0)
+    };
 static const AtariVector atari_mtn5[] = {
     AV(0, 0x20, 0),     AV(0x40, 0, 3),      AV(0x0e0, -0x20, 3),
     AV(-0x20, 0x30, 3), AV(-0x40, -0x20, 3), AV(0x60, -0x10, 0),
     AV(0x60, 0x40, 3),  AV(0x40, -0x28, 3),  AV(-0x10, -0x18, 0),
     AV(0x40, 0x60, 3),  AV(0x03, -0x07, 3),  AV(0x05, 0x05, 3),
-    AV(0x03, -0x06, 3), AV(0x05, 0x08, 3),   AV(0, -0x60, 0)};
+    AV(0x03, -0x06, 3), AV(0x05, 0x08, 3),   AV(0, -0x60, 0)
+    };
 static const AtariVector atari_mtn6[] = {
     AV(0, 0x60, 0),     AV(0x40, -0x60, 3), AV(0x60, 0x40, 3),
     AV(0x40, -0x40, 3), AV(0x40, 0, 0),     AV(-0x80, 0x40, 3),
     AV(0x40, -0x20, 0), AV(0x40, 0x20, 3),  AV(0x80, -0x40, 3),
     AV(-0x40, 0x20, 0), AV(0x40, 0x10, 3),  AV(0x20, -0x30, 3),
-    AV(-0x20, 0x30, 0), AV(0x60, -0x30, 3)};
+    AV(-0x20, 0x30, 0), AV(0x60, -0x30, 3)
+    };
 static const AtariVector atari_mtn7[] = {AV(0x0c0, 0, 0),    AV(0x0e0, 0x20, 3),
                                          AV(0x40, -0x20, 3), AV(-0x20, 0x10, 0),
                                          AV(0x40, 0x30, 3),  AV(0, -0x40, 0)};
@@ -457,11 +524,13 @@ static const AtariVector atari_mtn7[] = {AV(0x0c0, 0, 0),    AV(0x0e0, 0x20, 3),
 
 static const AtariVector *const atari_mountains[] = {
     atari_mtn0, atari_mtn1, atari_mtn2, atari_mtn3,
-    atari_mtn4, atari_mtn5, atari_mtn6, atari_mtn7};
+    atari_mtn4, atari_mtn5, atari_mtn6, atari_mtn7
+    };
 static const int atari_mountain_counts[] = {
     ARRAY_COUNT(atari_mtn0), ARRAY_COUNT(atari_mtn1), ARRAY_COUNT(atari_mtn2),
     ARRAY_COUNT(atari_mtn3), ARRAY_COUNT(atari_mtn4), ARRAY_COUNT(atari_mtn5),
-    ARRAY_COUNT(atari_mtn6), ARRAY_COUNT(atari_mtn7)};
+    ARRAY_COUNT(atari_mtn6), ARRAY_COUNT(atari_mtn7)
+    };
 
 typedef struct
     {
@@ -474,7 +543,19 @@ typedef struct
 /* BZONE's VOLCNO launches at most five point-vectors, gives each a small
  * horizontal velocity, and subtracts one unit of vertical velocity per
  * frame.  A private generator avoids perturbing gameplay randomness. */
-static int volcanoRocksUpdate(XSegment *pRocks, int anchor_x, int anchor_y)
+/*******************************************************************************
+*
+* volcanoRocksUpdate - advance the volcano plume and emit visible rock segments
+*
+* RETURNS: The number of rock segments written.
+*/
+
+LOCAL int volcanoRocksUpdate
+    (
+    XSegment *pRocks,          /* output array for rock segments */
+    int anchor_x,              /* screen x coordinate of the crater */
+    int anchor_y               /* screen y coordinate of the crater */
+    )
     {
     static VolcanoRock state[5];
     static unsigned int random_state = 0x16703u;
@@ -518,7 +599,15 @@ static int volcanoRocksUpdate(XSegment *pRocks, int anchor_x, int anchor_y)
     return count;
     }
 
-void horizonDraw(azm) float azm;
+/*******************************************************************************
+*
+* horizonDraw - redraw the horizon for the player's heading
+*/
+
+void horizonDraw
+    (
+    azm                        /* player azimuth in radians */
+    ) float azm;
     {
 #ifdef CBZONE_STEREO
     gprsetstereodisparity(0);
@@ -615,7 +704,13 @@ void horizonDraw(azm) float azm;
 #endif
     }
 
-void windshieldCracksDraw()
+/*******************************************************************************
+*
+* windshieldCracksDraw - draw the shattered windshield overlay
+*/
+
+void windshieldCracksDraw
+    ()
     {
     static short pt[] = {190, 75,  270, 175, 270, 175, 230, 265, 240, 243, 330,
                          290, 310, 280, 390, 235, 370, 246, 380, 195, 200, 425,
@@ -626,10 +721,16 @@ void windshieldCracksDraw()
                          780, 245, 770, 232, 730, 305, 740, 287, 760, 315};
 
     gprsetdrawvalue(opt->cpi[COLOR_CRACKS]);
-    multiline(pt, 19); /* draw cracks */
+    multiline(pt, 19);         /* draw cracks */
     }
 
-void viewportClear()
+/*******************************************************************************
+*
+* viewportClear - clear the main view inside the cabinet
+*/
+
+void viewportClear
+    ()
     {
     static int destorigin[] = {70, 75};
     static int window[][2] = {70, 75, 860, 350};
