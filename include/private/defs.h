@@ -14,8 +14,10 @@
 #define FRAME_MINOR 1
 
 #ifdef CBZONE_STEREO
-/* Parallel cameras: the right eye remains authoritative at prx; the left eye
- * is translated laterally by a small world-space interocular distance. */
+/*
+ * Parallel cameras: the right eye remains authoritative at prx; the left eye
+ * is translated laterally by a small world-space interocular distance.
+ */
 #ifdef CBZONE_ANAGLYPH
 #define CB_STEREO_EYE_SEPARATION (4.0f * 24.0f / 18.0f)
 #define CB_STEREO_DASHBOARD_DISPARITY 24

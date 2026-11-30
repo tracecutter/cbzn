@@ -3,9 +3,11 @@
 
 #include <stdint.h>
 
-/* The complete gameplay-facing operating-system contract.  Embedded ports
+/*
+ * The complete gameplay-facing operating-system contract.  Embedded ports
  * provide these four functions; game code does not call POSIX timing or
- * random-number services directly. */
+ * random-number services directly.
+ */
 typedef uint64_t CbTime;
 
 CbTime cb_os_now_us

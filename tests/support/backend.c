@@ -204,12 +204,16 @@ LOCAL void check_horizon
     )
     {
     int x;
-    /* Reset/death transitions may intentionally present a cleared viewport.
-   * Once both ends of the horizon are present, its interior must be intact. */
+    /*
+     * Reset/death transitions may intentionally present a cleared viewport.
+     * Once both ends of the horizon are present, its interior must be intact.
+     */
     if (!fb->pixels[260][70] || !fb->pixels[260][929])
         return;
-    /* The raster line primitive includes its first endpoint and excludes the
-   * final endpoint, matching the vector segment joining convention. */
+    /*
+     * The raster line primitive includes its first endpoint and excludes the
+     * final endpoint, matching the vector segment joining convention.
+     */
     for (x = 70; x < 930; ++x)
         if (!fb->pixels[260][x])
             {

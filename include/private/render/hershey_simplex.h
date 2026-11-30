@@ -1,9 +1,11 @@
 #ifndef CBZONE_HERSHEY_SIMPLEX_H
 #define CBZONE_HERSHEY_SIMPLEX_H
 
-/* Printable ASCII glyphs from the classic Hershey futural (Simplex)
+/*
+ * Printable ASCII glyphs from the classic Hershey futural (Simplex)
  * single-line font. Each entry stores left/right bearings followed by
- * coordinate pairs; the pair ` R` lifts the pen. */
+ * coordinate pairs; the pair ` R` lifts the pen.
+ */
 static const char *const cb_hershey_simplex[96] = {
     "JZ", "MWRFRT RRYQZR[SZRY",
     "JZNFNM RVFVM", "H]SBLb RYBRb RLOZO RKUYU",

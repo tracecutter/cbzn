@@ -6,7 +6,8 @@
  * order to tailor the program to your system.
  */
 
-/* Some defines for the score system.
+/*
+ * Some defines for the score system.
  * The following is the name of the scorefile w/o the directory.
  */
 #define SCOREFILE "cbzone.highscores"
@@ -36,9 +37,11 @@
 #define DELAY 5
 #define MSALVOS -1             /* don't change this value */
 
-/* Atari's original projectile occupied the gun for about two seconds.  At
+/*
+ * Atari's original projectile occupied the gun for about two seconds.  At
  * CBZone's default 60 ms simulation tick these values preserve the existing
- * far-plane range while restoring that timing and its brief hit flash. */
+ * far-plane range while restoring that timing and its brief hit flash.
+ */
 #define SALVO_SPEED 60.0
 #define SALVO_LIFETIME_TICKS 34
 #define SALVO_EXPLOSION_TICKS 2
@@ -71,7 +74,8 @@
 #define CONTROLFONT "-*-fixed-medium-r-*--10-*-*-*-*-60-iso8859-1"
 /* this font for the warning messages and the score file          */
 #define GENERALFONT "-*-fixed-medium-r-*--15-*-*-*-*-90-iso8859-1"
-/* This string is used to make sure that the scores that are saved
+/*
+ * This string is used to make sure that the scores that are saved
  * were played under the same rules.  If you change this, either
  * modify the first line of the scorefile, remove it completely
  * or just empty it.  Then either make the scorefile writeable, or

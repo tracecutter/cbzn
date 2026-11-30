@@ -54,8 +54,10 @@ int main
         return 1;
         }
 
-    /* Keep exercising the control path while the tread voice is deliberately
-   * mixed at zero during effects calibration. */
+    /*
+     * Keep exercising the control path while the tread voice is deliberately
+     * mixed at zero during effects calibration.
+     */
     audioEngineParamSet(CB_AUDIO_LEFT_TREAD, 1.0f);
     audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, 1.0f);
     audioEngineRender(samples, right, 256, 48000.0f);
@@ -143,8 +145,10 @@ int main
         }
         {
         unsigned int block;
-        /* Cross the old fixed 2.05 s cutoff.  DISINT must remain active for as
-     * long as gameplay retains the destroyed saucer. */
+        /*
+         * Cross the old fixed 2.05 s cutoff.  DISINT must remain active for as
+         * long as gameplay retains the destroyed saucer.
+         */
         for (block = 0; block < 50; ++block)
             audioEngineRender(samples, right, 2048, 48000.0f);
         peak = 0.0f;

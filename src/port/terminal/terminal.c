@@ -321,15 +321,19 @@ LOCAL void overlay_frame_rectangle
     int horizontal = rect->role == CB_FRAME_MAJOR ? '=' : '-';
     int row, col;
 
-    /* Below this width the dashboard labels themselves are still useful, but
-   * three bordered control boxes cannot remain distinct. */
+    /*
+     * Below this width the dashboard labels themselves are still useful, but
+     * three bordered control boxes cannot remain distinct.
+     */
     if (rect->role == CB_FRAME_MINOR && canvas_cols < 100)
         return;
 
-    /* Minor dashboard boxes are laid out around their semantic characters,
-   * not their downsampled pixel dimensions.  This guarantees one cell of
-   * breathing room even when a seven-character label occupies more columns
-   * than its original 55-pixel box would after scaling. */
+    /*
+     * Minor dashboard boxes are laid out around their semantic characters,
+     * not their downsampled pixel dimensions.  This guarantees one cell of
+     * breathing room even when a seven-character label occupies more columns
+     * than its original 55-pixel box would after scaling.
+     */
     if (rect->role == CB_FRAME_MINOR)
         {
         int found_text = 0;
@@ -465,8 +469,10 @@ void cb_backend_present
         output_append("\033[2J", 4);
         resize_pending = 0;
         }
-    /* Build the terminal image before writing anything.  This keeps terminal
-   * I/O out of the relatively expensive framebuffer sampling loop. */
+    /*
+     * Build the terminal image before writing anything.  This keeps terminal
+     * I/O out of the relatively expensive framebuffer sampling loop.
+     */
     for (row = 0; row < rows; ++row)
         for (col = 0; col < cols; ++col)
             {
@@ -504,8 +510,10 @@ void cb_backend_present
             new_ascii[row][col] = 0;
             }
 
-    /* Text remains semantic in the shared framebuffer.  Overlay the original
-   * characters instead of asking a terminal to display sampled font pixels. */
+    /*
+     * Text remains semantic in the shared framebuffer.  Overlay the original
+     * characters instead of asking a terminal to display sampled font pixels.
+     */
     for (row = 0; row < CB_FB_MAX_TEXT_RUNS; ++row)
         {
         const CbTextRun *run = &fb->text_runs[row];
@@ -516,9 +524,11 @@ void cb_backend_present
         text_row = canvas_top +
                    (run->y - run->ascent / 2) * canvas_rows / CB_FB_HEIGHT;
 
-        /* Remove the raster fallback glyphs from every Braille cell touched by
-     * this text run.  Rounding outward matters: a partial edge cell is where
-     * the otherwise mysterious dots beside labels came from. */
+        /*
+         * Remove the raster fallback glyphs from every Braille cell touched by
+         * this text run.  Rounding outward matters: a partial edge cell is where
+         * the otherwise mysterious dots beside labels came from.
+         */
         first_col = canvas_left + run->x * canvas_cols / CB_FB_WIDTH;
         last_col = canvas_left +
                    ((run->x + run->advance * run->length) * canvas_cols +
@@ -551,9 +561,11 @@ void cb_backend_present
             }
         }
 
-    /* Apply semantic chrome after text has removed its raster fallback.  The
-   * minor rectangles were sized around the text rows, so this restores their
-   * borders without overwriting their labels. */
+    /*
+     * Apply semantic chrome after text has removed its raster fallback.  The
+     * minor rectangles were sized around the text rows, so this restores their
+     * borders without overwriting their labels.
+     */
     for (row = 0; row < fb->frame_rect_count; ++row)
         overlay_frame_rectangle(fb, &fb->frame_rects[row]);
 
@@ -590,8 +602,10 @@ void cb_backend_present
             }
         }
 
-    /* Emit contiguous runs rather than positioning the cursor for every cell.
-   * A full redraw now needs one cursor move per row instead of rows*columns. */
+    /*
+     * Emit contiguous runs rather than positioning the cursor for every cell.
+     * A full redraw now needs one cursor move per row instead of rows*columns.
+     */
     for (row = 0; row < rows; ++row)
         {
         col = 0;

@@ -219,11 +219,12 @@ retry:
             file_writeable = False;
             }
 
-        /* okay, it's possible we could have closed the file and never
-     * reopened it.  Also, we just may not have been able to lock
-     * it.  In either case, lets close it again and then open only
-     * for reading.
-     */
+        /*
+         * okay, it's possible we could have closed the file and never
+         * reopened it.  Also, we just may not have been able to lock
+         * it.  In either case, lets close it again and then open only
+         * for reading.
+         */
         if (file_readable && !file_writeable)
             {
             if (pScoreFile != NULL)
@@ -298,9 +299,10 @@ retry:
 
     if (!scoresonly)
         {
-        /* try to get it from the passwd file first, just in case this
-     * person su'd from another acct.
-     */
+        /*
+         * try to get it from the passwd file first, just in case this
+         * person su'd from another acct.
+         */
         player.uid = getuid();
         player.score = score;
         pPasswd = getpwuid(player.uid);

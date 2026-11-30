@@ -12,8 +12,10 @@ CbFramebuffer cb_framebuffer;
 CbFramebuffer cb_framebuffer_left;
 static CbFramebuffer *pFbSelected = &cb_framebuffer;
 
-/* Keep the original implementation readable while allowing a stereo build to
- * direct the same drawing primitives at either eye. */
+/*
+ * Keep the original implementation readable while allowing a stereo build to
+ * direct the same drawing primitives at either eye.
+ */
 #define cb_framebuffer (*pFbSelected)
 
 /*******************************************************************************
@@ -37,9 +39,11 @@ typedef struct
     int ascent;
     } TextMetrics;
 
-/* Approximate the X11 bitmap fonts named in c_config.h.  In particular, the
+/*
+ * Approximate the X11 bitmap fonts named in c_config.h.  In particular, the
  * 10-pixel "fixed" control font has a six-pixel cell; dashboard geometry was
- * laid out around that width. */
+ * laid out around that width.
+ */
 static const TextMetrics text_metrics[] = {
         {5, 8, 6, 8},          /* control */
         {7, 11, 9, 11},        /* title */
@@ -83,8 +87,10 @@ typedef struct
     uint8_t rows[7];
     } Glyph;
 
-/* A deliberately small portable 5x7 font. Lowercase text is rendered as
- * uppercase; the original game used fixed bitmap fonts in the same spirit. */
+/*
+ * A deliberately small portable 5x7 font. Lowercase text is rendered as
+ * uppercase; the original game used fixed bitmap fonts in the same spirit.
+ */
 static const Glyph glyphs[] = {
         {' ', {0, 0, 0, 0, 0, 0, 0}},        {'!', {4, 4, 4, 4, 4, 0, 4}},
         {'"', {10, 10, 0, 0, 0, 0, 0}},      {'#', {10, 31, 10, 10, 31, 10, 0}},

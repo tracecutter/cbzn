@@ -257,9 +257,11 @@ LOCAL NSImage *image_for_anaglyph
 
     if (sbs_output)
         {
-        /* A half-SBS television expands each encoded half to the full panel.
-     * Compute layout in decoded-eye space, then halve only the encoded width.
-     * This preserves the 1000:700 game aspect ratio after TV expansion. */
+        /*
+         * A half-SBS television expands each encoded half to the full panel.
+         * Compute layout in decoded-eye space, then halve only the encoded width.
+         * This preserves the 1000:700 game aspect ratio after TV expansion.
+         */
         CGFloat halfWidth = bounds.size.width / 2.0;
         scale = MIN(bounds.size.width / CB_FB_WIDTH,
                     bounds.size.height / CB_FB_HEIGHT);
@@ -462,8 +464,10 @@ LOCAL NSImage *image_for_anaglyph
 
 @end
 
-/* AppKit borderless windows do not become key by default. The HDMI SBS
- * presenter is borderless, but must still own keyboard controls. */
+/*
+ * AppKit borderless windows do not become key by default. The HDMI SBS
+ * presenter is borderless, but must still own keyboard controls.
+ */
 @interface CbzoneWindow : NSWindow
 @end
 

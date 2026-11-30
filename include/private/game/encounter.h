@@ -1,8 +1,10 @@
 #ifndef CBZONE_ENCOUNTER_H
 #define CBZONE_ENCOUNTER_H
 
-/* Atari-style encounter progression.  The legacy CBZone population
- * scheduler remains available when the user supplies population options. */
+/*
+ * Atari-style encounter progression.  The legacy CBZone population
+ * scheduler remains available when the user supplies population options.
+ */
 void encounterInit
     (
     Bool arcadeEnabled,

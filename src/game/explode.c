@@ -12,13 +12,12 @@
 
 static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
 
-/*
- * the standard routine for exploding pieces, which will not take
- * into account rotating objects.
- */
 /*******************************************************************************
 *
 * explosionPieceProject - project a non-rotating explosion piece into the view
+*
+* the standard routine for exploding pieces, which will not take
+* into account rotating objects.
 */
 
 void explosionPieceProject
@@ -69,10 +68,6 @@ Genericp pObj, pPlayer;
         }
     }
 
-/*
- * the routine that is used for drawing the exploding
- * copter blade.
- */
 /*******************************************************************************
 *
 * explosionCopterBladeProject - project a rotating helicopter blade into the view
@@ -461,11 +456,12 @@ void objExplosionUpdate
         }
     }
 
-/* Erase the cached explosion representation before the horizon is restored.
- * A newly exploding object still has its intact-object cache at this point. */
 /*******************************************************************************
 *
 * explosionErase - erase the previously drawn explosion
+*
+* Erase the cached explosion representation before the horizon is restored.
+* A newly exploding object still has its intact-object cache at this point.
 */
 
 void explosionErase

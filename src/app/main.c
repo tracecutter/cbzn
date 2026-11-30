@@ -77,14 +77,13 @@ const char cbzone_doc_scoring[] =
     "the factory DIP-switch settings, extra tanks are awarded at 15,000 and "
     "100,000 points.";
 
-/*
- * Just initialize the array prior to starting play.  Associate
- * the salvos with the correct objects.  Set the cosines of some
- * of the angles to 1.
- */
 /*******************************************************************************
 *
 * initarray - initialize world objects and assign their salvos
+*
+* Just initialize the array prior to starting play.  Associate
+* the salvos with the correct objects.  Set the cosines of some
+* of the angles to 1.
 */
 
 void initarray
@@ -128,16 +127,15 @@ void initarray
         }
     }
 
-/*
- * The main routine for cbzone.  Probably more complicated than it
- * need be...but it takes care of all the interobject dependencies.
- * Therefore other routines work on a single object (in general).
- * worldPopulate() will place however many objects it can, while
- * radarUpdate() needs to know where all the enemies are.
- */
 /*******************************************************************************
 *
 * main - run the game loop
+*
+* The main routine for cbzone.  Probably more complicated than it
+* need be...but it takes care of all the interobject dependencies.
+* Therefore other routines work on a single object (in general).
+* worldPopulate() will place however many objects it can, while
+* radarUpdate() needs to know where all the enemies are.
 *
 * RETURNS: The process exit status.
 */
@@ -805,9 +803,11 @@ int main
         hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
                   highGear, False);
 
-        /* Erase old foreground vectors before restoring the horizon.  The old
-     * ordering erased objects after horizonDraw(), cutting black gaps in the
-     * freshly drawn line wherever an object had previously overlapped it. */
+        /*
+         * Erase old foreground vectors before restoring the horizon.  The old
+         * ordering erased objects after horizonDraw(), cutting black gaps in the
+         * freshly drawn line wherever an object had previously overlapped it.
+         */
         for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
             if (pObj->attr & (IS_ALIVE | ERASE))
                 objErase(pObj);
@@ -870,9 +870,11 @@ int main
                 pObj->range < 100.0 && fabs(pObj->prox) < pPlayer->criticalx &&
                 fabs(pObj->proy) < pPlayer->criticaly)
                 {
-                /* Erase the cached salvo without drawing it again.  Calling
-         * objDraw while it is still alive first erases and then
-         * redraws it, leaving a ghost after the object is removed. */
+                /*
+                 * Erase the cached salvo without drawing it again.  Calling
+                 * objDraw while it is still alive first erases and then
+                 * redraws it, leaving a ghost after the object is removed.
+                 */
                 objErase(pObj);
                 pObj->attr = 0;
                 if (!opt->play)
@@ -940,9 +942,11 @@ int main
         /* mtanks==0 or we are in copter practice or if a tank has been   */
         /* around too long or we haven't had a missile in a while.        */
 
-        /* A faithful missile is one encounter, not a timed run.  End it before
-     * selecting the replacement so the next unit gets the original 50/50
-     * tank/missile decision too. */
+        /*
+         * A faithful missile is one encounter, not a timed run.  End it before
+         * selecting the replacement so the next unit gets the original 50/50
+         * tank/missile decision too.
+         */
         if (encounterArcadeIsEnabled() && missileRunActive &&
             nMissilesActive <= 0)
             missileRunActive = False;
@@ -1034,8 +1038,10 @@ int main
                 if (pObj->attr & STILL_THERE)
                     {
                     saucer_present = True;
-                    /* Atari enables SAUSND only after the saucer survives projection
-           * into the current view.  A saucer behind the player is silent. */
+                    /*
+                     * Atari enables SAUSND only after the saucer survives projection
+                     * into the current view.  A saucer behind the player is silent.
+                     */
                     if ((pObj->attr & IS_ALIVE) && pObj->dc[0].seen)
                         saucer_audible = 1.0f;
                     }
@@ -1048,9 +1054,10 @@ int main
         if (!encounterArcadeIsEnabled() && !missileRunActive)
             missileWaitTicks++;
 
-        /* use timeclock here instead of gettimeofday to get a sync(d, 0)
- * just in case there are graphics we need to draw.
- */
+        /*
+         * use timeclock here instead of gettimeofday to get a sync(d, 0)
+         * just in case there are graphics we need to draw.
+         */
         timeclock(&frameEndUs);
         frameSleepUs = frameBudgetUs - (long)(frameEndUs - frameStartUs);
         if (frameSleepUs > 0)

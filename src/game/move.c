@@ -176,9 +176,11 @@ LONG score;
         if (!(pObj->attr & IS_ALIVE))
             {
             float block_kind = frand();
-            /* Atari's fixed playfield contains five of each ordinary pyramid,
-       * upright cube and ROCK2, plus six ROCK1s.  Preserve that mix while
-       * retaining this port's randomized placement. */
+            /*
+             * Atari's fixed playfield contains five of each ordinary pyramid,
+             * upright cube and ROCK2, plus six ROCK1s.  Preserve that mix while
+             * retaining this port's randomized placement.
+             */
             if (block_kind < 5.0 / 21.0)
                 {
                 pObj->type = IS_CUBE;
@@ -408,9 +410,11 @@ void missileMove
 Genericp pPlayer;
 Bool first;
     {
-    /* Atari headings are bytes: 256 steps per turn.  BUZBOM moves RGOAL by
-   * two steps per frame, then adds/subtracts FRAME&31 for its characteristic
-   * darting path.  orientation is the port's persistent RGOAL equivalent. */
+    /*
+     * Atari headings are bytes: 256 steps per turn.  BUZBOM moves RGOAL by
+     * two steps per frame, then adds/subtracts FRAME&31 for its characteristic
+     * darting path.  orientation is the port's persistent RGOAL equivalent.
+     */
     static const float angle_step = PI2 / 256.0;
     static const float goal_step = 2.0 * PI2 / 256.0;
     float dx, dy, target, delta, player_delta, desired;
@@ -441,9 +445,11 @@ Bool first;
     if (target < 0.0)
         target += PI2;
 
-    /* BUZBOM prevents a quiet attack from directly behind.  When RGOAL lies
-   * within a quarter turn of the player's heading it steers away from that
-   * heading; otherwise TRACK pulls it toward the player's position. */
+    /*
+     * BUZBOM prevents a quiet attack from directly behind.  When RGOAL lies
+     * within a quarter turn of the player's heading it steers away from that
+     * heading; otherwise TRACK pulls it toward the player's position.
+     */
     player_delta = pPlayer->azm - pObj->orientation;
     while (player_delta > PI)
         player_delta -= PI2;
@@ -468,9 +474,11 @@ Bool first;
         pObj->orientation += PI2;
 
     desired = pObj->orientation;
-    /* NOR2D3 suppresses weaving for the first Buzz Bomber.  Later missiles
-   * use the original discontinuous signed FRAME&31 pattern while distant,
-   * then point directly along RGOAL for the final approach. */
+    /*
+     * NOR2D3 suppresses weaving for the first Buzz Bomber.  Later missiles
+     * use the original discontinuous signed FRAME&31 pattern while distant,
+     * then point directly along RGOAL for the final approach.
+     */
     if (!first && pObj->range > 400.0)
         {
         weave = pObj->ecount & 31;
@@ -596,18 +604,18 @@ Genericp pPlayer;
     if (pObj->attr & CAN_SHOOT && pObj->z < 50.0 && !(s->attr & STILL_THERE))
         {
         /*
-     * the original Fortran had the following
-     *    sp = pl->sa     and    cp = pl->ca
-     *
-     * however, sa and ca were undefined...fortran was really good
-     * about making these 0, C doesn't guarantee this will occur.
-     * the two choices to fix this are to make sp and cp
-     * 0 initially or to make them the sin/cos of azm.
-     * the first method makes the copter fire as it hits
-     * the ground, the second method the copter won't fire
-     * until it is very close unless you are moving straight
-     * toward it or straight away from it.
-     */
+         * the original Fortran had the following
+         *    sp = pl->sa     and    cp = pl->ca
+         *
+         * however, sa and ca were undefined...fortran was really good
+         * about making these 0, C doesn't guarantee this will occur.
+         * the two choices to fix this are to make sp and cp
+         * 0 initially or to make them the sin/cos of azm.
+         * the first method makes the copter fire as it hits
+         * the ground, the second method the copter won't fire
+         * until it is very close unless you are moving straight
+         * toward it or straight away from it.
+         */
         cp = sp = 0;
         dcp = cos(pPlayer->rotate);
         dsp = sin(pPlayer->rotate);
@@ -852,10 +860,11 @@ Genericp pPlayer;
             theta = atan(dy / (fabs(dx) + 1.0));
             if (dx <= 0.0)
                 theta = PI - theta;
-            /* the original fortran went to all the trouble of calculating
-       * theta above, but never used it.  perhaps the following
-       * statement was left out.
-       */
+            /*
+             * the original fortran went to all the trouble of calculating
+             * theta above, but never used it.  perhaps the following
+             * statement was left out.
+             */
             pObj->azm = theta;
             }
 

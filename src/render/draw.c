@@ -6,13 +6,12 @@
  * This is an attempt at cleaning up the drawing routines.
  */
 
-/*
- * this routine is for points which cannot change their bearing and have
- * no moving parts; i.e., blocks.
- */
 /*******************************************************************************
 *
 * objFixedProject - project a fixed object into the view
+*
+* this routine is for points which cannot change their bearing and have
+* no moving parts; i.e., blocks.
 */
 
 void objFixedProject
@@ -55,13 +54,12 @@ Genericp pObj, pPlayer;
         }
     }
 
-/*
- * this routine is for points which may change their bearing, but do not
- * have moving parts.
- */
 /*******************************************************************************
 *
 * objHeadingProject - project an object using its heading
+*
+* this routine is for points which may change their bearing, but do not
+* have moving parts.
 */
 
 void objHeadingProject
@@ -109,11 +107,12 @@ Genericp pObj, pPlayer;
         }
     }
 
-/* REX0..REX7: the Buzz Bomber's eight-frame expanding exhaust-dot ring.
- * This is visual state only; ecount already advances once per game frame. */
 /*******************************************************************************
 *
 * missileExhaustProject - project the missile exhaust ring
+*
+* REX0..REX7: the Buzz Bomber's eight-frame expanding exhaust-dot ring.
+* This is visual state only; ecount already advances once per game frame.
 */
 
 LOCAL void missileExhaustProject
@@ -150,8 +149,10 @@ Genericp pObj, pPlayer;
         float ry = source_x / 4.0f - yn;
         float prx = rx * cn + ry * sn;
         float pry = -rx * sn + ry * cn;
-        /* The original math-box projection used twice the vertical scale that
-     * this port's quarter-scale ground-plane coordinates require. */
+        /*
+         * The original math-box projection used twice the vertical scale that
+         * this port's quarter-scale ground-plane coordinates require.
+         */
         float prz = height[phase] / 2.0f + pObj->z;
         Coord2dp right = pDc->points + i * 2;
         if (pry < 10.0f)
@@ -168,14 +169,13 @@ Genericp pObj, pPlayer;
         }
     }
 
-/*
- * this routine is for points which do not change their bearing,
- * but have moving parts which rotate around the center of the
- * object.
- */
 /*******************************************************************************
 *
 * objSpinProject - project a rotating object part
+*
+* this routine is for points which do not change their bearing,
+* but have moving parts which rotate around the center of the
+* object.
 */
 
 void objSpinProject
@@ -225,14 +225,13 @@ Genericp pObj, pPlayer;
         }
     }
 
-/*
- * this routine is for points which do change their bearing,
- * and have moving parts which do not rotate around the center of the
- * object.  an example is the offset radar dish of the normal tanks.
- */
 /*******************************************************************************
 *
 * objOffsetPartProject - project a part with its own position offset
+*
+* this routine is for points which do change their bearing,
+* and have moving parts which do not rotate around the center of the
+* object.  an example is the offset radar dish of the normal tanks.
 */
 
 void objOffsetPartProject
@@ -285,10 +284,6 @@ Genericp pObj, pPlayer;
         }
     }
 
-/*
- * draw plines and mlines
- *
- */
 /*******************************************************************************
 *
 * objVectorsDraw - draw projected object vectors
@@ -326,11 +321,12 @@ void objVectorsDraw
         }
     }
 
-/* Remove cached vectors without calculating or drawing replacements.  The
- * frame loop does this before restoring persistent background geometry. */
 /*******************************************************************************
 *
 * objErase - erase an object's previous drawing
+*
+* Remove cached vectors without calculating or drawing replacements.  The
+* frame loop does this before restoring persistent background geometry.
 */
 
 void objErase
@@ -380,9 +376,11 @@ void objDraw
     static int pyramidmnum[] = {0};
     static Method pyramidmethods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
 
-    /* BZMTNS.MAC ROCK1 and ROCK2 reuse the pyramid/cube connectivity with
-   * different point tables.  Relative to the port's 80-unit standard
-   * obstacle, ROCK1 has a 125-unit base and ROCK2 is a 100 x 100 x 35 slab. */
+    /*
+     * BZMTNS.MAC ROCK1 and ROCK2 reuse the pyramid/cube connectivity with
+     * different point tables.  Relative to the port's 80-unit standard
+     * obstacle, ROCK1 has a 125-unit base and ROCK2 is a 100 x 100 x 35 slab.
+     */
     static Coord3d rock1[] = {-63, 63,  -40, 63, 63, -40, 63,  -63, -40, 63,
                               63,  -40, 0,   0,  50, -63, 63,  -40, -63, -63,
                               -40, 0,   0,   50, 63, -63, -40, -63, -63, -40};
@@ -419,10 +417,12 @@ void objDraw
     static Method landermethods[] = {21, objSpinProject, landervars,
                                      0,  NULL,           NULL};
 
-    /* Exact R2D3TB/R2DOBJ topology from the Atari source.  The source's long
-   * X axis is our forward Y axis.  Ground-plane coordinates use quarter
-   * scale and Z uses half scale, matching the port's established projection.
-   * Repeated coordinates preserve every original blank-vector restart. */
+    /*
+     * Exact R2D3TB/R2DOBJ topology from the Atari source.  The source's long
+     * X axis is our forward Y axis.  Ground-plane coordinates use quarter
+     * scale and Z uses half scale, matching the port's established projection.
+     * Repeated coordinates preserve every original blank-vector restart.
+     */
     static Coord3d missile[] = {
         /* Main body: TLABS 0D through the first TLABS 18. */
         0, 87, 0, 0, 72, 0, 18, -6, 0, 9, -24, 0, 5, -24, 6, 12, -6, 12, -12,

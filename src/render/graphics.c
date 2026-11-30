@@ -319,11 +319,6 @@ Bool sens;
     pPlayer->rotate = -pPlayer->rotate;
     }
 
-/*
- * radarUpdate
- *
- * draws the radar scan...
- */
 /*******************************************************************************
 *
 * radarUpdate - advance the radar sweep and redraw target blips
@@ -445,10 +440,12 @@ typedef struct
 
 #define AV(dx, dy, intensity) {dx, dy, intensity}
 
-/* The original BZMTNS.MAC beam programs.  These are deliberately retained
+/*
+ * The original BZMTNS.MAC beam programs.  These are deliberately retained
  * as relative AVG coordinates: intensity zero moves the beam and a non-zero
  * intensity draws it.  Do not turn the routines into independent polygons;
- * the end position of one MTN routine is the start position of the next. */
+ * the end position of one MTN routine is the start position of the next.
+ */
 static const AtariVector atari_mtn0[] = {
     AV(0, 0x40, 0),      AV(0x20, -0x20, 3),  AV(-0x10, -0x08, 0),
     AV(0x50, 0x28, 3),   AV(0x20, 0, 3),      AV(0x20, -0x20, 3),
@@ -540,12 +537,13 @@ typedef struct
     int vy;
     } VolcanoRock;
 
-/* BZONE's VOLCNO launches at most five point-vectors, gives each a small
- * horizontal velocity, and subtracts one unit of vertical velocity per
- * frame.  A private generator avoids perturbing gameplay randomness. */
 /*******************************************************************************
 *
 * volcanoRocksUpdate - advance the volcano plume and emit visible rock segments
+*
+* BZONE's VOLCNO launches at most five point-vectors, gives each a small
+* horizontal velocity, and subtracts one unit of vertical velocity per
+* frame.  A private generator avoids perturbing gameplay randomness.
 *
 * RETURNS: The number of rock segments written.
 */
@@ -572,9 +570,11 @@ LOCAL int volcanoRocksUpdate
                 state[i].age = 0;
                 speed = 1 + (int)((random_state >> 8) & 3u);
                 state[i].vx = (random_state & 0x4000u) ? speed : -speed;
-                /* Original positions are fixed-point vector coordinates; mapping
-         * them one-for-one to framebuffer pixels sent the rocks much too
-         * high.  This range matches the cabinet's compact plume. */
+                /*
+                 * Original positions are fixed-point vector coordinates; mapping
+                 * them one-for-one to framebuffer pixels sent the rocks much too
+                 * high.  This range matches the cabinet's compact plume.
+                 */
                 state[i].vy = 5 + (int)((random_state >> 16) & 3u);
                 }
             }
@@ -587,8 +587,10 @@ LOCAL int volcanoRocksUpdate
                 state[i].active = 0;
             else
                 {
-                /* The original vector dots bloomed on a CRT.  A three-pixel dash
-         * preserves that apparent size on a sharp LCD/TV. */
+                /*
+                 * The original vector dots bloomed on a CRT.  A three-pixel dash
+                 * preserves that apparent size on a sharp LCD/TV.
+                 */
                 pRocks[count].x1 = x - 1;
                 pRocks[count].x2 = x + 1;
                 pRocks[count].y1 = pRocks[count].y2 = y;
@@ -641,8 +643,10 @@ void horizonDraw
     first_sector = 7 - (int)(degrees / 45.0f);
     sector_fraction = (degrees - (int)(degrees / 45.0f) * 45.0f) / 45.0f;
 
-    /* Atari centers the beam, positions it 0x200..0x3ff units right, then
-   * HORIZN moves it 0x600 units left before these three calls. */
+    /*
+     * Atari centers the beam, positions it 0x200..0x3ff units right, then
+     * HORIZN moves it 0x600 units left before these three calls.
+     */
     beam_x = 500.0f + (-1024.0f + sector_fraction * 512.0f) * vector_scale;
     beam_y = 260.0f;
     mountain_line_count = 0;

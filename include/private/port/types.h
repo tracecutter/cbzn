@@ -1,8 +1,10 @@
 #ifndef CBZONE_PLATFORM_H
 #define CBZONE_PLATFORM_H
 
-/* Types used by the original Apollo GPR-shaped drawing interface.
- * They deliberately do not expose a native window-system type. */
+/*
+ * Types used by the original Apollo GPR-shaped drawing interface.
+ * They deliberately do not expose a native window-system type.
+ */
 typedef int Bool;
 typedef int Font;
 

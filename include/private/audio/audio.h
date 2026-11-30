@@ -1,8 +1,10 @@
 #ifndef CBZONE_AUDIO_H
 #define CBZONE_AUDIO_H
 
-/* Semantic audio commands emitted by the game.  Platform backends decide
- * how to render them; the game loop never waits for audio. */
+/*
+ * Semantic audio commands emitted by the game.  Platform backends decide
+ * how to render them; the game loop never waits for audio.
+ */
 typedef enum
     {
     CB_AUDIO_ALERT,

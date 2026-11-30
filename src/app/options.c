@@ -84,17 +84,6 @@ char *pText;
     return (num);
     }
 
-/*
- * the following routine may be called in one of two ways...
- *  either w/ the display set or without...if without, then we
- *  will need to parse all the options...otherwise the resources should
- *  have taken care of most of them for us.
- *
- *  now even if the display is set, we may get options that were
- *  ambiguous.
- *
- *  since options are more than one letter, we can't use getopt.
- */
 #define MAXOPTIONS 21
 #define OPTIONINT 7
 extern const char cbzone_doc_tank_movement[];
@@ -364,6 +353,17 @@ LOCAL void helpPrint
 /*******************************************************************************
 *
 * optionsParse - apply command-line options and handle informational requests
+*
+* Legacy parser context:
+* the following routine may be called in one of two ways...
+*  either w/ the display set or without...if without, then we
+*  will need to parse all the options...otherwise the resources should
+*  have taken care of most of them for us.
+*
+*  now even if the display is set, we may get options that were
+*  ambiguous.
+*
+*  since options are more than one letter, we can't use getopt.
 */
 
 void optionsParse

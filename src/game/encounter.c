@@ -1,9 +1,11 @@
 #include "private/cbzn.h"
 #include "private/game/encounter.h"
 
-/* The production cabinet allowed missiles to begin at 5K, 10K, 20K or
+/*
+ * The production cabinet allowed missiles to begin at 5K, 10K, 20K or
  * 30K.  Use 20K for the default profile; this can become a named option
- * when we expose the original DIP switches. */
+ * when we expose the original DIP switches.
+ */
 #define ARCADE_MISSILE_SCORE 20000L
 #define ARCADE_SAUCER_SCORE 2000L
 #define ARCADE_SAUCER_MAX_DELAY_US 17000000L
