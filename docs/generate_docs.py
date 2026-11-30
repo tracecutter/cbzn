@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract cabinet documentation symbols from c_main.c."""
+"""Extract cabinet documentation symbols from src/app/main.c."""
 
 import argparse
 import ast
@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "c_main.c"
+SOURCE = ROOT / "src/app/main.c"
 BEGIN = "<!-- BEGIN GENERATED CABINET INSTRUCTIONS -->"
 END = "<!-- END GENERATED CABINET INSTRUCTIONS -->"
 
@@ -32,7 +32,7 @@ def extract(name, source):
 
 
 def generated(values, markdown):
-    notice = "Run `make docs` after editing the cbzone_doc_* symbols in c_main.c."
+    notice = "Run `make docs` after editing the cbzone_doc_* symbols in src/app/main.c."
     if markdown:
         lines = [BEGIN, f"<!-- {notice} -->", "## Original cabinet player instructions", "",
                  "The original upright printed these instructions on its periscope housing and",

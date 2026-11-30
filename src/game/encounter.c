@@ -1,5 +1,5 @@
-#include "c_includ.h"
-#include "c_encounter.h"
+#include "private/common.h"
+#include "private/game/encounter.h"
 
 /* The production cabinet allowed missiles to begin at 5K, 10K, 20K or
  * 30K.  Use 20K for the default profile; this can become a named option

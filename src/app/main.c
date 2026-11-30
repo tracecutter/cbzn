@@ -1,4 +1,4 @@
-#include "c_includ.h"
+#include "private/common.h"
 /*
  * Cbzone - xbzone w/ improvements in C
  *

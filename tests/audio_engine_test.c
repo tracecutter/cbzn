@@ -1,4 +1,4 @@
-#include "c_audio_engine.h"
+#include "private/audio/engine.h"
 
 #include <math.h>
 #include <stdio.h>

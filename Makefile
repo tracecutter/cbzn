@@ -10,10 +10,10 @@ CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
 REMOTE ?= git@github.com:$(GITHUB_REPO).git
 TAG ?=
-# Supported builds and their tests. Generated vector tables and legacy
-# Generated vector tables are outside this formatting pass.
-STYLE_FILES ?= $(filter-out c_hershey_simplex.h,$(wildcard *.c *.h *.m tests/*.c))
-LINT_FILES ?= c_audio.c c_audio_engine.c
+# Generated vector tables are outside the style check.
+STYLE_FILES ?= $(filter-out include/private/render/hershey_simplex.h,$(sort $(filter %.c %.h %.m,$(shell find src include tests -type f))))
+LINT_FILES ?= src/audio/audio.c src/audio/engine.c
+INCLUDE_FLAGS = -Iinclude
 
 BINARY_BASE ?= HEAD
 
@@ -60,7 +60,7 @@ reformat:
 	$(CLANG_FORMAT) --style=file -i $(STYLE_FILES)
 
 check-lint:
-	$(CLANG_TIDY) $(LINT_FILES) --checks='-*,clang-analyzer-*' --warnings-as-errors='*' -- -std=gnu99 -I.
+	$(CLANG_TIDY) $(LINT_FILES) --checks='-*,clang-analyzer-*' --warnings-as-errors='*' -- -std=gnu99 $(INCLUDE_FLAGS)
 
 check: check-binary
 	+$(MAKE) check-style check-lint preflight
@@ -84,12 +84,12 @@ release:
 pub-docs: docs-check
 	$(GH) workflow run docs.yml --repo "$(GITHUB_REPO)"
 
-H = c_colors.h c_config.h c_defs.h c_extern.h c_includ.h c_struct.h c_os.h patchlev.h
+H = $(shell find include -type f) $(wildcard src/render/bitmaps/*.bit)
 
-CORE_SRC = c_audio.c c_audio_engine.c c_draw.c c_encounter.c c_explode.c c_graphics.c c_main.c c_move.c c_parseopts.c c_scores.c c_os_posix.c
-FRAMEBUFFER_SRC = $(CORE_SRC) c_framebuffer.c c_gpr_framebuffer.c
-TERMINAL_SRC = $(FRAMEBUFFER_SRC) c_backend_terminal.c
-TEST_SRC = $(filter-out c_os_posix.c,$(CORE_SRC)) c_framebuffer.c c_gpr_framebuffer.c c_backend_test.c c_os_test.c
+CORE_SRC = src/audio/audio.c src/audio/engine.c src/render/draw.c src/game/encounter.c src/game/explode.c src/render/graphics.c src/app/main.c src/game/move.c src/app/options.c src/game/scores.c src/port/posix/services.c
+FRAMEBUFFER_SRC = $(CORE_SRC) src/render/framebuffer.c src/render/gpr_framebuffer.c
+TERMINAL_SRC = $(FRAMEBUFFER_SRC) src/port/terminal/terminal.c
+TEST_SRC = $(filter-out src/port/posix/services.c,$(CORE_SRC)) src/render/framebuffer.c src/render/gpr_framebuffer.c tests/support/backend.c tests/support/services.c
 STEREO_TEST_BUILD = build-stereo-test
 HOST_PLATFORM := $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))
 PLATFORM ?= $(HOST_PLATFORM)
@@ -111,8 +111,8 @@ docs-check:
 
 terminal: cbzone-terminal
 
-cbzone-render-test: $(filter-out c_os_posix.c,$(TEST_SRC)) $(H) c_platform.h
-	$(GCC) -std=gnu99 $(WARNINGS) -DCBZONE_FRAMEBUFFER -o $@ $(filter-out c_os_posix.c,$(TEST_SRC)) -lm
+cbzone-render-test: $(filter-out src/port/posix/services.c,$(TEST_SRC)) $(H)
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -o $@ $(filter-out src/port/posix/services.c,$(TEST_SRC)) -lm
 
 render-smoke: cbzone-render-test
 	./tests/render_smoke.sh
@@ -120,18 +120,18 @@ render-smoke: cbzone-render-test
 $(STEREO_TEST_BUILD):
 	mkdir -p $@
 
-$(STEREO_TEST_BUILD)/cbzone-stereo-render-test: $(TEST_SRC) $(H) c_platform.h c_framebuffer.h c_backend.h | $(STEREO_TEST_BUILD)
-	$(GCC) -std=gnu99 $(WARNINGS) -DCBZONE_FRAMEBUFFER -DCBZONE_STEREO -o $@ $(TEST_SRC) -lm
+$(STEREO_TEST_BUILD)/cbzone-stereo-render-test: $(TEST_SRC) $(H) | $(STEREO_TEST_BUILD)
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -DCBZONE_STEREO -o $@ $(TEST_SRC) -lm
 
 stereo-render-smoke: $(STEREO_TEST_BUILD)/cbzone-stereo-render-test
 	./tests/render_smoke.sh ./$< tests/stereo_render_smoke.expected "stereo render smoke test"
 
-audio-smoke: c_audio_engine.c c_audio_engine.h c_audio.h tests/audio_engine_test.c
-	$(GCC) -std=gnu99 $(WARNINGS) -I. -o /tmp/cbzone-audio-test c_audio_engine.c tests/audio_engine_test.c -lm
+audio-smoke: src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_engine_test.c
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o /tmp/cbzone-audio-test src/audio/engine.c tests/audio_engine_test.c -lm
 	/tmp/cbzone-audio-test
 
-audio-demo: c_audio_engine.c c_audio_engine.h c_audio.h tests/audio_test_pattern.c
-	$(GCC) -std=gnu99 $(WARNINGS) -I. -o /tmp/cbzone-audio-demo c_audio_engine.c tests/audio_test_pattern.c -lm
+audio-demo: src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h tests/audio_test_pattern.c
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o /tmp/cbzone-audio-demo src/audio/engine.c tests/audio_test_pattern.c -lm
 	/tmp/cbzone-audio-demo cbzone-audio-test-pattern.wav
 
 help-smoke: cbzone-terminal
@@ -143,11 +143,11 @@ test: render-smoke stereo-render-smoke audio-smoke help-smoke docs-check
 define build_variant
 $(1)/%.o: %.c Makefile
 	@mkdir -p $$(@D)
-	$(GCC) -std=gnu99 $(WARNINGS) $(2) -MMD -MP -c $$< -o $$@
+	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
 $(1)/%.o: %.m Makefile
 	@mkdir -p $$(@D)
-	$(OBJC) -fobjc-arc -Wall -Wextra $(2) -MMD -MP -c $$< -o $$@
+	$(OBJC) -fobjc-arc -Wall -Wextra $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
 $(1)/cbzone: $(addprefix $(1)/,$(addsuffix .o,$(basename $(3))))
 	$(4) -o $$@ $$^ $(5) -lm
@@ -157,7 +157,7 @@ endef
 
 FB_FLAGS = -DCBZONE_FRAMEBUFFER
 MAC_FLAGS = $(FB_FLAGS) -DCBZONE_MACOS
-MAC_SRC = $(FRAMEBUFFER_SRC) c_backend_macos.m
+MAC_SRC = $(FRAMEBUFFER_SRC) src/port/macos/cocoa.m
 MAC_LIBS = -framework Cocoa -framework AVFoundation
 
 $(eval $(call build_variant,_build/macos/native/mono,$(MAC_FLAGS),$(MAC_SRC),$(OBJC),$(MAC_LIBS)))

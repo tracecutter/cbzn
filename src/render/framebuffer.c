@@ -1,11 +1,11 @@
-#include "c_framebuffer.h"
+#include "private/render/framebuffer.h"
 
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "c_hershey_simplex.h"
+#include "private/render/hershey_simplex.h"
 
 CbFramebuffer cb_framebuffer;
 CbFramebuffer cb_framebuffer_left;

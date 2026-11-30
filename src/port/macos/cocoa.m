@@ -1,9 +1,9 @@
 #import <Cocoa/Cocoa.h>
 #import <AVFoundation/AVFoundation.h>
 
-#include "c_backend.h"
-#include "c_audio_engine.h"
-#include "c_colors.h"
+#include "private/port/presentation.h"
+#include "private/audio/engine.h"
+#include "private/render/colors.h"
 
 extern int paused;
 

@@ -1,4 +1,4 @@
-#include "c_backend.h"
+#include "private/port/presentation.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -10,8 +10,8 @@
 #include <termios.h>
 #include <unistd.h>
 
-#include "c_colors.h"
-#include "c_os.h"
+#include "private/render/colors.h"
+#include "private/port/services.h"
 
 #define MAX_COLS 320
 #define MAX_ROWS 160

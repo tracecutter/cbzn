@@ -1,4 +1,4 @@
-#include "c_includ.h"
+#include "private/common.h"
 #include <sys/ioctl.h>
 /*
  * cbzone_parseopts.c

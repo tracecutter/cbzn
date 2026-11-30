@@ -1,8 +1,8 @@
-#include "c_includ.h"
+#include "private/common.h"
 
-#include "c_audio.h"
-#include "c_backend.h"
-#include "c_framebuffer.h"
+#include "private/audio/audio.h"
+#include "private/port/presentation.h"
+#include "private/render/framebuffer.h"
 
 #include "bitmaps/moon.bit"
 #include "bitmaps/joystick.bit"

@@ -8,7 +8,7 @@ Both backends use the same 1000 by 700 indexed-colour software framebuffer.
 Game drawing is completed there before a backend presents a frame.
 
 <!-- BEGIN GENERATED CABINET INSTRUCTIONS -->
-<!-- Run `make docs` after editing the cbzone_doc_* symbols in c_main.c. -->
+<!-- Run `make docs` after editing the cbzone_doc_* symbols in src/app/main.c. -->
 ## Original cabinet player instructions
 
 The original upright printed these instructions on its periscope housing and
@@ -54,15 +54,14 @@ geometry.
 
 Platform dependencies are split across two small interfaces:
 
-- `c_backend.h` — display startup, completed-frame presentation, input,
+- `include/private/port/presentation.h` — display startup, completed-frame presentation, input,
   control position, sound and blocking key input.
-- `c_os.h` — monotonic microsecond clock, microsecond delay, random seed and
+- `include/private/port/services.h` — monotonic microsecond clock, microsecond delay, random seed and
   random value.
 
-The macOS and terminal builds currently share `c_os_posix.c`. An embedded port
-can replace that one file and implement `c_backend.h` without changing game
-logic or framebuffer drawing. Terminal-specific POSIX calls remain confined to
-`c_backend_terminal.c`; Cocoa remains confined to `c_backend_macos.m`.
+The macOS and terminal builds share `src/port/posix/services.c`. An embedded
+port can supply its own services and presentation implementations. Terminal I/O
+lives in `src/port/terminal/` and Cocoa lives in `src/port/macos/`.
 
 Cabinet frames are semantic framebuffer primitives. A backend reports one of
 three policies with `cb_backend_frame_style()`: draw the complete vector

@@ -1,4 +1,4 @@
-#include "c_includ.h"
+#include "private/common.h"
 /*
  * cbzone_move.c
  *  -- Todd W Mummert, December 1990, CMU

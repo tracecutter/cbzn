@@ -12,18 +12,18 @@
 #include <pwd.h>
 #include <sys/file.h>
 #include <sys/wait.h>
-#include "c_os.h"
-#include "c_platform.h"
+#include "private/port/services.h"
+#include "private/port/types.h"
 
 typedef long LONG;
 
-#include "c_config.h"
-#include "c_colors.h"
-#include "c_defs.h"
-#include "c_struct.h"
-#include "c_extern.h"
-#include "c_audio.h"
-#include "c_encounter.h"
+#include "private/config.h"
+#include "private/render/colors.h"
+#include "private/defs.h"
+#include "private/struct.h"
+#include "private/extern.h"
+#include "private/audio/audio.h"
+#include "private/game/encounter.h"
 
 #define TANKDIR "/var/tmp/"
 

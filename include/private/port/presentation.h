@@ -1,8 +1,8 @@
 #ifndef CBZONE_BACKEND_H
 #define CBZONE_BACKEND_H
 
-#include "c_audio.h"
-#include "c_framebuffer.h"
+#include "private/audio/audio.h"
+#include "private/render/framebuffer.h"
 
 typedef enum
     {

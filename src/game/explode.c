@@ -1,4 +1,4 @@
-#include "c_includ.h"
+#include "private/common.h"
 /*
  * c_explode.c
  * Todd W Mummert, CMU, January 1991

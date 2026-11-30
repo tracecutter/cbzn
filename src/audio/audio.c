@@ -1,5 +1,5 @@
-#include "c_audio.h"
-#include "c_backend.h"
+#include "private/audio/audio.h"
+#include "private/port/presentation.h"
 
 void cb_audio_event(CbAudioEvent event, float intensity)
     {
