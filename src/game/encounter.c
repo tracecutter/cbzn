@@ -10,86 +10,86 @@
 
 typedef struct
     {
-    Bool arcade;
-    Bool saucer_was_present;
-    long tick_us;
-    int saucer_delay;
-    unsigned int missile_count;
-    } CbEncounterState;
+    Bool arcadeEnabled;
+    Bool saucerWasPresent;
+    long tickUs;
+    int saucerDelayTicks;
+    unsigned int missileCount;
+    } EncounterState;
 
-static CbEncounterState encounter;
+static EncounterState encounterState;
 
-static int random_saucer_delay(void)
+static int saucerDelayRandomize(void)
     {
-    long max_ticks;
+    long maxTicks;
 
-    if (encounter.tick_us <= 0)
+    if (encounterState.tickUs <= 0)
         return 0;
-    max_ticks = ARCADE_SAUCER_MAX_DELAY_US / encounter.tick_us;
-    if (max_ticks < 1)
-        max_ticks = 1;
-    return (int)(frand() * (max_ticks + 1));
+    maxTicks = ARCADE_SAUCER_MAX_DELAY_US / encounterState.tickUs;
+    if (maxTicks < 1)
+        maxTicks = 1;
+    return (int)(frand() * (maxTicks + 1));
     }
 
-void cb_encounter_init(Bool arcade_mode, int delay)
+void encounterInit(Bool arcadeEnabled, int delay)
     {
-    encounter.arcade = arcade_mode;
-    encounter.saucer_was_present = False;
-    encounter.tick_us = (long)delay * 12000L;
-    encounter.saucer_delay = 0;
-    encounter.missile_count = 0;
+    encounterState.arcadeEnabled = arcadeEnabled;
+    encounterState.saucerWasPresent = False;
+    encounterState.tickUs = (long)delay * 12000L;
+    encounterState.saucerDelayTicks = 0;
+    encounterState.missileCount = 0;
     }
 
-Bool cb_encounter_is_arcade(void)
+Bool encounterArcadeIsEnabled(void)
     {
-    return encounter.arcade;
+    return encounterState.arcadeEnabled;
     }
 
-Bool cb_encounter_choose_missile(LONG score)
+Bool encounterMissileShouldStart(LONG score)
     {
-    if (!encounter.arcade || score < ARCADE_MISSILE_SCORE)
+    if (!encounterState.arcadeEnabled || score < ARCADE_MISSILE_SCORE)
         return False;
     return frand() >= 0.5;
     }
 
-void cb_encounter_note_missile(void)
+void encounterMissileRecord(void)
     {
-    encounter.missile_count++;
+    encounterState.missileCount++;
     }
 
-Bool cb_encounter_choose_super(void)
+Bool encounterSupertankShouldUse(void)
     {
     /* The byte-sized original counter selects supertanks for 5..127 and
    * returns to slow tanks for 128..255. */
-    unsigned int count = encounter.missile_count & 0xff;
-    return encounter.arcade && count >= 5 && count < 128;
+    unsigned int count = encounterState.missileCount & 0xff;
+    return encounterState.arcadeEnabled && count >= 5 && count < 128;
     }
 
-Bool cb_encounter_spawn_saucer(LONG score, Bool saucer_present)
+Bool encounterSaucerSpawnDueUpdate(LONG score, Bool saucerPresent)
     {
-    if (!encounter.arcade)
+    if (!encounterState.arcadeEnabled)
         return False;
 
-    if (saucer_present)
+    if (saucerPresent)
         {
-        encounter.saucer_was_present = True;
+        encounterState.saucerWasPresent = True;
         return False;
         }
 
-    if (encounter.saucer_was_present)
+    if (encounterState.saucerWasPresent)
         {
-        encounter.saucer_was_present = False;
-        encounter.saucer_delay = random_saucer_delay();
+        encounterState.saucerWasPresent = False;
+        encounterState.saucerDelayTicks = saucerDelayRandomize();
         }
 
     if (score < ARCADE_SAUCER_SCORE)
         return False;
-    if (encounter.saucer_delay > 0)
+    if (encounterState.saucerDelayTicks > 0)
         {
-        encounter.saucer_delay--;
+        encounterState.saucerDelayTicks--;
         return False;
         }
 
-    encounter.saucer_was_present = True;
+    encounterState.saucerWasPresent = True;
     return True;
     }

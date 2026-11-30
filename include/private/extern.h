@@ -152,49 +152,49 @@ extern void waitforkey(
 );
 
 /* now some externs from c_graphics.c */
-extern void clearscreen(
+extern void viewportClear(
 #if FunctionPrototypes
 #endif
 );
-extern void drawcracks(
+extern void windshieldCracksDraw(
 #if FunctionPrototypes
 #endif
 );
-extern void drawhorizon(
+extern void horizonDraw(
 #if FunctionPrototypes
     float /* azm */
 #endif
 );
-extern void joystick(
+extern void joystickUpdate(
 #if FunctionPrototypes
-    int * /* position */, Genericp /* pl */, Bool /* sens */
+    int * /* pPosition */, Bool /* sens */, Genericp /* pPlayer */
 #endif
 );
-extern void message(
+extern void hudMessageUpdate(
 #if FunctionPrototypes
     int /* number */, Bool /* bell */
 #endif
 );
-extern void scanner(
+extern void radarUpdate(
 #if FunctionPrototypes
-    Genericp /* o */
+    Genericp /* pObjs */
 #endif
 );
-extern void screeninit(
-#if FunctionPrototypes
-#endif
-);
-extern void staticscreen(
+extern void cabinetInit(
 #if FunctionPrototypes
 #endif
 );
-extern void updatedisplay(
+extern void cabinetDraw(
+#if FunctionPrototypes
+#endif
+);
+extern void hudUpdate(
 #if FunctionPrototypes
     Bool /* missile */, Bool /* lander */, LONG /* score */, int /* numleft */,
     Bool /* sens */, Bool /* reset */
 #endif
 );
-extern void xhairs(
+extern void crosshairsUpdate(
 #if FunctionPrototypes
     Bool /* aligned */
 #endif

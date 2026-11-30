@@ -124,7 +124,7 @@ void initarray(o) Genericp o;
  * need be...but it takes care of all the interobject dependencies.
  * Therefore other routines work on a single object (in general).
  * worldPopulate() will place however many objects it can, while
- * scanner() needs to know where all the enemies are.
+ * radarUpdate() needs to know where all the enemies are.
  */
 int main(int argc, char *argv[])
     {
@@ -166,7 +166,7 @@ int main(int argc, char *argv[])
 
     gprinqconfig(&argc, argv);
     limit = opt->delay * 1.2e4;
-    cb_encounter_init(opt->original, opt->delay);
+    encounterInit(opt->original, opt->delay);
 
     /* now that we have parsed the options, we know how large to */
     /* make the world.  Use calloc here as most of the array     */
@@ -182,12 +182,12 @@ int main(int argc, char *argv[])
 
     initarray(o);                              /* prepare the main array */
     cb_os_seed((unsigned long)cb_os_now_us()); /* start things off randomly */
-    screeninit();
-    updatedisplay(missile_indicator, lander, score, numleft, sens, False);
-    xhairs(aligned);
+    cabinetInit();
+    hudUpdate(missile_indicator, lander, score, numleft, sens, False);
+    crosshairsUpdate(aligned);
     gprinqcursor(position);
     event = gprcondeventwait(&key, position);
-    joystick(position, sens, pl);
+    joystickUpdate(position, sens, pl);
 
     /* place the objects out there to start the game.  if the player is */
     /* is_new, then the objects are placed at a random distance, else   */
@@ -212,8 +212,8 @@ int main(int argc, char *argv[])
             g->prox = dx * pl->ca + dy * pl->sa;
             }
 
-    scanner(o);
-    drawhorizon(pl->azm);
+    radarUpdate(o);
+    horizonDraw(pl->azm);
 
     /* now the work really starts....we just iterate through */
     /* the following loop until the player dies or quits     */
@@ -233,22 +233,21 @@ int main(int argc, char *argv[])
         if (event && key == 'R')
             {
             clearentirescreen();
-            staticscreen();
-            updatedisplay(False, False, -1, 0, False, True);
-            updatedisplay(missile_indicator, lander, score, numleft, sens,
-                          False);
+            cabinetDraw();
+            hudUpdate(False, False, -1, 0, False, True);
+            hudUpdate(missile_indicator, lander, score, numleft, sens, False);
             if (sight_flag)
-                message(1, False);
+                hudMessageUpdate(1, False);
             if (pl->attr & IS_BLOCKED)
-                message(2, False);
+                hudMessageUpdate(2, False);
             if (salvo_flag)
-                message(3, False);
-            scanner(o);
-            xhairs(aligned);
-            drawhorizon(pl->azm);
+                hudMessageUpdate(3, False);
+            radarUpdate(o);
+            crosshairsUpdate(aligned);
+            horizonDraw(pl->azm);
             }
 
-        joystick(position, sens, pl);
+        joystickUpdate(position, sens, pl);
         if (paused)
             {
             audioParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
@@ -313,13 +312,13 @@ int main(int argc, char *argv[])
                     position[0] = 500;
                     position[1] = 355;
                     gprsetcursorposition(position);
-                    joystick(position, sens, pl);
+                    joystickUpdate(position, sens, pl);
                     keylast = False;
                     }
                 else if (key == 'c')
                     { /* toggle sensitivity */
                     sens = !sens;
-                    joystick(position, sens, pl);
+                    joystickUpdate(position, sens, pl);
                     keylast = False;
                     }
                 }
@@ -722,23 +721,23 @@ int main(int argc, char *argv[])
 
         if (sight_flag && !new_sight_flag)
             {
-            message(-1, False);
+            hudMessageUpdate(-1, False);
             sight_flag = False;
             }
         else if (!sight_flag && new_sight_flag)
             {
-            message(1, False);
+            hudMessageUpdate(1, False);
             audioEventEmit(CB_AUDIO_WARNING, 1.0f);
             sight_flag = True;
             }
         if (pl->attr & IS_BLOCKED && !blocked_flag)
             {
-            message(2, False);
+            hudMessageUpdate(2, False);
             blocked_flag = True;
             }
         else if (!(pl->attr & IS_BLOCKED) && blocked_flag)
             {
-            message(-2, False);
+            hudMessageUpdate(-2, False);
             blocked_flag = False;
             }
         if ((pl->attr & IS_BLOCKED) && player_driving && !collision_audio_flag)
@@ -754,17 +753,17 @@ int main(int argc, char *argv[])
             }
         if (salvo_flag && !new_salvo_flag)
             {
-            message(-3, False);
+            hudMessageUpdate(-3, False);
             salvo_flag = False;
             }
         else if (!salvo_flag && new_salvo_flag)
             salvo_flag = True;
 
-        scanner(o);
-        updatedisplay(missile_indicator, lander, score, numleft, sens, False);
+        radarUpdate(o);
+        hudUpdate(missile_indicator, lander, score, numleft, sens, False);
 
         /* Erase old foreground vectors before restoring the horizon.  The old
-     * ordering erased objects after drawhorizon(), cutting black gaps in the
+     * ordering erased objects after horizonDraw(), cutting black gaps in the
      * freshly drawn line wherever an object had previously overlapped it. */
         for (g = o + opt->estart; g < o + opt->mobjects; g++)
             if (g->attr & (IS_ALIVE | ERASE))
@@ -772,8 +771,8 @@ int main(int argc, char *argv[])
             else if (g->attr & (IS_EXPLODING | EXERASE))
                 explosionErase(g);
 
-        xhairs(aligned);
-        drawhorizon(pl->azm);
+        crosshairsUpdate(aligned);
+        horizonDraw(pl->azm);
 
         /* now draw all the objects */
 
@@ -813,7 +812,7 @@ int main(int argc, char *argv[])
                     if (!opt->play)
                         {
                         audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
-                        drawcracks();
+                        windshieldCracksDraw();
                         pl->attr &= ~IS_ALIVE;
                         dead = True;
                         deadcount = 0;
@@ -834,7 +833,7 @@ int main(int argc, char *argv[])
                 if (!opt->play)
                     {
                     audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
-                    drawcracks();
+                    windshieldCracksDraw();
                     pl->attr &= ~IS_ALIVE;
                     dead = True;
                     deadcount = 0;
@@ -847,7 +846,7 @@ int main(int argc, char *argv[])
         if (dead)
             {
             if (deadcount % 5 == 0)
-                drawcracks();
+                windshieldCracksDraw();
             if (deadcount > 50)
                 {
                 dead = False;
@@ -866,7 +865,7 @@ int main(int argc, char *argv[])
                         nextmissile = 750 * frand() + 750;
                         }
                     }
-                clearscreen();
+                viewportClear();
                 pl->x = 0.0; /* reset all our attributes */
                 pl->y = 0.0;
                 pl->speed = 0.0;
@@ -877,14 +876,14 @@ int main(int argc, char *argv[])
                 position[0] = 500; /* return controls to neutral */
                 position[1] = 355;
                 gprsetcursorposition(position);
-                joystick(position, sens, pl);
-                message(-1, False); /* turn off all the messages */
+                joystickUpdate(position, sens, pl);
+                hudMessageUpdate(-1, False); /* turn off all the messages */
                 sight_flag = False;
-                message(-2, False);
+                hudMessageUpdate(-2, False);
                 blocked_flag = False;
                 audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
                 collision_audio_flag = False;
-                message(-3, False);
+                hudMessageUpdate(-3, False);
                 salvo_flag = False;
                 for (g = o + opt->estart; g < o + opt->mobjects; g++)
                     g->attr = 0; /* remove all objects */
@@ -898,10 +897,10 @@ int main(int argc, char *argv[])
         /* A faithful missile is one encounter, not a timed run.  End it before
      * selecting the replacement so the next unit gets the original 50/50
      * tank/missile decision too. */
-        if (cb_encounter_is_arcade() && missilerun && nummissile <= 0)
+        if (encounterArcadeIsEnabled() && missilerun && nummissile <= 0)
             missilerun = False;
 
-        if (cb_encounter_is_arcade() && pl->attr & IS_ALIVE && !missilerun)
+        if (encounterArcadeIsEnabled() && pl->attr & IS_ALIVE && !missilerun)
             {
             Bool enemy_present = False;
             for (g = o + opt->estart; g < o + opt->lstart; g++)
@@ -911,17 +910,17 @@ int main(int argc, char *argv[])
                     break;
                     }
             if (!enemy_present && opt->mmissiles &&
-                cb_encounter_choose_missile(score))
+                encounterMissileShouldStart(score))
                 {
                 nummissile = 1;
                 first = firstmissile;
                 firstmissile = False;
                 missilerun = True;
-                cb_encounter_note_missile();
+                encounterMissileRecord();
                 }
             }
 
-        if (!cb_encounter_is_arcade() && pl->attr & IS_ALIVE &&
+        if (!encounterArcadeIsEnabled() && pl->attr & IS_ALIVE &&
             opt->mmissiles &&
             (!opt->mtanks || opt->copters || tank_stranded ||
              missilecount > nextmissile))
@@ -996,7 +995,7 @@ int main(int argc, char *argv[])
             }
 
         deadcount++;
-        if (!cb_encounter_is_arcade() && !missilerun)
+        if (!encounterArcadeIsEnabled() && !missilerun)
             missilecount++;
 
         /* use timeclock here instead of gettimeofday to get a sync(d, 0)

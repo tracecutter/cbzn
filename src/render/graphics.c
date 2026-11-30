@@ -9,7 +9,7 @@
 
 Font controlfont, titlefont, generalfont;
 
-void message(number, bell) int number;
+void hudMessageUpdate(number, bell) int number;
 Bool bell;
     {
     static int xpt = 70;
@@ -33,15 +33,15 @@ Bool bell;
         tonetime();
     }
 
-void screeninit()
+void cabinetInit()
     {
     controlfont = gprloadfontfile(CONTROLFONT);
     titlefont = gprloadfontfile(TITLEFONT);
     generalfont = gprloadfontfile(GENERALFONT);
-    staticscreen();
+    cabinetDraw();
     }
 
-void staticscreen()
+void cabinetDraw()
     {
     static int window[2][2] = {70, 75, 860, 350};
     int pt[2], radius;
@@ -136,7 +136,7 @@ void staticscreen()
     gprsetclippingactive(True);
     }
 
-void updatedisplay(missile, lander, score, numleft, sens, reset) Bool missile,
+void hudUpdate(missile, lander, score, numleft, sens, reset) Bool missile,
     lander, sens, reset;
 LONG score; // Eric Fogelin made this LONG from int
 int numleft;
@@ -200,8 +200,8 @@ int numleft;
     gprsetclippingactive(True);
     }
 
-void joystick(position, sens, pl) int *position;
-Genericp pl;
+void joystickUpdate(pPosition, sens, pPlayer) int *pPosition;
+Genericp pPlayer;
 Bool sens;
     {
     static float sscale[] = {0.09, 0.06};
@@ -212,26 +212,26 @@ Bool sens;
     static short stick[8] = {0};
     static Bool first = True;
     static Bool draw = True;
-    int ind;
+    int ixGear;
     float scrot, sctot, scale, xl, yl, tl, xoff, yoff;
 
     if (sens)
-        ind = 0;
+        ixGear = 0;
     else
-        ind = 1;
-    pl->speed = -(position[1] - 355.0) * sscale[ind];
-    pl->rotate = (position[0] - 500.0) * rscale[ind];
-    if (fabs(pl->speed) > speedlimit[ind])
-        pl->speed = sign(speedlimit[ind], pl->speed);
-    if (fabs(pl->rotate) > rotatelimit[ind])
-        pl->rotate = sign(rotatelimit[ind], pl->rotate);
-    scrot = pl->rotate * speedlimit[ind] / rotatelimit[ind];
-    sctot = sqrt(pl->speed * pl->speed + scrot * scrot);
-    if (sctot > speedlimit[ind])
+        ixGear = 1;
+    pPlayer->speed = -(pPosition[1] - 355.0) * sscale[ixGear];
+    pPlayer->rotate = (pPosition[0] - 500.0) * rscale[ixGear];
+    if (fabs(pPlayer->speed) > speedlimit[ixGear])
+        pPlayer->speed = sign(speedlimit[ixGear], pPlayer->speed);
+    if (fabs(pPlayer->rotate) > rotatelimit[ixGear])
+        pPlayer->rotate = sign(rotatelimit[ixGear], pPlayer->rotate);
+    scrot = pPlayer->rotate * speedlimit[ixGear] / rotatelimit[ixGear];
+    sctot = sqrt(pPlayer->speed * pPlayer->speed + scrot * scrot);
+    if (sctot > speedlimit[ixGear])
         {
-        scale = speedlimit[ind] / sctot;
-        pl->speed *= scale;
-        pl->rotate *= scale;
+        scale = speedlimit[ixGear] / sctot;
+        pPlayer->speed *= scale;
+        pPlayer->rotate *= scale;
         }
     if (draw)
         {
@@ -244,11 +244,11 @@ Bool sens;
             }
         else
             first = False;
-        destorigin[0] = 35.0 * (pl->rotate / rotatelimit[ind]) + 845.0;
-        destorigin[1] = -35.0 * (pl->speed / speedlimit[ind]) + 550.0;
+        destorigin[0] = 35.0 * (pPlayer->rotate / rotatelimit[ixGear]) + 845.0;
+        destorigin[1] = -35.0 * (pPlayer->speed / speedlimit[ixGear]) + 550.0;
         putpixmap(1, destorigin);
-        xl = pl->rotate / rotatelimit[ind];
-        yl = pl->speed / speedlimit[ind];
+        xl = pPlayer->rotate / rotatelimit[ixGear];
+        yl = pPlayer->speed / speedlimit[ixGear];
         tl = sqrt(xl * xl + yl * yl);
         if (tl > 0.05)
             {
@@ -272,34 +272,34 @@ Bool sens;
         gprsetclippingactive(True);
         }
     draw = !draw;
-    pl->rotate = -pl->rotate;
+    pPlayer->rotate = -pPlayer->rotate;
     }
 
 /*
- * scanner
+ * radarUpdate
  *
  * draws the radar scan...
  */
-void scanner(o) Genericp o;
+void radarUpdate(pObjs) Genericp pObjs;
     {
     static float scale = 0.03;
     static XSegment scanline[] = {500, 560, 500, 560};
     static Bool init = True;
-    static XSegment *dot;
+    static XSegment *pDots;
     static float ca = 1.0; /* keep track of where the scanner line */
     static float sa = 0.0; /* is currently positioned */
     static float sda = 0.087156;
     static float cda = 0.996195;
-    static int ind = 0; /* number of enemies last on scanner */
+    static int dotSegmentCount = 0; /* number of enemies last on scanner */
     float temp;
-    Genericp g;
-    XSegment *nextdot;
-    XSegment *curdot;
+    Genericp pObj;
+    XSegment *pDotNext;
+    XSegment *pDot;
 
     if (init)
         {
-        dot = (XSegment *)malloc(sizeof(XSegment) * 2 * opt->mobjects);
-        if (dot == NULL)
+        pDots = (XSegment *)malloc(sizeof(XSegment) * 2 * opt->mobjects);
+        if (pDots == NULL)
             {
             printf("Malloc failed...too many objects?\n");
             exit(1);
@@ -310,8 +310,8 @@ void scanner(o) Genericp o;
     gprsetclippingactive(False);
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
     multiline(scanline, 1); /*       erase scan line       */
-    if (ind)                /* erase enemies, if necessary */
-        multiline(dot, ind);
+    if (dotSegmentCount)    /* erase enemies, if necessary */
+        multiline(pDots, dotSegmentCount);
     temp = ca;
     ca = ca * cda - sa * sda;
     sa = sa * cda + sda * temp;
@@ -319,25 +319,26 @@ void scanner(o) Genericp o;
     scanline->y2 = 60.0 * sa + 560;
     gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
     multiline(scanline, 1); /*     draw scanline           */
-    ind = 0;
-    curdot = dot;
-    for (g = o + opt->estart; g < o + opt->lstart; g++)
-        if (g->attr & IS_ALIVE && g->range <= 2000.0 && g->range != 0.0)
+    dotSegmentCount = 0;
+    pDot = pDots;
+    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        if (pObj->attr & IS_ALIVE && pObj->range <= 2000.0 &&
+            pObj->range != 0.0)
             {
-            nextdot = curdot + 1;
-            nextdot->x1 = curdot->x1 = 500 + g->prox * scale - 1;
-            nextdot->y2 = curdot->y1 = 560 - g->proy * scale + 1;
-            nextdot->x2 = curdot->x2 = curdot->x1 + 2;
-            nextdot->y1 = curdot->y2 = curdot->y1 - 2;
-            ind += 2;
-            curdot += 2;
+            pDotNext = pDot + 1;
+            pDotNext->x1 = pDot->x1 = 500 + pObj->prox * scale - 1;
+            pDotNext->y2 = pDot->y1 = 560 - pObj->proy * scale + 1;
+            pDotNext->x2 = pDot->x2 = pDot->x1 + 2;
+            pDotNext->y1 = pDot->y2 = pDot->y1 - 2;
+            dotSegmentCount += 2;
+            pDot += 2;
             }
-    if (ind)
-        multiline(dot, ind); /* draw enemies, if necessary  */
+    if (dotSegmentCount)
+        multiline(pDots, dotSegmentCount); /* draw enemies, if necessary  */
     gprsetclippingactive(True);
     }
 
-void xhairs(aligned) Bool aligned;
+void crosshairsUpdate(aligned) Bool aligned;
     {
     static Bool last = False;
     static short pt1[] = {500, 215, 500, 235, 500, 285, 500, 305, 475, 240, 475,
@@ -473,7 +474,7 @@ typedef struct
 /* BZONE's VOLCNO launches at most five point-vectors, gives each a small
  * horizontal velocity, and subtracts one unit of vertical velocity per
  * frame.  A private generator avoids perturbing gameplay randomness. */
-static int make_volcano(XSegment *rocks, int anchor_x, int anchor_y)
+static int volcanoRocksUpdate(XSegment *pRocks, int anchor_x, int anchor_y)
     {
     static VolcanoRock state[5];
     static unsigned int random_state = 0x16703u;
@@ -507,9 +508,9 @@ static int make_volcano(XSegment *rocks, int anchor_x, int anchor_y)
                 {
                 /* The original vector dots bloomed on a CRT.  A three-pixel dash
          * preserves that apparent size on a sharp LCD/TV. */
-                rocks[count].x1 = x - 1;
-                rocks[count].x2 = x + 1;
-                rocks[count].y1 = rocks[count].y2 = y;
+                pRocks[count].x1 = x - 1;
+                pRocks[count].x2 = x + 1;
+                pRocks[count].y1 = pRocks[count].y2 = y;
                 ++count;
                 }
             }
@@ -517,7 +518,7 @@ static int make_volcano(XSegment *rocks, int anchor_x, int anchor_y)
     return count;
     }
 
-void drawhorizon(azm) float azm;
+void horizonDraw(azm) float azm;
     {
 #ifdef CBZONE_STEREO
     gprsetstereodisparity(0);
@@ -559,28 +560,28 @@ void drawhorizon(azm) float azm;
     moon_line_count = 0;
     for (sector = 0; sector < 3; ++sector)
         {
-        const AtariVector *commands;
+        const AtariVector *pCommands;
         int command_count;
         routine = (first_sector + sector) & 7;
-        commands = atari_mountains[routine];
+        pCommands = atari_mountains[routine];
         command_count = atari_mountain_counts[routine];
         for (command_index = 0; command_index < command_count; ++command_index)
             {
-            const AtariVector *command = &commands[command_index];
-            float next_x = beam_x + command->dx * vector_scale;
-            float next_y = beam_y - command->dy * vector_scale;
-            if (command->intensity)
+            const AtariVector *pCommand = &pCommands[command_index];
+            float next_x = beam_x + pCommand->dx * vector_scale;
+            float next_y = beam_y - pCommand->dy * vector_scale;
+            if (pCommand->intensity)
                 {
-                XSegment *line;
+                XSegment *pLine;
                 /* MTN0 commands 17..48 are the original moon program. */
                 if (routine == 0 && command_index >= 17 && command_index <= 48)
-                    line = &moon_lines[moon_line_count++];
+                    pLine = &moon_lines[moon_line_count++];
                 else
-                    line = &mountain_lines[mountain_line_count++];
-                line->x1 = (short)beam_x;
-                line->y1 = (short)beam_y;
-                line->x2 = (short)next_x;
-                line->y2 = (short)next_y;
+                    pLine = &mountain_lines[mountain_line_count++];
+                pLine->x1 = (short)beam_x;
+                pLine->y1 = (short)beam_y;
+                pLine->x2 = (short)next_x;
+                pLine->y2 = (short)next_y;
                 }
             beam_x = next_x;
             beam_y = next_y;
@@ -604,8 +605,8 @@ void drawhorizon(azm) float azm;
     volcano_rock_count = 0;
     if (volcano_anchor_x > 0 && volcano_anchor_x < 1000)
         {
-        volcano_rock_count =
-            make_volcano(volcano_rocks, volcano_anchor_x, volcano_anchor_y);
+        volcano_rock_count = volcanoRocksUpdate(volcano_rocks, volcano_anchor_x,
+                                                volcano_anchor_y);
         gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
         multiline(volcano_rocks, volcano_rock_count);
         }
@@ -614,7 +615,7 @@ void drawhorizon(azm) float azm;
 #endif
     }
 
-void drawcracks()
+void windshieldCracksDraw()
     {
     static short pt[] = {190, 75,  270, 175, 270, 175, 230, 265, 240, 243, 330,
                          290, 310, 280, 390, 235, 370, 246, 380, 195, 200, 425,
@@ -628,7 +629,7 @@ void drawcracks()
     multiline(pt, 19); /* draw cracks */
     }
 
-void clearscreen()
+void viewportClear()
     {
     static int destorigin[] = {70, 75};
     static int window[][2] = {70, 75, 860, 350};

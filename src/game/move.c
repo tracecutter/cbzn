@@ -111,8 +111,9 @@ LONG score;
             odds = (60000.0 - score) / 30000.0;
             if (odds < 0.10)
                 odds = 0.10;
-            if ((cb_encounter_is_arcade() && !cb_encounter_choose_super()) ||
-                (!cb_encounter_is_arcade() && frand() < odds))
+            if ((encounterArcadeIsEnabled() &&
+                 !encounterSupertankShouldUse()) ||
+                (!encounterArcadeIsEnabled() && frand() < odds))
                 {
                 pObj->type = IS_TANK;
                 pObj->lntype = LN_TANK;
@@ -134,8 +135,8 @@ LONG score;
         pObj->criticaly = 70.0;
         }
 
-    if ((cb_encounter_is_arcade()
-             ? cb_encounter_spawn_saucer(score, nla != 0)
+    if ((encounterArcadeIsEnabled()
+             ? encounterSaucerSpawnDueUpdate(score, nla != 0)
              : saucerSpawnTicks > saucerSpawnDelay && nla < opt->mlanders))
         {
         for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
@@ -367,7 +368,7 @@ Genericp pPlayer;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                message(3, False);
+                hudMessageUpdate(3, False);
                 break;
                 }
             }
@@ -602,7 +603,7 @@ Genericp pPlayer;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                message(3, False);
+                hudMessageUpdate(3, False);
                 break;
                 }
             }
@@ -772,7 +773,7 @@ Genericp pPlayer;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                message(3, False);
+                hudMessageUpdate(3, False);
                 break;
                 }
             }
