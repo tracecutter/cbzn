@@ -1,3 +1,11 @@
+/* cocoa.m - provide native macOS presentation, input, and audio */
+
+/*
+DESCRIPTION
+Presents mono and stereo framebuffers through AppKit, maps native events
+to game input, and renders sound through AVFoundation.
+*/
+
 #include "cpkg.h"
 #import <Cocoa/Cocoa.h>
 #import <AVFoundation/AVFoundation.h>

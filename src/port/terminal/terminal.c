@@ -1,3 +1,11 @@
+/* terminal.c - provide terminal presentation and input */
+
+/*
+DESCRIPTION
+Converts framebuffer output to terminal glyphs and maps keyboard events
+to game controls.
+*/
+
 #include "cpkg.h"
 #include "private/port/presentation.h"
 

@@ -1,3 +1,11 @@
+/* framebuffer.c - rasterize drawing primitives */
+
+/*
+DESCRIPTION
+Draws lines, shapes, and text into the selected framebuffer and records
+cabinet information for presentation backends.
+*/
+
 #include "cpkg.h"
 #include "private/render/framebuffer.h"
 

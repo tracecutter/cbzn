@@ -1,10 +1,16 @@
-#include "private/cbzn.h"
+/* draw.c - project and draw world objects */
+
 /*
- * c_draw.c
- * Todd W Mummert, CMU, January 1991
- *
- * This is an attempt at cleaning up the drawing routines.
- */
+DESCRIPTION
+Transforms object models into screen coordinates and manages their cached
+vectors for drawing and erasing.
+
+Todd W Mummert, CMU, January 1991
+
+This is an attempt at cleaning up the drawing routines.
+*/
+
+#include "private/cbzn.h"
 
 /*******************************************************************************
 *

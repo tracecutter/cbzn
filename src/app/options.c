@@ -1,19 +1,22 @@
+/* options.c - parse command-line options and print help */
+
+/*
+DESCRIPTION
+Applies gameplay options and handles the command-line requests for help,
+version information, and the high-score table.
+
+ -- Todd W Mummert, December 1990, CMU
+
+Parse the options, read the MOTD, etc...
+
+The prints in these routines will never go the game window, as it
+does not exist.  cbzone cannot be backgrounded from the beginning
+since the execl will block on tty output.  To allow this we create
+yet another flag that specifies that motd is not to be read.
+*/
+
 #include "private/cbzn.h"
 #include <sys/ioctl.h>
-/*
- * cbzone_parseopts.c
- *  -- Todd W Mummert, December 1990, CMU
- *
- * RCS Info
- *  $Header: c_parseopts.c,v 1.1 91/01/12 02:03:36 mummert Locked $
- *
- * Parse the options, read the MOTD, etc...
- *
- * The prints in these routines will never go the game window, as it
- * does not exist.  cbzone cannot be backgrounded from the beginning
- * since the execl will block on tty output.  To allow this we create
- * yet another flag that specifies that motd is not to be read.
- */
 
 /*******************************************************************************
 *

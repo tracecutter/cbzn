@@ -1,14 +1,20 @@
-#include "private/cbzn.h"
+/* explode.c - animate object and salvo explosions */
+
 /*
- * c_explode.c
- * Todd W Mummert, CMU, January 1991
- *
- * This is an attempt at cleaning up the explosion routines.  Why is this
- * not the same as the drawing routines?  probably should be, but because
- * of the way pieces explode, the equations are more complex.  Rather
- * than slow down the draw routines, we just have a similiar, but
- * different, set of equations here.
- */
+DESCRIPTION
+Projects, draws, and erases explosion fragments using the player viewpoint
+and the state kept in each exploding object.
+
+Todd W Mummert, CMU, January 1991
+
+This is an attempt at cleaning up the explosion routines.  Why is this
+not the same as the drawing routines?  probably should be, but because
+of the way pieces explode, the equations are more complex.  Rather
+than slow down the draw routines, we just have a similiar, but
+different, set of equations here.
+*/
+
+#include "private/cbzn.h"
 
 static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
 

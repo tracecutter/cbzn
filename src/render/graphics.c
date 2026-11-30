@@ -1,11 +1,14 @@
-#include "private/cbzn.h"
+/* graphics.c - draw the cabinet and world backdrop */
+
 /*
- * cbzone_graphics.c
- *  -- Todd W Mummert, December 1990, CMU
- *
- * RCS Info
- *  $Header: c_graphics.c,v 1.1 91/01/12 02:03:33 mummert Locked $
- */
+DESCRIPTION
+Draws the dashboard, radar, crosshairs, skyline, moon, volcano, and
+windshield overlay.
+
+ -- Todd W Mummert, December 1990, CMU
+*/
+
+#include "private/cbzn.h"
 
 Font controlfont, titlefont, generalfont;
 

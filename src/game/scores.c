@@ -1,14 +1,17 @@
-#include "private/cbzn.h"
+/* scores.c - display and maintain the high-score table */
+
 /*
- * cbzone_scores.c
- *  -- Todd W Mummert, December 1990, CMU
- *
- * RCS Info
- *  $Header: c_scores.c,v 1.1 91/01/12 02:03:36 mummert Locked $
- *
- *  Derived from work I did on our local version of golddig.  Thanks
- *  to Bennet Yee (CMU) for the flock() code.
- */
+DESCRIPTION
+Handles score-only requests and completed games, including score-file
+locking and updates for eligible runs.
+
+ -- Todd W Mummert, December 1990, CMU
+
+ Derived from work I did on our local version of golddig.  Thanks
+ to Bennet Yee (CMU) for the flock() code.
+*/
+
+#include "private/cbzn.h"
 
 /*
  * Okay, let's try to clean this up.  The following things may

@@ -1,3 +1,11 @@
+/* encounter.c - schedule arcade encounters */
+
+/*
+DESCRIPTION
+Tracks encounter progression and decides when to request a missile run,
+supertank, or flying saucer.
+*/
+
 #include "private/cbzn.h"
 #include "private/game/encounter.h"
 

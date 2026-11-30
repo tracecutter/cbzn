@@ -1,3 +1,11 @@
+/* gpr_framebuffer.c - adapt game drawing calls to framebuffer presentation */
+
+/*
+DESCRIPTION
+Maps legacy GPR-shaped calls to framebuffer drawing and bridges game input
+and frame presentation to the selected backend.
+*/
+
 #include "private/cbzn.h"
 
 #include "private/audio/audio.h"

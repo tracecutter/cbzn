@@ -1,3 +1,11 @@
+/* audio.c - dispatch gameplay audio commands */
+
+/*
+DESCRIPTION
+Forwards sound events and continuous audio controls from the game to the
+active presentation backend.
+*/
+
 #include "private/audio/audio.h"
 #include "private/port/presentation.h"
 

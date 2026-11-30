@@ -1,17 +1,20 @@
-#include "private/cbzn.h"
+/* move.c - populate the battlefield and update enemy movement */
+
 /*
- * cbzone_move.c
- *  -- Todd W Mummert, December 1990, CMU
- *
- * RCS Info
- *  $Header: c_move.c,v 1.1 91/01/12 02:03:35 mummert Locked $
- *
- * This file is largely based on the Fortran source by
- * Justin S Revenaugh.  I've added the necessary information
- * to handle multiple objects in worldPopulate, but that's
- * about it.  Moved any variables that were controlling
- * an object that had to be static into the Generic structure.
- */
+DESCRIPTION
+Creates objects in available world slots and advances tanks, missiles,
+helicopters, and saucers during play.
+
+ -- Todd W Mummert, December 1990, CMU
+
+This file is largely based on the Fortran source by
+Justin S Revenaugh.  I've added the necessary information
+to handle multiple objects in worldPopulate, but that's
+about it.  Moved any variables that were controlling
+an object that had to be static into the Generic structure.
+*/
+
+#include "private/cbzn.h"
 
 /*******************************************************************************
 *

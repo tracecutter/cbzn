@@ -1,12 +1,16 @@
+/* engine.c - synthesize and mix game audio */
+
+/*
+DESCRIPTION
+Queues gameplay audio commands for the render callback. Synthesizes discrete
+board effects, POKEY sequences, and stereo tank engine audio.
+*/
+
 #include "cpkg.h"
 #include "private/audio/engine.h"
 
 #include <math.h>
 #include <stddef.h>
-
-/* forward declarations */
-
-static void pokeyEffectStart(int effect);
 
 #define AUDIO_QUEUE_SIZE 32
 /*
@@ -27,6 +31,8 @@ typedef struct
     int command;
     float value;
     } AudioCommand;
+
+/* locals */
 
 static AudioCommand commands[AUDIO_QUEUE_SIZE];
 static unsigned int commandReadIx;
@@ -226,6 +232,10 @@ static const PokeyScore pokey_scores[] = {
  */
 static const float pokey_effect_gain[] = {0.0f, 1.0f,  1.0f, 1.0f,
                                           1.0f, 0.45f, 0.30f};
+
+/* forward declarations */
+
+static void pokeyEffectStart(int effect);
 
 /*******************************************************************************
 *

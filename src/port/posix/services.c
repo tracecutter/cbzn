@@ -1,3 +1,11 @@
+/* services.c - provide POSIX timing and random-number services */
+
+/*
+DESCRIPTION
+Implements the game-facing platform hooks for monotonic time, sleeping,
+and pseudorandom numbers.
+*/
+
 #include "private/port/services.h"
 
 #include <errno.h>
