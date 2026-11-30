@@ -84,11 +84,11 @@ int optionIntParse
 
 #define MAXOPTIONS 21
 #define OPTIONINT 7
-extern const char cbzone_doc_tank_movement[];
-extern const char cbzone_doc_firing[];
-extern const char cbzone_doc_radar[];
-extern const char cbzone_doc_cover[];
-extern const char cbzone_doc_scoring[];
+IMPORT const char cbzone_doc_tank_movement[];
+IMPORT const char cbzone_doc_firing[];
+IMPORT const char cbzone_doc_radar[];
+IMPORT const char cbzone_doc_cover[];
+IMPORT const char cbzone_doc_scoring[];
 
 static int help_width = 80;
 
@@ -372,8 +372,8 @@ void optionsParse
     )
     {
     int ixOption;
-    Bool early_exit = False;
-    Bool modern_help = False;
+    Bool early_exit = FALSE;
+    Bool modern_help = FALSE;
     const char *program = argv[0];
 
     static char *optionNames[] = {
@@ -390,7 +390,7 @@ void optionsParse
         {
         if (!strcmp(*argv, "-h") || !strcmp(*argv, "--help"))
             {
-            modern_help = True;
+            modern_help = TRUE;
             continue;
             }
         for (ixOption = 0; ixOption < MAXOPTIONS; ixOption++)
@@ -413,66 +413,66 @@ void optionsParse
             break;
         case 3:                /* landers */
             opt->mlanders = optionIntParse(*argv);
-            opt->original = False;
+            opt->original = FALSE;
             break;
         case 4:                /* tanks */
             opt->mtanks = optionIntParse(*argv);
-            opt->original = False;
+            opt->original = FALSE;
             break;
         case 5:                /* missiles */
             opt->mmissiles = optionIntParse(*argv);
-            opt->original = False;
+            opt->original = FALSE;
             break;
         case 6:                /* salvos */
             opt->msalvos = optionIntParse(*argv);
             break;
         case 7:                /* copter practice */
-            opt->copters = True;
-            opt->original = False;
+            opt->copters = TRUE;
+            opt->original = FALSE;
             break;
         case 8:                /* quiet mode */
-            opt->loud = False;
+            opt->loud = FALSE;
             break;
         case 9:                /* scores only */
-            opt->scores = True;
+            opt->scores = TRUE;
             break;
         case 10:               /* original */
-            opt->original = True;
+            opt->original = TRUE;
             break;
         case 11:               /* version */
-            opt->version = True;
+            opt->version = TRUE;
             break;
         case 12:               /* help */
-            opt->help = True;
+            opt->help = TRUE;
             break;
         case 13:               /* nooutput */
-            opt->output = False;
+            opt->output = FALSE;
             break;
         case 14:               /* monocolor */
-            opt->mono = True;
+            opt->mono = TRUE;
             break;
         case 15:               /* cursor */
-            opt->cursor = True;
+            opt->cursor = TRUE;
             break;
         case 16:               /* default colormap */
-            opt->defaultcolormap = True;
+            opt->defaultcolormap = TRUE;
             break;
         case 17:               /* fullscreen */
-            opt->fullscreen = False;
+            opt->fullscreen = FALSE;
             break;
         case 18:               /* short free-drive mode */
         case 19:               /* long free-drive mode */
-            opt->play = True;
-            opt->practice = True;
+            opt->play = TRUE;
+            opt->practice = TRUE;
             break;
         case 20:               /* modern stdout help */
-            modern_help = True;
+            modern_help = TRUE;
             break;
         }
         }
 
     if (opt->scores || opt->help || opt->version || modern_help)
-        early_exit = True;
+        early_exit = TRUE;
 
     if (opt->output)
         {
@@ -499,7 +499,7 @@ void optionsParse
 
     if (opt->original)
         {
-        opt->copters = False;
+        opt->copters = FALSE;
         opt->mlanders = 1;
         opt->mmissiles = 1;
         opt->mtanks = 1;
@@ -526,9 +526,9 @@ void optionsParse
         (opt->mmissiles == MMISSILES && opt->mtanks == MTANKS &&
          opt->mlanders == MLANDERS && opt->mblocks == MBLOCKS &&
          opt->delay <= DELAY && opt->msalvos == opt->menemies))
-        opt->practice = False;
+        opt->practice = FALSE;
     else
-        opt->practice = True;
+        opt->practice = TRUE;
     if (opt->play)
-        opt->practice = True;
+        opt->practice = TRUE;
     }

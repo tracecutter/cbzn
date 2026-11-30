@@ -8,13 +8,6 @@
 typedef int Bool;
 typedef int Font;
 
-#ifndef False
-#define False 0
-#endif
-#ifndef True
-#define True 1
-#endif
-
 typedef struct
     {
     short x1, y1, x2, y2;

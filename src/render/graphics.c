@@ -34,9 +34,9 @@ void hudMessageUpdate
     else
         sprintf(text, "%-40s", messages[ind]);
 
-    gprsetclippingactive(False);
+    gprsetclippingactive(FALSE);
     printstring(xpt, ypt[ind], text, 40);
-    gprsetclippingactive(True);
+    gprsetclippingactive(TRUE);
     if (bell)
         tonetime();
     }
@@ -75,7 +75,7 @@ void cabinetDraw
     static XSegment scan[] = {{500, 495, 500, 500}, {500, 625, 500, 620}, {435, 560, 440, 560}, {565, 560, 560, 560}};
     static XPoint scrn[] = {{75, 64}, {925, 64}, {936, 75}, {936, 425}, {925, 436}, {75, 436}, {64, 425}, {64, 75}, {75, 64}};
 
-    gprsetclippingactive(False);
+    gprsetclippingactive(FALSE);
     gprsettextbackgroundvalue(opt->cpi[COLOR_BG]);
     gprsetdrawvalue(opt->cpi[COLOR_FG]);
     gprsettextvalue(opt->cpi[COLOR_TEXT]);
@@ -153,7 +153,7 @@ void cabinetDraw
     pt.x = 500;
     pt.y = 355;
     gprsetcursorposition(&pt);
-    gprsetclippingactive(True);
+    gprsetclippingactive(TRUE);
     }
 
 /*******************************************************************************
@@ -172,7 +172,7 @@ void hudUpdate
     )
     {
     char text[11];
-    static Bool flasher[] = {False, False};
+    static Bool flasher[] = {FALSE, FALSE};
     static int currentnumleft = 0;
     static int currentscore = -1;
     static int bswitch[] = {918, 612};
@@ -181,13 +181,13 @@ void hudUpdate
     static Window_t wind1 = {{591, 571}, {54, 29}};
     static Window_t wind2 = {{656, 571}, {54, 29}};
     static int origin[][2] = {733, 493, 733, 533, 733, 573, 733, 613};
-    static Bool currentsens = True;
+    static Bool currentsens = TRUE;
 
-    gprsetclippingactive(False);
+    gprsetclippingactive(FALSE);
     if (reset)
         {
-        flasher[0] = flasher[1] = False;
-        currentsens = True;
+        flasher[0] = flasher[1] = FALSE;
+        currentsens = TRUE;
         }
 
     if ((flasher[0] && !missile) || /* change the missile warning */
@@ -227,7 +227,7 @@ void hudUpdate
         putpixmap(3, blswitch);
         currentsens = sens;
         }
-    gprsetclippingactive(True);
+    gprsetclippingactive(TRUE);
     }
 
 /*******************************************************************************
@@ -248,8 +248,8 @@ void joystickUpdate
     static float rotatelimit[] = {0.045, 0.030};
     static int destorigin[] = {845, 550};
     static XSegment stick[2] = {{0}};
-    static Bool first = True;
-    static Bool draw = True;
+    static Bool first = TRUE;
+    static Bool draw = TRUE;
     int ixGear;
     float scrot, sctot, scale, xl, yl, tl, xoff, yoff;
 
@@ -273,7 +273,7 @@ void joystickUpdate
         }
     if (draw)
         {
-        gprsetclippingactive(False);
+        gprsetclippingactive(FALSE);
         if (!first)
             {
             gprsetdrawvalue(opt->cpi[COLOR_BG]);
@@ -281,7 +281,7 @@ void joystickUpdate
             multiline(stick, 2);
             }
         else
-            first = False;
+            first = FALSE;
         destorigin[0] = 35.0 * (pPlayer->rotate / rotatelimit[ixGear]) + 845.0;
         destorigin[1] = -35.0 * (pPlayer->speed / speedlimit[ixGear]) + 550.0;
         putpixmap(1, destorigin);
@@ -307,7 +307,7 @@ void joystickUpdate
         stick[1].y2 = destorigin[1] + 10 - yoff / 2;
         gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
         multiline(stick, 2);
-        gprsetclippingactive(True);
+        gprsetclippingactive(TRUE);
         }
     draw = !draw;
     pPlayer->rotate = -pPlayer->rotate;
@@ -325,7 +325,7 @@ void radarUpdate
     {
     static float scale = 0.03;
     static XSegment scanline[] = {500, 560, 500, 560};
-    static Bool init = True;
+    static Bool init = TRUE;
     static XSegment *pDots;
     static float ca = 1.0;     /* keep track of where the scanner line */
     static float sa = 0.0;     /* is currently positioned */
@@ -345,10 +345,10 @@ void radarUpdate
             printf("Malloc failed...too many objects?\n");
             exit(1);
             }
-        init = False;
+        init = FALSE;
         }
 
-    gprsetclippingactive(False);
+    gprsetclippingactive(FALSE);
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
     multiline(scanline, 1);    /*       erase scan line       */
     if (dotSegmentCount)       /* erase enemies, if necessary */
@@ -376,7 +376,7 @@ void radarUpdate
             }
     if (dotSegmentCount)
         multiline(pDots, dotSegmentCount);  /* draw enemies, if necessary  */
-    gprsetclippingactive(True);
+    gprsetclippingactive(TRUE);
     }
 
 /*******************************************************************************
@@ -389,10 +389,10 @@ void crosshairsUpdate
     Bool aligned               /* whether the sight is aligned on a target */
     )
     {
-    static Bool last = False;
+    static Bool last = FALSE;
     static XSegment pt1[] = {{500, 215, 500, 235}, {500, 285, 500, 305}, {475, 240, 475, 235}, {475, 235, 525, 235}, {525, 235, 525, 240}, {475, 280, 475, 285}, {475, 285, 525, 285}, {525, 285, 525, 280}};
     static XSegment pt2[] = {{500, 215, 500, 235}, {500, 285, 500, 305}, {475, 245, 500, 235}, {500, 235, 525, 245}, {475, 275, 500, 285}, {500, 285, 525, 275}};
-    static Bool draw = True;
+    static Bool draw = TRUE;
     if (draw)
         {
         if (aligned)
@@ -401,7 +401,7 @@ void crosshairsUpdate
                 {
                 gprsetdrawvalue(opt->cpi[COLOR_BG]); /* erase the old */
                 multiline(pt1, 8);
-                last = True;
+                last = TRUE;
                 }
             gprsetdrawvalue(opt->cpi[COLOR_XHAIR]); /* draw the new */
             multiline(pt2, 6);
@@ -412,7 +412,7 @@ void crosshairsUpdate
                 {
                 gprsetdrawvalue(opt->cpi[COLOR_BG]); /* erase the old */
                 multiline(pt2, 6);
-                last = False;
+                last = FALSE;
                 }
             gprsetdrawvalue(opt->cpi[COLOR_XHAIR]); /* draw the new */
             multiline(pt1, 8);

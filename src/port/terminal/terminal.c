@@ -20,7 +20,7 @@
 #define TREAD_INITIAL_HOLD_US 600000
 #define TREAD_REPEAT_HOLD_US 140000
 #define TREAD_REPEAT_GAP_US 300000
-extern int paused;
+IMPORT int paused;
 
 static struct termios saved_termios;
 static int saved_flags;

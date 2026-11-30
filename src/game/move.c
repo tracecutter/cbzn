@@ -386,7 +386,7 @@ void supertankMove
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                hudMessageUpdate(3, False);
+                hudMessageUpdate(3, FALSE);
                 break;
                 }
             }
@@ -643,7 +643,7 @@ void copterMove
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                hudMessageUpdate(3, False);
+                hudMessageUpdate(3, FALSE);
                 break;
                 }
             }
@@ -821,7 +821,7 @@ void tankMove
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
-                hudMessageUpdate(3, False);
+                hudMessageUpdate(3, FALSE);
                 break;
                 }
             }

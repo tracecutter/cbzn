@@ -6,7 +6,7 @@
 #include "private/audio/engine.h"
 #include "private/render/colors.h"
 
-extern int paused;
+IMPORT int paused;
 
 static int control_x = 500;
 static int control_y = 355;

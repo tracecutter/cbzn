@@ -327,12 +327,12 @@ void objErase
     if (pDc->last)
         {
         objVectorsDraw(pDc);
-        pDc->last = False;
+        pDc->last = FALSE;
         }
     if (pObj->type == IS_MISSILE && pObj->dc[1].last)
         {
         objVectorsDraw(&pObj->dc[1]);
-        pObj->dc[1].last = False;
+        pObj->dc[1].last = FALSE;
         }
     }
 
@@ -549,7 +549,7 @@ void objDraw
             pDc->basecolor = pDc->s->basecolor;
             break;
         case IS_SALVO:
-            pDc->fades = False;
+            pDc->fades = FALSE;
             if (pObj->salvo == pPlayer)
                 pDc->basecolor = COLOR_PSALVO;
             else
@@ -582,19 +582,19 @@ void objDraw
             }
 
         objVectorsDraw(pDc);
-        pDc->last = True;
+        pDc->last = TRUE;
         if (pObj->type == IS_MISSILE)
             {
             gprsetdrawvalue(color + opt->cpi[COLOR_MISSILE]);
             missileExhaustProject(&pObj->dc[1], pObj, pPlayer);
             objVectorsDraw(&pObj->dc[1]);
-            pObj->dc[1].last = True;
+            pObj->dc[1].last = TRUE;
             }
         }
     else
         {
-        pDc->last = False;
+        pDc->last = FALSE;
         if (pObj->type == IS_MISSILE)
-            pObj->dc[1].last = False;
+            pObj->dc[1].last = FALSE;
         }
     }

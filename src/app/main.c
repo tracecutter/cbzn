@@ -165,20 +165,20 @@ int main
     LONG lastBonusScoreTier = 0;
     Bool salvoWarningNeeded, sightWarningNeeded, inputEventReceived,
          tankStranded;
-    Bool crosshairsAligned = False;
-    Bool blocked_flag = False;
-    Bool collisionAudioActive = False;
-    Bool playerDead = False;
-    Bool firstMissileRun = True;
-    Bool firstMissilePending = True;
-    Bool keyReady = True;
-    Bool landerIndicator = False;
-    Bool missileIndicator = False;
-    Bool missileRunActive = False;
-    Bool salvoWarningShown = False;
-    Bool highGear = False;
-    Bool sightWarningShown = False;
-    Bool player_driving = False;
+    Bool crosshairsAligned = FALSE;
+    Bool blocked_flag = FALSE;
+    Bool collisionAudioActive = FALSE;
+    Bool playerDead = FALSE;
+    Bool firstMissileRun = TRUE;
+    Bool firstMissilePending = TRUE;
+    Bool keyReady = TRUE;
+    Bool landerIndicator = FALSE;
+    Bool missileIndicator = FALSE;
+    Bool missileRunActive = FALSE;
+    Bool salvoWarningShown = FALSE;
+    Bool highGear = FALSE;
+    Bool sightWarningShown = FALSE;
+    Bool player_driving = FALSE;
     //  extern long time();  ***HACK HACK HACK EricFo removed this
     CbTime frameStartUs;
     CbTime frameEndUs;
@@ -204,7 +204,7 @@ int main
     cb_os_seed((unsigned long)cb_os_now_us()); /* start things off randomly */
     cabinetInit();
     hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
-              highGear, False);
+              highGear, FALSE);
     crosshairsUpdate(crosshairsAligned);
     gprinqcursor(&joystickPosition);
     inputEventReceived = gprcondeventwait(&cKey, &joystickPosition);
@@ -255,15 +255,15 @@ int main
             {
             clearentirescreen();
             cabinetDraw();
-            hudUpdate(False, False, -1, 0, False, True);
+            hudUpdate(FALSE, FALSE, -1, 0, FALSE, TRUE);
             hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
-                      highGear, False);
+                      highGear, FALSE);
             if (sightWarningShown)
-                hudMessageUpdate(1, False);
+                hudMessageUpdate(1, FALSE);
             if (pPlayer->attr & IS_BLOCKED)
-                hudMessageUpdate(2, False);
+                hudMessageUpdate(2, FALSE);
             if (salvoWarningShown)
-                hudMessageUpdate(3, False);
+                hudMessageUpdate(3, FALSE);
             radarUpdate(pObjs);
             crosshairsUpdate(crosshairsAligned);
             horizonDraw(pPlayer->azm);
@@ -275,7 +275,7 @@ int main
             audioParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
             audioParamSet(CB_AUDIO_RIGHT_TREAD, 0.0f);
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-            collisionAudioActive = False;
+            collisionAudioActive = FALSE;
             continue;
             }
             {
@@ -329,7 +329,7 @@ int main
                     pSalvo->azm = pPlayer->azm;
                     pSalvo->speed = SALVO_SPEED;
                     audioEventEmit(CB_AUDIO_SHELL_FIRE, 1.0f);
-                    keyReady = False;
+                    keyReady = FALSE;
                     }
                 else if (cKey == 'b')
                     {          /* center our joystick */
@@ -337,17 +337,17 @@ int main
                     joystickPosition.y = 355;
                     gprsetcursorposition(&joystickPosition);
                     joystickUpdate(&joystickPosition, highGear, pPlayer);
-                    keyReady = False;
+                    keyReady = FALSE;
                     }
                 else if (cKey == 'c')
                     {          /* toggle sensitivity */
                     highGear = !highGear;
                     joystickUpdate(&joystickPosition, highGear, pPlayer);
-                    keyReady = False;
+                    keyReady = FALSE;
                     }
                 }
             else if (cKey == 'A' || cKey == 'B' || cKey == 'C')
-                keyReady = True;  /* button released */
+                keyReady = TRUE;  /* button released */
             }
 
         /* if we can move, update our rotation, bearing (azimuth), and */
@@ -530,7 +530,7 @@ int main
         /* most cases probably not, unless we really screw with   */
         /* their speed.                                           */
 
-        tankStranded = False;
+        tankStranded = FALSE;
         for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
             {
             pObj->ecount++;
@@ -545,7 +545,7 @@ int main
                     }
                 else if (pObj->type & (IS_SUPER | IS_TANK) &&
                          pObj->ecount > TANK_STRAND_COUNT)
-                    tankStranded = True;
+                    tankStranded = TRUE;
                 }
             }
 
@@ -593,12 +593,12 @@ int main
         /* we assume the message is on, once no enemy salvos are    */
         /* alive we turn it off.                                    */
 
-        salvoWarningNeeded = False;
+        salvoWarningNeeded = FALSE;
         for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
             if (pObj->attr & IS_ALIVE)
                 {                               /* if salvo exist and   */
                 if (pObj->salvo != pPlayer)     /* not owned by player  */
-                    salvoWarningNeeded = True;  /* then the flag is set */
+                    salvoWarningNeeded = TRUE;  /* then the flag is set */
 
                 /* check to see if a salvo hits a block */
 
@@ -719,18 +719,18 @@ int main
         /* enemy is within it. Also align the gun    */
         /* gun sights if necessary.                  */
 
-        sightWarningNeeded = False;
-        crosshairsAligned = False;
-        landerIndicator = False;
-        missileIndicator = False;
+        sightWarningNeeded = FALSE;
+        crosshairsAligned = FALSE;
+        landerIndicator = FALSE;
+        missileIndicator = FALSE;
         for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
             if (pObj->attr & (IS_ALIVE | IS_EXPLODING))
                 {
                 if (pObj->type & IS_MISSILE)
-                    missileIndicator = True;
+                    missileIndicator = TRUE;
                 if (pObj->type & IS_LANDER)
-                    landerIndicator = True;
-                pObj->dc[0].seen = False;
+                    landerIndicator = TRUE;
+                pObj->dc[0].seen = FALSE;
                 if (pObj->range < 2000.0)
                     {
                     dx = pObj->x - pPlayer->x;
@@ -740,18 +740,18 @@ int main
                     check = pObj->proy / (fabs(pObj->prox) + 1.0);
                     if (check > threshold)
                         {
-                        pObj->dc[0].seen = True;
+                        pObj->dc[0].seen = TRUE;
                         if (pObj->type & IS_ENEMY && pObj->attr & IS_ALIVE)
-                            sightWarningNeeded = True;
+                            sightWarningNeeded = TRUE;
                         if (fabs(pObj->prox) < 50 && pObj->attr & IS_ALIVE &&
                             !(pObj->type & (IS_ABLOCK | IS_SALVO)))
-                            crosshairsAligned = True;
+                            crosshairsAligned = TRUE;
                         }
                     if (pObj->type & IS_LANDER && pObj->attr & IS_ALIVE &&
                         check > landerthreshold)
                         {
                         if (fabs(pObj->prox) < 60)
-                            crosshairsAligned = True;
+                            crosshairsAligned = TRUE;
                         }
                     }
                 }
@@ -761,48 +761,48 @@ int main
 
         if (sightWarningShown && !sightWarningNeeded)
             {
-            hudMessageUpdate(-1, False);
-            sightWarningShown = False;
+            hudMessageUpdate(-1, FALSE);
+            sightWarningShown = FALSE;
             }
         else if (!sightWarningShown && sightWarningNeeded)
             {
-            hudMessageUpdate(1, False);
+            hudMessageUpdate(1, FALSE);
             audioEventEmit(CB_AUDIO_WARNING, 1.0f);
-            sightWarningShown = True;
+            sightWarningShown = TRUE;
             }
         if (pPlayer->attr & IS_BLOCKED && !blocked_flag)
             {
-            hudMessageUpdate(2, False);
-            blocked_flag = True;
+            hudMessageUpdate(2, FALSE);
+            blocked_flag = TRUE;
             }
         else if (!(pPlayer->attr & IS_BLOCKED) && blocked_flag)
             {
-            hudMessageUpdate(-2, False);
-            blocked_flag = False;
+            hudMessageUpdate(-2, FALSE);
+            blocked_flag = FALSE;
             }
         if ((pPlayer->attr & IS_BLOCKED) && player_driving &&
             !collisionAudioActive)
             {
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 1.0f);
-            collisionAudioActive = True;
+            collisionAudioActive = TRUE;
             }
         else if ((!(pPlayer->attr & IS_BLOCKED) || !player_driving) &&
                  collisionAudioActive)
             {
             audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-            collisionAudioActive = False;
+            collisionAudioActive = FALSE;
             }
         if (salvoWarningShown && !salvoWarningNeeded)
             {
-            hudMessageUpdate(-3, False);
-            salvoWarningShown = False;
+            hudMessageUpdate(-3, FALSE);
+            salvoWarningShown = FALSE;
             }
         else if (!salvoWarningShown && salvoWarningNeeded)
-            salvoWarningShown = True;
+            salvoWarningShown = TRUE;
 
         radarUpdate(pObjs);
         hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
-                  highGear, False);
+                  highGear, FALSE);
 
         /*
          * Erase old foreground vectors before restoring the horizon.  The old
@@ -859,7 +859,7 @@ int main
                         audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                         windshieldCracksDraw();
                         pPlayer->attr &= ~IS_ALIVE;
-                        playerDead = True;
+                        playerDead = TRUE;
                         deathTicks = 0;
                         }
                     }
@@ -883,7 +883,7 @@ int main
                     audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                     windshieldCracksDraw();
                     pPlayer->attr &= ~IS_ALIVE;
-                    playerDead = True;
+                    playerDead = TRUE;
                     deathTicks = 0;
                     }
                 }
@@ -897,7 +897,7 @@ int main
                 windshieldCracksDraw();
             if (deathTicks > 50)
                 {
-                playerDead = False;
+                playerDead = FALSE;
                 nTanksRemaining--;
                 if (nTanksRemaining < 0)
                     {
@@ -909,7 +909,7 @@ int main
                     nMissilesActive -= 2;
                     if (nMissilesActive <= 0 && opt->mtanks)
                         {
-                        missileRunActive = False;
+                        missileRunActive = FALSE;
                         missileWaitLimitTicks = 750 * frand() + 750;
                         }
                     }
@@ -925,14 +925,14 @@ int main
                 joystickPosition.y = 355;
                 gprsetcursorposition(&joystickPosition);
                 joystickUpdate(&joystickPosition, highGear, pPlayer);
-                hudMessageUpdate(-1, False); /* turn off all the messages */
-                sightWarningShown = False;
-                hudMessageUpdate(-2, False);
-                blocked_flag = False;
+                hudMessageUpdate(-1, FALSE); /* turn off all the messages */
+                sightWarningShown = FALSE;
+                hudMessageUpdate(-2, FALSE);
+                blocked_flag = FALSE;
                 audioParamSet(CB_AUDIO_COLLISION_LEVEL, 0.0f);
-                collisionAudioActive = False;
-                hudMessageUpdate(-3, False);
-                salvoWarningShown = False;
+                collisionAudioActive = FALSE;
+                hudMessageUpdate(-3, FALSE);
+                salvoWarningShown = FALSE;
                 for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects;
                      pObj++)
                     pObj->attr = 0;  /* remove all objects */
@@ -950,16 +950,16 @@ int main
          */
         if (encounterArcadeIsEnabled() && missileRunActive &&
             nMissilesActive <= 0)
-            missileRunActive = False;
+            missileRunActive = FALSE;
 
         if (encounterArcadeIsEnabled() && pPlayer->attr & IS_ALIVE &&
             !missileRunActive)
             {
-            Bool enemy_present = False;
+            Bool enemy_present = FALSE;
             for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
                 if (pObj->attr & STILL_THERE)
                     {
-                    enemy_present = True;
+                    enemy_present = TRUE;
                     break;
                     }
             if (!enemy_present && opt->mmissiles &&
@@ -967,8 +967,8 @@ int main
                 {
                 nMissilesActive = 1;
                 firstMissileRun = firstMissilePending;
-                firstMissilePending = False;
-                missileRunActive = True;
+                firstMissilePending = FALSE;
+                missileRunActive = TRUE;
                 encounterMissileRecord();
                 }
             }
@@ -995,15 +995,15 @@ int main
                 if (firstMissilePending)
                     nMissilesActive = 1;
                 firstMissileRun = firstMissilePending;
-                firstMissilePending = False;
-                missileRunActive = True;
+                firstMissilePending = FALSE;
+                missileRunActive = TRUE;
                 }
 
         /* once this run is over, schedule another one for a later date */
 
         if (missileRunActive && opt->mtanks && nMissilesActive <= 0)
             {
-            missileRunActive = False;
+            missileRunActive = FALSE;
             missileWaitLimitTicks = 750 * frand() + 750;
             }
 
@@ -1033,12 +1033,12 @@ int main
             audioParamSet(CB_AUDIO_MISSILE_LEVEL, missile_level);
             }
             {
-            Bool saucer_present = False;
+            Bool saucer_present = FALSE;
             float saucer_audible = 0.0f;
             for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
                 if (pObj->attr & STILL_THERE)
                     {
-                    saucer_present = True;
+                    saucer_present = TRUE;
                     /*
                      * Atari enables SAUSND only after the saucer survives projection
                      * into the current view.  A saucer behind the player is silent.

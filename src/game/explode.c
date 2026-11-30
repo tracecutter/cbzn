@@ -325,14 +325,14 @@ void objExplosionUpdate
         {
         if (pObj->attr & EXERASE || pObj->ecount >= 40)
             {
-            pObj->dc[0].seen = False;
+            pObj->dc[0].seen = FALSE;
             objDraw(pObj, pPlayer);
             pObj->attr = 0;
             return;
             }                  /* lander just blinks on every */
         if (pObj->dc[0].seen &&
             pObj->ccount % 3)  /* 3rd cycle                   */
-            pObj->dc[0].seen = False;
+            pObj->dc[0].seen = FALSE;
         else
             pObj->ccount = 0;
         objDraw(pObj, pPlayer);
@@ -368,7 +368,7 @@ void objExplosionUpdate
                 pDc->basecolor = pDc->s->basecolor;
                 break;
             case IS_SALVO:
-                pDc->fades = False;
+                pDc->fades = FALSE;
                 if (pObj->salvo == pPlayer)
                     pDc->basecolor = COLOR_PSALVO;
                 else
@@ -422,13 +422,13 @@ void objExplosionUpdate
                     }
 
                 objVectorsDraw(pDc);
-                pDc->last = True;
+                pDc->last = TRUE;
                 }
             else
-                pDc->last = False;
+                pDc->last = FALSE;
             }
         else
-            pDc->last = False;
+            pDc->last = FALSE;
 
         pDc->pos.x += pDc->vel.x;
         pDc->pos.y += pDc->vel.y;
@@ -482,7 +482,7 @@ void explosionErase
 #else
             multiline((XSegment *)pObj->dc[0].points, 5);
 #endif
-            pObj->dc[0].last = False;
+            pObj->dc[0].last = FALSE;
             }
         return;
         }
@@ -491,7 +491,7 @@ void explosionErase
         if (pObj->dc[i].last)
             {
             objVectorsDraw(&pObj->dc[i]);
-            pObj->dc[i].last = False;
+            pObj->dc[i].last = FALSE;
             }
     }
 
@@ -579,9 +579,9 @@ void salvoExplosionUpdate
 #else
         multiline((XSegment *)pObj->dc[0].points, 5);
 #endif
-        pObj->dc[0].last = True;
+        pObj->dc[0].last = TRUE;
         }
     else
-        pObj->dc[0].last = False;
+        pObj->dc[0].last = FALSE;
     pObj->ccount++;
     }

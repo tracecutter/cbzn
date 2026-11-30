@@ -1,6 +1,8 @@
 #ifndef CBZONE_FRAMEBUFFER_H
 #define CBZONE_FRAMEBUFFER_H
 
+#include "cpkg.h"
+
 #include <stdint.h>
 
 #define CB_FB_WIDTH 1000
@@ -55,8 +57,8 @@ typedef struct
     int tanks_remaining_color;
     } CbFramebuffer;
 
-extern CbFramebuffer cb_framebuffer;
-extern CbFramebuffer cb_framebuffer_left;
+IMPORT CbFramebuffer cb_framebuffer;
+IMPORT CbFramebuffer cb_framebuffer_left;
 
 void fbSelect
     (

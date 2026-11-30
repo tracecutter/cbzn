@@ -55,7 +55,7 @@ void encounterInit
     )
     {
     encounterState.arcadeEnabled = arcadeEnabled;
-    encounterState.saucerWasPresent = False;
+    encounterState.saucerWasPresent = FALSE;
     encounterState.tickUs = (long)delay * 12000L;
     encounterState.saucerDelayTicks = 0;
     encounterState.missileCount = 0;
@@ -92,7 +92,7 @@ Bool encounterMissileShouldStart
     )
     {
     if (!encounterState.arcadeEnabled || score < ARCADE_MISSILE_SCORE)
-        return False;
+        return FALSE;
     return frand() >= 0.5;
     }
 
@@ -145,28 +145,28 @@ Bool encounterSaucerSpawnDueUpdate
     )
     {
     if (!encounterState.arcadeEnabled)
-        return False;
+        return FALSE;
 
     if (saucerPresent)
         {
-        encounterState.saucerWasPresent = True;
-        return False;
+        encounterState.saucerWasPresent = TRUE;
+        return FALSE;
         }
 
     if (encounterState.saucerWasPresent)
         {
-        encounterState.saucerWasPresent = False;
+        encounterState.saucerWasPresent = FALSE;
         encounterState.saucerDelayTicks = saucerDelayRandomize();
         }
 
     if (score < ARCADE_SAUCER_SCORE)
-        return False;
+        return FALSE;
     if (encounterState.saucerDelayTicks > 0)
         {
         encounterState.saucerDelayTicks--;
-        return False;
+        return FALSE;
         }
 
-    encounterState.saucerWasPresent = True;
-    return True;
+    encounterState.saucerWasPresent = TRUE;
+    return TRUE;
     }

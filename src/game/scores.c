@@ -86,7 +86,7 @@ void scorePromptWait
     )
     {
     y += ydelta;
-    scoreLineScreenPrint(pText, True);
+    scoreLineScreenPrint(pText, TRUE);
     waitforkey(c);
     }
 
@@ -121,11 +121,11 @@ LONG scoresProcess
     int nScoreableGames = 0;
     int nPlayerScores = 0;
     int tries = MAX_RETRIES;
-    Bool score_printed = False;
-    Bool scoresonly = False;
-    Bool wrong_version = False;
-    Bool file_readable = False;
-    Bool file_writeable = False;
+    Bool score_printed = FALSE;
+    Bool scoresonly = FALSE;
+    Bool wrong_version = FALSE;
+    Bool file_readable = FALSE;
+    Bool file_writeable = FALSE;
     Bool practice = opt->practice;
     struct passwd *pPasswd;
     void (*pScoreLinePrint)(char *pText, Bool output);
@@ -133,15 +133,15 @@ LONG scoresProcess
     version[0] = '\0';
     if (score < 0)
         {
-        practice = True;
-        scoresonly = True;
+        practice = TRUE;
+        scoresonly = TRUE;
         pScoreLinePrint = scoreLineTerminalPrint;
         }
     else
         {
         pScoreLinePrint = scoreLineScreenPrint;
         audioEventEmit(CB_AUDIO_GAME_OVER, 1.0f);
-        gprsetclippingactive(False);
+        gprsetclippingactive(FALSE);
         fontid = gprloadfontfile(GAMEOVERFONT);
         gprsettextfont(fontid);
         printstring(165, 300, "GAME OVER", 9);
@@ -171,13 +171,13 @@ LONG scoresProcess
             }
         }
     else
-        file_readable = True;
+        file_readable = TRUE;
 
     if (!scoresonly)
         {
         (void)signal(SIGINT, SIG_IGN); /* no leaving this routine */
         (void)signal(SIGHUP, SIG_IGN); /* no how, no way */
-        file_writeable = True;
+        file_writeable = TRUE;
         if (pScoreFile != NULL)
             fclose(pScoreFile);
 
@@ -200,14 +200,14 @@ retry:
                     }
                 pScoreLinePrint("File not lockable, scores will not be saved.",
                                 opt->output);
-                file_writeable = False;
+                file_writeable = FALSE;
                 }
             }
         else
             {
             pScoreLinePrint("File not writeable, scores will not be saved.",
                             opt->output);
-            file_writeable = False;
+            file_writeable = FALSE;
             }
 
         /*
@@ -221,7 +221,7 @@ retry:
             if (pScoreFile != NULL)
                 fclose(pScoreFile);
             if ((pScoreFile = fopen(buf, "r")) == NULL)
-                file_readable = False;
+                file_readable = FALSE;
             }
         }
 
@@ -243,7 +243,7 @@ retry:
             version[strlen(version) - 1] = '\0'; /* strip the newline */
             if (strcmp(version, VERSION))
                 {
-                wrong_version = True;
+                wrong_version = TRUE;
                 pScoreLinePrint("Incorrect version played for this scorefile.",
                                 opt->output);
                 pScoreLinePrint("Score not valid for inclusion.", opt->output);
@@ -316,7 +316,7 @@ retry:
 
         if (nScores < NUMHIGH || player.score > pScorePrev->score)
             {
-            score_printed = True;
+            score_printed = TRUE;
             nScores++;
 
             for (pScore = pScoreHead;

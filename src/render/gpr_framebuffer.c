@@ -27,7 +27,7 @@ static const Bitmap bitmaps[] = {
     };
 
 static Position_t cursor_position = {500, 355};
-Bool paused = False;
+Bool paused = FALSE;
 
 #ifdef CBZONE_STEREO
 static int stereo_flat_disparity = CB_STEREO_DASHBOARD_DISPARITY;
@@ -108,14 +108,14 @@ void gprinqconfig
     opt->mtanks = MTANKS;
     opt->mmissiles = MMISSILES;
     opt->msalvos = MSALVOS;
-    opt->original = True;
-    opt->loud = True;
-    opt->output = False;
+    opt->original = TRUE;
+    opt->loud = TRUE;
+    opt->output = FALSE;
     opt->fading_colors = 1;
     opt->max_colors = MAX_COLORS;
     for (i = 0; i < MAX_COLORS; ++i)
         opt->cpi[i] = i;
-    optionsParse(*argc, argv, True);
+    optionsParse(*argc, argv, TRUE);
     audioParamSet(CB_AUDIO_ENABLED, opt->loud ? 1.0f : 0.0f);
     eyeRightSelect();
     fbClear();
