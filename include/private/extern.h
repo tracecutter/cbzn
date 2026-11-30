@@ -266,14 +266,14 @@ extern void objVectorsDraw(
 );
 
 /* now some externs from c_scores.c */
-extern LONG scores(
+extern LONG scoresProcess(
 #if FunctionPrototypes
     LONG /* score */
 #endif
 );
 
 /* now some externs from c_parseopts.c */
-extern void parseopt(
+extern void optionsParse(
 #if FunctionPrototypes
     int /* argc */, char ** /* argv */, Bool /* status */
 #endif

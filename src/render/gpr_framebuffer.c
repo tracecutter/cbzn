@@ -73,7 +73,7 @@ void gprinqconfig(int *argc, char *argv[])
     opt->max_colors = MAX_COLORS;
     for (i = 0; i < MAX_COLORS; ++i)
         opt->cpi[i] = i;
-    parseopt(*argc, argv, True);
+    optionsParse(*argc, argv, True);
     audioParamSet(CB_AUDIO_ENABLED, opt->loud ? 1.0f : 0.0f);
     eyeRightSelect();
     fbClear();

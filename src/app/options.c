@@ -15,24 +15,24 @@
  * yet another flag that specifies that motd is not to be read.
  */
 
-int pager(file)
-char *file;
+int helpFilePage(pFileName)
+char *pFileName;
     {
-    char buf[100], *pager, *getenv();
+    char buf[100], *pPager, *getenv();
     static char defaultpager[] = PAGER;
-    FILE *f;
+    FILE *pFile;
 
-    if ((pager = getenv("PAGER")) == NULL)
-        pager = defaultpager;
-    sprintf(buf, "%s%s", TANKDIR, file);
-    if ((f = fopen(buf, "r")) != NULL)
+    if ((pPager = getenv("PAGER")) == NULL)
+        pPager = defaultpager;
+    sprintf(buf, "%s%s", TANKDIR, pFileName);
+    if ((pFile = fopen(buf, "r")) != NULL)
         {
-        fclose(f);
+        fclose(pFile);
         switch (fork())
             {
         case 0:
-            execl(pager, pager, buf, (char *)NULL);
-            fprintf(stderr, "Exec of %s failed\n", pager);
+            execl(pPager, pPager, buf, (char *)NULL);
+            fprintf(stderr, "Exec of %s failed\n", pPager);
             return 1;
         case -1:
             fprintf(stderr, "Unable to fork process\n");
@@ -50,15 +50,15 @@ char *file;
     return 0;
     }
 
-int getoptionint(s)
-char *s;
+int optionIntParse(pText)
+char *pText;
     {
     char rest[100];
     int num;
 
-    if (sscanf(s, "%d%s", &num, rest) != 1)
+    if (sscanf(pText, "%d%s", &num, rest) != 1)
         {
-        printf("Error in optional argument %s; use -help for help.\n", s);
+        printf("Error in optional argument %s; use -help for help.\n", pText);
         exit(0);
         }
     return (num);
@@ -85,7 +85,7 @@ extern const char cbzone_doc_scoring[];
 
 static int help_width = 80;
 
-static void set_help_width(void)
+static void helpWidthSet(void)
     {
     const char *columns = getenv("COLUMNS");
     long value = columns ? strtol(columns, NULL, 10) : 0;
@@ -97,8 +97,8 @@ static void set_help_width(void)
         help_width = value > 100 ? 100 : (int)value;
     }
 
-static void print_wrapped(const char *first_prefix, const char *next_prefix,
-                          const char *text)
+static void helpWrappedTextPrint(const char *first_prefix,
+                                 const char *next_prefix, const char *text)
     {
     const char *word = text;
     int column = (int)strlen(first_prefix);
@@ -139,142 +139,149 @@ static void print_wrapped(const char *first_prefix, const char *next_prefix,
     putchar('\n');
     }
 
-static void print_paragraph(const char *text)
+static void helpParagraphPrint(const char *text)
     {
-    print_wrapped("", "", text);
+    helpWrappedTextPrint("", "", text);
     putchar('\n');
     }
 
-static void print_item(const char *name, const char *description)
+static void helpOptionPrint(const char *name, const char *description)
     {
     char first[64];
     if (help_width < 48)
         {
-        print_wrapped("  ", "  ", name);
-        print_wrapped("    ", "    ", description);
+        helpWrappedTextPrint("  ", "  ", name);
+        helpWrappedTextPrint("    ", "    ", description);
         return;
         }
     snprintf(first, sizeof(first), "  %-18s", name);
-    print_wrapped(first, "                    ", description);
+    helpWrappedTextPrint(first, "                    ", description);
     }
 
-static void print_instruction(const char *name, const char *description)
+static void helpInstructionPrint(const char *name, const char *description)
     {
-    print_wrapped("  ", "  ", name);
-    print_wrapped("    ", "    ", description);
+    helpWrappedTextPrint("  ", "  ", name);
+    helpWrappedTextPrint("    ", "    ", description);
     putchar('\n');
     }
 
-static const char *program_basename(const char *path)
+static const char *programBasenameGet(const char *path)
     {
     const char *slash = strrchr(path, '/');
     return slash ? slash + 1 : path;
     }
 
-static void print_controls(void)
+static void helpControlsPrint(void)
     {
     printf("Controls:\n");
 #ifdef CBZONE_TERMINAL
-    print_item("R/F", "Left tread forward/reverse");
-    print_item("O/K", "Right tread forward/reverse");
-    print_item("Arrow keys", "Move the proportional virtual joystick");
-    print_item("H/J/L", "Move joystick left/down/right (arrow alternatives)");
-    print_item("Ctrl-L", "Redraw the terminal");
+    helpOptionPrint("R/F", "Left tread forward/reverse");
+    helpOptionPrint("O/K", "Right tread forward/reverse");
+    helpOptionPrint("Arrow keys", "Move the proportional virtual joystick");
+    helpOptionPrint("H/J/L",
+                    "Move joystick left/down/right (arrow alternatives)");
+    helpOptionPrint("Ctrl-L", "Redraw the terminal");
 #elif defined(CBZONE_MACOS)
-    print_item("R/F", "Left tread forward/reverse (hold the key)");
-    print_item("O/K", "Right tread forward/reverse (hold the key)");
-    print_item("Arrow keys", "Move the proportional virtual joystick");
-    print_item("Command-R", "Redraw");
+    helpOptionPrint("R/F", "Left tread forward/reverse (hold the key)");
+    helpOptionPrint("O/K", "Right tread forward/reverse (hold the key)");
+    helpOptionPrint("Arrow keys", "Move the proportional virtual joystick");
+    helpOptionPrint("Command-R", "Redraw");
 #else
-    print_item("Mouse movement", "Steer with the on-screen joystick");
-    print_item("Left button", "Fire");
-    print_item("Middle button", "Centre controls and stop");
-    print_item("Right button", "Toggle steering sensitivity");
-    print_item("P/C", "Pause/continue");
-    print_item("R", "Redraw");
+    helpOptionPrint("Mouse movement", "Steer with the on-screen joystick");
+    helpOptionPrint("Left button", "Fire");
+    helpOptionPrint("Middle button", "Centre controls and stop");
+    helpOptionPrint("Right button", "Toggle steering sensitivity");
+    helpOptionPrint("P/C", "Pause/continue");
+    helpOptionPrint("R", "Redraw");
 #endif
 #if defined(CBZONE_TERMINAL) || defined(CBZONE_MACOS)
-    print_item("Space", "Fire");
-    print_item("X", "Centre controls and stop");
-    print_item("G", "Toggle steering sensitivity");
-    print_item("P", "Pause or resume");
+    helpOptionPrint("Space", "Fire");
+    helpOptionPrint("X", "Centre controls and stop");
+    helpOptionPrint("G", "Toggle steering sensitivity");
+    helpOptionPrint("P", "Pause or resume");
 #endif
-    print_item("Q", "Quit");
+    helpOptionPrint("Q", "Quit");
     putchar('\n');
     }
 
-static void print_modern_help(const char *program)
+static void helpPrint(const char *program)
     {
-    set_help_width();
-    printf("Usage: %s [options]\n\n", program_basename(program));
+    helpWidthSet();
+    printf("Usage: %s [options]\n\n", programBasenameGet(program));
 #ifdef CBZONE_ANAGLYPH
-    print_paragraph("Backend: native macOS red/cyan anaglyph stereo window");
+    helpParagraphPrint("Backend: native macOS red/cyan anaglyph stereo window");
 #elif defined(CBZONE_STEREO) && defined(CBZONE_MACOS)
-    print_paragraph("Backend: native macOS side-by-side stereo");
-    print_paragraph("With an extended display, the first non-main screen is "
-                    "covered with an aspect-correct SBS image suitable for a "
-                    "3D TV. With one display, a resizable development window "
-                    "is used instead.");
+    helpParagraphPrint("Backend: native macOS side-by-side stereo");
+    helpParagraphPrint(
+        "With an extended display, the first non-main screen is "
+        "covered with an aspect-correct SBS image suitable for a "
+        "3D TV. With one display, a resizable development window "
+        "is used instead.");
 #elif defined(CBZONE_MACOS)
-    print_paragraph("Backend: native macOS Cocoa window");
+    helpParagraphPrint("Backend: native macOS Cocoa window");
 #elif defined(CBZONE_TERMINAL)
-    print_paragraph("Backend: interactive UTF-8 terminal using Unicode Braille "
-                    "graphics");
-    print_paragraph(
+    helpParagraphPrint(
+        "Backend: interactive UTF-8 terminal using Unicode Braille "
+        "graphics");
+    helpParagraphPrint(
         "A terminal size of 120 by 42 cells or larger is recommended.");
 #else
-    print_paragraph("Backend: X11");
+    helpParagraphPrint("Backend: X11");
 #endif
 
     printf("Gameplay options:\n");
-    print_item("-original", "Use Atari-style encounter progression (default)");
-    print_item("-p, --play", "Free-drive: enemies attack but cannot kill you");
-    print_item("-blocks N", "Number of battlefield obstacles (default 8)");
-    print_item("-tanks N", "Maximum tanks; selects the custom scheduler");
-    print_item("-missiles N", "Maximum missiles; selects the custom scheduler");
-    print_item("-landers N", "Maximum landers; selects the custom scheduler");
-    print_item("-salvos N", "Player salvo slots (default: enemy maximum)");
-    print_item("-coptersonly",
-               "Helicopter practice; selects the custom scheduler");
-    print_item("-delay N", "Simulation delay from 0 to 10 (default 5)");
+    helpOptionPrint("-original",
+                    "Use Atari-style encounter progression (default)");
+    helpOptionPrint("-p, --play",
+                    "Free-drive: enemies attack but cannot kill you");
+    helpOptionPrint("-blocks N", "Number of battlefield obstacles (default 8)");
+    helpOptionPrint("-tanks N", "Maximum tanks; selects the custom scheduler");
+    helpOptionPrint("-missiles N",
+                    "Maximum missiles; selects the custom scheduler");
+    helpOptionPrint("-landers N",
+                    "Maximum landers; selects the custom scheduler");
+    helpOptionPrint("-salvos N", "Player salvo slots (default: enemy maximum)");
+    helpOptionPrint("-coptersonly",
+                    "Helicopter practice; selects the custom scheduler");
+    helpOptionPrint("-delay N", "Simulation delay from 0 to 10 (default 5)");
     putchar('\n');
 
     printf("General options:\n");
-    print_item("-quiet", "Disable game audio");
-    print_item("-version", "Print the historical CBZone version");
-    print_item("-h, --help", "Print this help and exit");
+    helpOptionPrint("-quiet", "Disable game audio");
+    helpOptionPrint("-version", "Print the historical CBZone version");
+    helpOptionPrint("-h, --help", "Print this help and exit");
 #if !defined(CBZONE_TERMINAL) && !defined(CBZONE_MACOS)
-    print_item("-scores", "Print the high-score table");
-    print_item("-nooutput", "Suppress terminal messages and the MOTD");
-    print_item("-mono", "Draw white on black");
-    print_item("-cursor", "Show the X11 cursor");
-    print_item("-defaultcolormap", "Use the existing X11 colormap");
-    print_item("-nofullscreen", "Use a game-sized window");
-    print_item("-xrm RESOURCE", "Set an X resource");
-    print_item("-help", "Open the complete legacy help file");
+    helpOptionPrint("-scores", "Print the high-score table");
+    helpOptionPrint("-nooutput", "Suppress terminal messages and the MOTD");
+    helpOptionPrint("-mono", "Draw white on black");
+    helpOptionPrint("-cursor", "Show the X11 cursor");
+    helpOptionPrint("-defaultcolormap", "Use the existing X11 colormap");
+    helpOptionPrint("-nofullscreen", "Use a game-sized window");
+    helpOptionPrint("-xrm RESOURCE", "Set an X resource");
+    helpOptionPrint("-help", "Open the complete legacy help file");
 #endif
     putchar('\n');
 
-    print_controls();
+    helpControlsPrint();
 
     printf("Original cabinet player instructions\n");
-    print_instruction("Tank movement", cbzone_doc_tank_movement);
-    print_instruction("Firing", cbzone_doc_firing);
-    print_instruction("Radar and warnings", cbzone_doc_radar);
-    print_instruction("Cover and obstacles", cbzone_doc_cover);
-    print_instruction("Scoring and bonus tanks", cbzone_doc_scoring);
+    helpInstructionPrint("Tank movement", cbzone_doc_tank_movement);
+    helpInstructionPrint("Firing", cbzone_doc_firing);
+    helpInstructionPrint("Radar and warnings", cbzone_doc_radar);
+    helpInstructionPrint("Cover and obstacles", cbzone_doc_cover);
+    helpInstructionPrint("Scoring and bonus tanks", cbzone_doc_scoring);
     }
 
-void parseopt(argc, argv, status) int argc;
+void optionsParse(argc, argv, status) int argc;
 char *argv[];
 Bool status;
     {
-    int i;
+    int ixOption;
     Bool early_exit = False;
     Bool modern_help = False;
     const char *program = argv[0];
 
-    static char *optionnames[] = {
+    static char *optionNames[] = {
         "-xrm",     "-delay",           "-blocks",
         "-landers", "-tanks",           "-missiles",
         "-salvos",  "-coptersonly",     "-quiet",
@@ -290,38 +297,38 @@ Bool status;
             modern_help = True;
             continue;
             }
-        for (i = 0; i < MAXOPTIONS; i++)
-            if (!strncmp(*argv, optionnames[i], strlen(*argv)))
+        for (ixOption = 0; ixOption < MAXOPTIONS; ixOption++)
+            if (!strncmp(*argv, optionNames[ixOption], strlen(*argv)))
                 break;
-        if (i < OPTIONINT)
+        if (ixOption < OPTIONINT)
             {
             argc--;
             argv++;
             }
-        switch (i)
+        switch (ixOption)
             {
         case 0: /* xrm */
             break;
         case 1: /* delay */
-            opt->delay = getoptionint(*argv);
+            opt->delay = optionIntParse(*argv);
             break;
         case 2: /* blocks*/
-            opt->mblocks = getoptionint(*argv);
+            opt->mblocks = optionIntParse(*argv);
             break;
         case 3: /* landers */
-            opt->mlanders = getoptionint(*argv);
+            opt->mlanders = optionIntParse(*argv);
             opt->original = False;
             break;
         case 4: /* tanks */
-            opt->mtanks = getoptionint(*argv);
+            opt->mtanks = optionIntParse(*argv);
             opt->original = False;
             break;
         case 5: /* missiles */
-            opt->mmissiles = getoptionint(*argv);
+            opt->mmissiles = optionIntParse(*argv);
             opt->original = False;
             break;
         case 6: /* salvos */
-            opt->msalvos = getoptionint(*argv);
+            opt->msalvos = optionIntParse(*argv);
             break;
         case 7: /* copter practice */
             opt->copters = True;
@@ -373,12 +380,12 @@ Bool status;
 
     if (opt->output)
         {
-        pager("cbzone.motd");
+        helpFilePage("cbzone.motd");
 
         if (opt->scores)
-            scores(-1);
+            scoresProcess(-1);
 
-        if (opt->help && pager("cbzone.help"))
+        if (opt->help && helpFilePage("cbzone.help"))
             printf("Sorry help information not available.\n");
         }
 
@@ -386,7 +393,7 @@ Bool status;
         printf("\nVersion \"%s\"\n", VERSION);
 
     if (modern_help)
-        print_modern_help(program);
+        helpPrint(program);
 
     if (early_exit)
         exit(0);

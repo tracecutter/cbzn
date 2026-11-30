@@ -44,33 +44,33 @@
 extern int errno;
 int x, y, ydelta;
 
-void xprintf(s, output) /* print to the X screen */
-    char *s;
+void scoreLineScreenPrint(pText, output) /* Print to the game screen. */
+    char *pText;
 Bool output;
     {
     (void)output;
-    printstring(x, y, s, strlen(s));
+    printstring(x, y, pText, strlen(pText));
     y += ydelta;
     }
 
-void nprintf(s, output) /* print to the parent tty   */
-    char *s;
+void scoreLineTerminalPrint(pText, output) /* print to the parent tty   */
+    char *pText;
 Bool output;
     {
     if (output)
-        printf("%s\n", s);
+        printf("%s\n", pText);
     }
 
-void printandwait(s, c) /* print a string and then */
-    char *s;            /* wait for a character c  */
-char c;                 /* to be pressed.  If c==0 */
-    {                   /* then any keypress will  */
-    y += ydelta;        /* do.                     */
-    xprintf(s, True);
+void scorePromptWait(pText, c) /* print a string and then */
+    char *pText;               /* wait for a character c  */
+char c;                        /* to be pressed.  If c==0 */
+    {                          /* then any keypress will  */
+    y += ydelta;               /* do.                     */
+    scoreLineScreenPrint(pText, True);
     waitforkey(c);
     }
 
-LONG scores(score)
+LONG scoresProcess(score)
 LONG score;
     {
     struct score_struct
@@ -78,19 +78,19 @@ LONG score;
         LONG score;
         int uid;
         char name[50];
-        struct score_struct *next;
-        } player, *current, *top_score, *prev_score;
+        struct score_struct *pScoreNext;
+        } player, *pScore, *pScoreHead, *pScorePrev;
 
-    FILE *sfile;
+    FILE *pScoreFile;
     char buf[100];
     char version[100];
-    char *login, *getlogin();
+    char *pLoginName, *getlogin();
     int i;
     Font fontid;
-    int numgame = 0;
-    int numscore = 0;
-    int numscoreable = 0;
-    int player_scores = 0;
+    int nGames = 0;
+    int nScores = 0;
+    int nScoreableGames = 0;
+    int nPlayerScores = 0;
     int tries = MAX_RETRIES;
     Bool score_printed = False;
     Bool scoresonly = False;
@@ -98,19 +98,19 @@ LONG score;
     Bool file_readable = False;
     Bool file_writeable = False;
     Bool practice = opt->practice;
-    struct passwd *pw;
-    void (*p)();
+    struct passwd *pPasswd;
+    void (*pScoreLinePrint)();
 
     version[0] = '\0';
     if (score < 0)
         {
         practice = True;
         scoresonly = True;
-        p = nprintf;
+        pScoreLinePrint = scoreLineTerminalPrint;
         }
     else
         {
-        p = xprintf;
+        pScoreLinePrint = scoreLineScreenPrint;
         audioEventEmit(CB_AUDIO_GAME_OVER, 1.0f);
         gprsetclippingactive(False);
         fontid = gprloadfontfile(GAMEOVERFONT);
@@ -129,16 +129,16 @@ LONG score;
     ydelta = 15;
 
     sprintf(buf, "%s%s", TANKDIR, SCOREFILE);
-    sfile = fopen(buf, "r"); /* just check if it is there */
+    pScoreFile = fopen(buf, "r"); /* just check if it is there */
 
-    if (sfile == NULL)
+    if (pScoreFile == NULL)
         {
-        p("Score file not readable.", opt->output);
+        pScoreLinePrint("Score file not readable.", opt->output);
         if (scoresonly)
             return 1;
         else
             {
-            p("Will try and create new scorefile.", opt->output);
+            pScoreLinePrint("Will try and create new scorefile.", opt->output);
             }
         }
     else
@@ -149,33 +149,35 @@ LONG score;
         (void)signal(SIGINT, SIG_IGN); /* no leaving this routine */
         (void)signal(SIGHUP, SIG_IGN); /* no how, no way */
         file_writeable = True;
-        if (sfile != NULL)
-            fclose(sfile);
+        if (pScoreFile != NULL)
+            fclose(pScoreFile);
 
     retry:
         if (file_readable)
-            sfile = fopen(buf, "r+"); /* okay, now open for update */
+            pScoreFile = fopen(buf, "r+"); /* okay, now open for update */
         else
-            sfile = fopen(buf, "w");
+            pScoreFile = fopen(buf, "w");
 
-        if (sfile != NULL)
+        if (pScoreFile != NULL)
             {
-            if (flock(fileno(sfile), LOCK_EX) < 0)
+            if (flock(fileno(pScoreFile), LOCK_EX) < 0)
                 {
                 if (errno == EWOULDBLOCK && AFS)
                     {
-                    fclose(sfile);
+                    fclose(pScoreFile);
                     sleep(AFS_SLEEP);
                     if (tries--)
                         goto retry;
                     }
-                p("File not lockable, scores will not be saved.", opt->output);
+                pScoreLinePrint("File not lockable, scores will not be saved.",
+                                opt->output);
                 file_writeable = False;
                 }
             }
         else
             {
-            p("File not writeable, scores will not be saved.", opt->output);
+            pScoreLinePrint("File not writeable, scores will not be saved.",
+                            opt->output);
             file_writeable = False;
             }
 
@@ -186,72 +188,75 @@ LONG score;
      */
         if (file_readable && !file_writeable)
             {
-            if (sfile != NULL)
-                fclose(sfile);
-            if ((sfile = fopen(buf, "r")) == NULL)
+            if (pScoreFile != NULL)
+                fclose(pScoreFile);
+            if ((pScoreFile = fopen(buf, "r")) == NULL)
                 file_readable = False;
             }
         }
 
     if (!file_readable && !file_writeable)
         {
-        p("Scorefile not readable or writeable...Goodbye!", opt->output);
+        pScoreLinePrint("Scorefile not readable or writeable...Goodbye!",
+                        opt->output);
         (void)signal(SIGINT, SIG_DFL); /* this would probably happen */
         (void)signal(SIGHUP, SIG_DFL); /* on exit anyway             */
         if (!scoresonly)
-            printandwait("Press any key to continue...", 0);
+            scorePromptWait("Press any key to continue...", 0);
         return 1;
         }
 
     if (file_readable)
         {
-        if (fgets(version, 200, sfile) && file_writeable)
+        if (fgets(version, 200, pScoreFile) && file_writeable)
             {
             version[strlen(version) - 1] = '\0'; /* strip the newline */
             if (strcmp(version, VERSION))
                 {
                 wrong_version = True;
-                p("Incorrect version played for this scorefile.", opt->output);
-                p("Score not valid for inclusion.", opt->output);
+                pScoreLinePrint("Incorrect version played for this scorefile.",
+                                opt->output);
+                pScoreLinePrint("Score not valid for inclusion.", opt->output);
                 sprintf(buf, "Your version is \"%s\", while", VERSION);
-                p(buf, opt->output);
+                pScoreLinePrint(buf, opt->output);
                 snprintf(buf, sizeof(buf),
                          "  the scorefile version is \"%.60s\"", version);
-                p(buf, opt->output);
+                pScoreLinePrint(buf, opt->output);
                 }
             }
 
         if (*version == '\0')
             strcpy(version, VERSION);
 
-        if (fgets(buf, 200, sfile))
-            sscanf(buf, "%d %d", &numgame, &numscoreable);
-        top_score = (struct score_struct *)malloc(sizeof(struct score_struct));
-        current = top_score;
+        if (fgets(buf, 200, pScoreFile))
+            sscanf(buf, "%d %d", &nGames, &nScoreableGames);
+        pScoreHead = (struct score_struct *)malloc(sizeof(struct score_struct));
+        pScore = pScoreHead;
 
-        while (fgets(buf, 200, sfile) && numscore < NUMHIGH)
-            if (sscanf(buf, "%ld %d %[^\n]", &current->score, &current->uid,
-                       current->name) != 3)
+        while (fgets(buf, 200, pScoreFile) && nScores < NUMHIGH)
+            if (sscanf(buf, "%ld %d %[^\n]", &pScore->score, &pScore->uid,
+                       pScore->name) != 3)
                 {
-                p("Invalid line in score file...Skipping.", opt->output);
+                pScoreLinePrint("Invalid line in score file...Skipping.",
+                                opt->output);
                 }
             else
                 {
-                current->next =
+                pScore->pScoreNext =
                     (struct score_struct *)malloc(sizeof(struct score_struct));
-                prev_score = current;
-                current = current->next;
-                numscore++;
+                pScorePrev = pScore;
+                pScore = pScore->pScoreNext;
+                nScores++;
                 }
         }
 
-    if (numscore)
-        prev_score->next = NULL;
+    if (nScores)
+        pScorePrev->pScoreNext = NULL;
     else
-        top_score = NULL;
+        pScoreHead = NULL;
 
-    if (numgame < numscoreable)
-        numgame = numscoreable;
+    if (nGames < nScoreableGames)
+        nGames = nScoreableGames;
 
     if (!scoresonly)
         {
@@ -260,105 +265,106 @@ LONG score;
      */
         player.uid = getuid();
         player.score = score;
-        pw = getpwuid(player.uid);
-        if (pw == NULL)
-            if ((login = getlogin()) != NULL)
-                strcpy(player.name, login);
+        pPasswd = getpwuid(player.uid);
+        if (pPasswd == NULL)
+            if ((pLoginName = getlogin()) != NULL)
+                strcpy(player.name, pLoginName);
             else
                 {
-                p("Can't find out who you are....bye.", opt->output);
-                fclose(sfile);
+                pScoreLinePrint("Can't find out who you are....bye.",
+                                opt->output);
+                fclose(pScoreFile);
                 (void)signal(SIGINT, SIG_DFL);
                 (void)signal(SIGHUP, SIG_DFL);
                 if (!scoresonly)
-                    printandwait("Press any key to continue...", 0);
+                    scorePromptWait("Press any key to continue...", 0);
                 return 1;
                 }
         else
-            strcpy(player.name, pw->pw_name);
+            strcpy(player.name, pPasswd->pw_name);
 
-        if (numscore < NUMHIGH || player.score > prev_score->score)
+        if (nScores < NUMHIGH || player.score > pScorePrev->score)
             {
             score_printed = True;
-            numscore++;
+            nScores++;
 
-            for (current = top_score;
-                 current != NULL && player.score <= current->score;
-                 prev_score = current, current = current->next)
+            for (pScore = pScoreHead;
+                 pScore != NULL && player.score <= pScore->score;
+                 pScorePrev = pScore, pScore = pScore->pScoreNext)
                 ;
 
-            player.next = current;
+            player.pScoreNext = pScore;
 
-            if (current == top_score)
-                top_score = &player;
+            if (pScore == pScoreHead)
+                pScoreHead = &player;
             else
-                prev_score->next = &player;
+                pScorePrev->pScoreNext = &player;
             }
 
-        numgame++;
+        nGames++;
         if (!practice && !wrong_version)
-            numscoreable++;
+            nScoreableGames++;
         }
 
-    sprintf(buf, "High scores after %d games, %d scoreable:", numgame,
-            numscoreable);
-    p(buf, opt->output);
-    current = top_score;
-    while (current != NULL)
+    sprintf(buf, "High scores after %d games, %d scoreable:", nGames,
+            nScoreableGames);
+    pScoreLinePrint(buf, opt->output);
+    pScore = pScoreHead;
+    while (pScore != NULL)
         {
-        if (current == &player)
+        if (pScore == &player)
             *buf = '>';
         else
             *buf = ' ';
-        sprintf(buf + 1, "%-20s %8ld", current->name, current->score);
-        p(buf, opt->output);
+        sprintf(buf + 1, "%-20s %8ld", pScore->name, pScore->score);
+        pScoreLinePrint(buf, opt->output);
 
-        if (((wrong_version || practice) && current == &player) ||
-            (current->uid == player.uid &&
-             !strcmp(player.name, current->name) &&
-             ++player_scores > INDIVIDUAL_SCORES))
+        if (((wrong_version || practice) && pScore == &player) ||
+            (pScore->uid == player.uid && !strcmp(player.name, pScore->name) &&
+             ++nPlayerScores > INDIVIDUAL_SCORES))
             {
-            numscore--;
-            if (current == top_score)
-                top_score = current->next;
+            nScores--;
+            if (pScore == pScoreHead)
+                pScoreHead = pScore->pScoreNext;
             else
-                prev_score->next = current->next;
+                pScorePrev->pScoreNext = pScore->pScoreNext;
             }
         else
-            prev_score = current;
-        current = current->next;
+            pScorePrev = pScore;
+        pScore = pScore->pScoreNext;
         }
 
     if (!scoresonly && !score_printed)
         {
-        p("...", opt->output);
+        pScoreLinePrint("...", opt->output);
         sprintf(buf, ">%-20s %8ld", player.name, player.score);
-        p(buf, opt->output);
+        pScoreLinePrint(buf, opt->output);
         }
 
     if (file_writeable)
         {
-        rewind(sfile);
-        fprintf(sfile, "%s\n", version);
-        fprintf(sfile, "%d %d\n", numgame, numscoreable);
-        for (current = top_score, i = 0; current != NULL && i < NUMHIGH;
-             current = current->next, i++)
-            fprintf(sfile, "%ld %d %s\n", current->score, current->uid,
-                    current->name);
+        rewind(pScoreFile);
+        fprintf(pScoreFile, "%s\n", version);
+        fprintf(pScoreFile, "%d %d\n", nGames, nScoreableGames);
+        for (pScore = pScoreHead, i = 0; pScore != NULL && i < NUMHIGH;
+             pScore = pScore->pScoreNext, i++)
+            fprintf(pScoreFile, "%ld %d %s\n", pScore->score, pScore->uid,
+                    pScore->name);
         if (practice)
             {
             y += ydelta;
-            p("Your game was for practice only...", opt->output);
-            p("For a valid score use:  cbzone [-q] [-d 0-5]", opt->output);
+            pScoreLinePrint("Your game was for practice only...", opt->output);
+            pScoreLinePrint("For a valid score use:  cbzone [-q] [-d 0-5]",
+                            opt->output);
             }
         }
 
-    fclose(sfile);
+    fclose(pScoreFile);
     (void)signal(SIGINT, SIG_DFL);
     (void)signal(SIGHUP, SIG_DFL);
 
     if (!scoresonly)
-        printandwait("Press any key when ready...", 0);
+        scorePromptWait("Press any key when ready...", 0);
 
     return 0;
     }

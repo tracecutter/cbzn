@@ -227,7 +227,7 @@ int main(int argc, char *argv[])
             {
             free(o);
             return 0;
-            //      exit(scores(score));  //HACK OUT by Eric Fogelin
+            //      exit(scoresProcess(score));  //HACK OUT by Eric Fogelin
             }
 
         if (event && key == 'R')
@@ -854,7 +854,7 @@ int main(int argc, char *argv[])
                 if (numleft < 0)
                     {
                     free(o);
-                    exit(scores(score));
+                    exit(scoresProcess(score));
                     }
                 if (missilerun)
                     {
