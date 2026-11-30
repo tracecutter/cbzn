@@ -88,7 +88,7 @@ typedef struct
 typedef struct
     {              /* the information in this */
     StaticDCp s;   /* block may change during */
-    int basecolor; /* a call to drawobject or */
+    int basecolor; /* a call to objDraw or */
     Bool fades;    /* explode object          */
     Coord2d points[60];
 #ifdef CBZONE_STEREO

@@ -9,15 +9,15 @@
 
 CbFramebuffer cb_framebuffer;
 CbFramebuffer cb_framebuffer_left;
-static CbFramebuffer *selected_framebuffer = &cb_framebuffer;
+static CbFramebuffer *pFbSelected = &cb_framebuffer;
 
 /* Keep the original implementation readable while allowing a stereo build to
  * direct the same drawing primitives at either eye. */
-#define cb_framebuffer (*selected_framebuffer)
+#define cb_framebuffer (*pFbSelected)
 
-void cb_fb_select(CbFramebuffer *framebuffer)
+void fbSelect(CbFramebuffer *pFb)
     {
-    selected_framebuffer = framebuffer;
+    pFbSelected = pFb;
     }
 
 typedef struct
@@ -131,16 +131,16 @@ static const char *hershey_for(char character)
     return value >= 32 && value <= 127 ? cb_hershey_simplex[value - 32] : NULL;
     }
 
-void cb_fb_clear(void)
+void fbClear(void)
     {
     memset(cb_framebuffer.pixels, 0, sizeof(cb_framebuffer.pixels));
     }
 
-void cb_fb_set_draw_color(int color)
+void fbDrawColorSet(int color)
     {
     cb_framebuffer.draw_color = color;
     }
-void cb_fb_set_text_color(int color)
+void fbTextColorSet(int color)
     {
     cb_framebuffer.text_color = color;
     }
@@ -151,7 +151,7 @@ void cb_fb_set_text_font(int font)
         current_text_font = font;
     }
 
-void cb_fb_set_clip(int x, int y, int width, int height)
+void fbClipRectSet(int x, int y, int width, int height)
     {
     cb_framebuffer.clip_x = x;
     cb_framebuffer.clip_y = y;
@@ -159,12 +159,12 @@ void cb_fb_set_clip(int x, int y, int width, int height)
     cb_framebuffer.clip_height = height;
     }
 
-void cb_fb_set_clip_active(int active)
+void fbClipActiveSet(int active)
     {
     cb_framebuffer.clip_active = active;
     }
 
-void cb_fb_line(int x0, int y0, int x1, int y1)
+void fbLineDraw(int x0, int y0, int x1, int y1)
     {
     int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
     int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
@@ -189,38 +189,38 @@ void cb_fb_line(int x0, int y0, int x1, int y1)
         }
     }
 
-void cb_fb_rectangle(int x, int y, int width, int height)
+void fbRectDraw(int x, int y, int width, int height)
     {
-    cb_fb_line(x, y, x + width, y);
-    cb_fb_line(x + width, y, x + width, y + height);
-    cb_fb_line(x + width, y + height, x, y + height);
-    cb_fb_line(x, y + height, x, y);
+    fbLineDraw(x, y, x + width, y);
+    fbLineDraw(x + width, y, x + width, y + height);
+    fbLineDraw(x + width, y + height, x, y + height);
+    fbLineDraw(x, y + height, x, y);
     }
 
-void cb_fb_frame_rectangle(int x, int y, int width, int height,
-                           CbFrameRole role, int draw_pixels)
+void fbCabinetRectRecord(int x, int y, int width, int height, CbFrameRole role,
+                         int draw_pixels)
     {
     int i;
     for (i = 0; i < cb_framebuffer.frame_rect_count; ++i)
         {
-        CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
-        if (rect->x == x && rect->y == y && rect->width == width &&
-            rect->height == height && rect->role == role)
+        CbFrameRect *pRect = &cb_framebuffer.frame_rects[i];
+        if (pRect->x == x && pRect->y == y && pRect->width == width &&
+            pRect->height == height && pRect->role == role)
             break;
         }
     if (i == cb_framebuffer.frame_rect_count && i < CB_FB_MAX_FRAME_RECTS)
         {
-        CbFrameRect *rect = &cb_framebuffer.frame_rects[i];
-        rect->x = x;
-        rect->y = y;
-        rect->width = width;
-        rect->height = height;
-        rect->color = cb_framebuffer.draw_color;
-        rect->role = role;
+        CbFrameRect *pRect = &cb_framebuffer.frame_rects[i];
+        pRect->x = x;
+        pRect->y = y;
+        pRect->width = width;
+        pRect->height = height;
+        pRect->color = cb_framebuffer.draw_color;
+        pRect->role = role;
         cb_framebuffer.frame_rect_count++;
         }
     if (draw_pixels)
-        cb_fb_rectangle(x, y, width, height);
+        fbRectDraw(x, y, width, height);
     }
 
 void cb_fb_set_tanks_remaining(int count, int color, int active)
@@ -230,7 +230,7 @@ void cb_fb_set_tanks_remaining(int count, int color, int active)
     cb_framebuffer.tanks_remaining_active = active;
     }
 
-void cb_fb_fill_rectangle(int x, int y, int width, int height, int color)
+void fbRectFill(int x, int y, int width, int height, int color)
     {
     int old = cb_framebuffer.draw_color;
     int iy;
@@ -238,7 +238,7 @@ void cb_fb_fill_rectangle(int x, int y, int width, int height, int color)
         forget_text_in_rectangle(x, y, width, height);
     cb_framebuffer.draw_color = color;
     for (iy = y; iy <= y + height; ++iy)
-        cb_fb_line(x, iy, x + width, iy);
+        fbLineDraw(x, iy, x + width, iy);
     cb_framebuffer.draw_color = old;
     }
 
@@ -254,7 +254,7 @@ void cb_fb_xor_rectangle(int x, int y, int width, int height)
                         : (uint8_t)cb_framebuffer.draw_color;
     }
 
-void cb_fb_circle(int cx, int cy, int radius)
+void fbCircleDraw(int cx, int cy, int radius)
     {
     int x = radius, y = 0, error = 0;
     while (x >= y)
@@ -274,68 +274,67 @@ void cb_fb_circle(int cx, int cy, int radius)
         }
     }
 
-void cb_fb_fill_circle(int cx, int cy, int radius)
+void fbCircleFill(int cx, int cy, int radius)
     {
     int y;
     for (y = -radius; y <= radius; ++y)
         {
         int half = (int)sqrt((double)radius * radius - (double)y * y);
-        cb_fb_line(cx - half, cy + y, cx + half, cy + y);
+        fbLineDraw(cx - half, cy + y, cx + half, cy + y);
         }
     }
 
-void cb_fb_text(int x, int y, const char *text, int length)
+void fbTextDraw(int x, int y, const char *pText, int length)
     {
-    const TextMetrics *metrics = &text_metrics[current_text_font];
+    const TextMetrics *pMetrics = &text_metrics[current_text_font];
     int i, row, col, slot = -1;
     int old = cb_framebuffer.draw_color;
     cb_framebuffer.draw_color = cb_framebuffer.text_color;
     for (i = 0; i < length; ++i)
         {
-        const uint8_t *glyph = glyph_for(text[i]);
-        const char *stroke = hershey_for(text[i]);
-        int left = x + i * metrics->advance;
-        int top = y - metrics->ascent;
-        cb_fb_fill_rectangle(left, top, metrics->advance - 1, metrics->ascent,
-                             0);
+        const uint8_t *pGlyph = glyph_for(pText[i]);
+        const char *pStroke = hershey_for(pText[i]);
+        int left = x + i * pMetrics->advance;
+        int top = y - pMetrics->ascent;
+        fbRectFill(left, top, pMetrics->advance - 1, pMetrics->ascent, 0);
         cb_framebuffer.draw_color = cb_framebuffer.text_color;
-        if (stroke)
+        if (pStroke)
             {
-            int bearing_left = stroke[0] - 'R';
-            int bearing_right = stroke[1] - 'R';
+            int bearing_left = pStroke[0] - 'R';
+            int bearing_right = pStroke[1] - 'R';
             int previous_x = 0, previous_y = 0, pen_down = 0;
-            stroke += 2;
-            while (*stroke)
+            pStroke += 2;
+            while (*pStroke)
                 {
                 int point_x, point_y;
-                if (stroke[0] == ' ' && stroke[1] == 'R')
+                if (pStroke[0] == ' ' && pStroke[1] == 'R')
                     {
                     pen_down = 0;
-                    stroke += 2;
+                    pStroke += 2;
                     continue;
                     }
-                point_x = left + (stroke[0] - 'R' - bearing_left) *
-                                     (metrics->glyph_width - 1) /
+                point_x = left + (pStroke[0] - 'R' - bearing_left) *
+                                     (pMetrics->glyph_width - 1) /
                                      (bearing_right - bearing_left);
-                point_y = top + (stroke[1] - 'R' + 12) *
-                                    (metrics->glyph_height - 1) / 21;
+                point_y = top + (pStroke[1] - 'R' + 12) *
+                                    (pMetrics->glyph_height - 1) / 21;
                 if (pen_down)
-                    cb_fb_line(previous_x, previous_y, point_x, point_y);
+                    fbLineDraw(previous_x, previous_y, point_x, point_y);
                 previous_x = point_x;
                 previous_y = point_y;
                 pen_down = 1;
-                stroke += 2;
+                pStroke += 2;
                 }
             }
         else
             {
-            for (row = 0; row < metrics->glyph_height; ++row)
+            for (row = 0; row < pMetrics->glyph_height; ++row)
                 {
-                int source_row = row * 7 / metrics->glyph_height;
-                for (col = 0; col < metrics->glyph_width; ++col)
+                int source_row = row * 7 / pMetrics->glyph_height;
+                for (col = 0; col < pMetrics->glyph_width; ++col)
                     {
-                    int source_col = col * 5 / metrics->glyph_width;
-                    if (glyph[source_row] & (1u << (4 - source_col)))
+                    int source_col = col * 5 / pMetrics->glyph_width;
+                    if (pGlyph[source_row] & (1u << (4 - source_col)))
                         plot(left + col, top + row);
                     }
                 }
@@ -361,11 +360,11 @@ void cb_fb_text(int x, int y, const char *text, int length)
         run->active = 1;
         run->x = x;
         run->y = y;
-        run->advance = metrics->advance;
-        run->ascent = metrics->ascent;
+        run->advance = pMetrics->advance;
+        run->ascent = pMetrics->ascent;
         run->color = cb_framebuffer.text_color;
         run->length = length;
-        memcpy(run->text, text, (size_t)length);
+        memcpy(run->text, pText, (size_t)length);
         }
     cb_framebuffer.draw_color = old;
     }

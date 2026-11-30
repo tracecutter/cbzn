@@ -10,35 +10,35 @@
  * this routine is for points which cannot change their bearing and have
  * no moving parts; i.e., blocks.
  */
-void calcpointsI(dc, method, index, g, pl) DCp dc;
-Methodp method;
+void objFixedProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+Methodp pMethod;
 int index;
-Genericp g, pl;
+Genericp pObj, pPlayer;
     {
     int i;
     float xpoff, ypoff, prx, pry, prz, dx, dy;
-    Coord2dp new;
-    Coord3dp old;
+    Coord2dp pScreenPoint;
+    Coord3dp pModelPoint;
 
-    (void)g;
+    (void)pObj;
 
-    old = dc->s->object + index;
-    new = dc->points + index;
-    dx = pl->x - dc->pos.x;
-    dy = pl->y - dc->pos.y;
-    for (i = 0; i < method->num; i++, old++, new++)
+    pModelPoint = pDc->s->object + index;
+    pScreenPoint = pDc->points + index;
+    dx = pPlayer->x - pDc->pos.x;
+    dy = pPlayer->y - pDc->pos.y;
+    for (i = 0; i < pMethod->num; i++, pModelPoint++, pScreenPoint++)
         {
-        xpoff = old->x - dx;
-        ypoff = old->y - dy;
-        prx = xpoff * pl->ca + ypoff * pl->sa;
-        pry = -xpoff * pl->sa + ypoff * pl->ca;
+        xpoff = pModelPoint->x - dx;
+        ypoff = pModelPoint->y - dy;
+        prx = xpoff * pPlayer->ca + ypoff * pPlayer->sa;
+        pry = -xpoff * pPlayer->sa + ypoff * pPlayer->ca;
         if (pry < 10.0)
             pry = 10.0;
-        prz = old->z + dc->pos.z;
-        new->x = 500 + prx / pry * 450;
-        new->y = 260 - prz / pry * 450;
+        prz = pModelPoint->z + pDc->pos.z;
+        pScreenPoint->x = 500 + prx / pry * 450;
+        pScreenPoint->y = 260 - prz / pry * 450;
 #ifdef CBZONE_STEREO
-        CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+        CB_STEREO_PROJECT_LEFT(pDc, pScreenPoint, prx, pry);
 #endif
         }
     }
@@ -47,62 +47,62 @@ Genericp g, pl;
  * this routine is for points which may change their bearing, but do not
  * have moving parts.
  */
-void calcpointsII(dc, method, index, g, pl) DCp dc;
-Methodp method;
+void objHeadingProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+Methodp pMethod;
 int index;
-Genericp g, pl;
+Genericp pObj, pPlayer;
     {
     int i;
     float csa, ssa, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry;
-    Coord2dp new;
-    Coord3dp old;
+    Coord2dp pScreenPoint;
+    Coord3dp pModelPoint;
 
-    old = dc->s->object + index;
-    new = dc->points + index;
+    pModelPoint = pDc->s->object + index;
+    pScreenPoint = pDc->points + index;
 
-    csa = cos(g->azm);
-    ssa = sin(g->azm);
-    dx = pl->x - dc->pos.x;
-    dy = pl->y - dc->pos.y;
+    csa = cos(pObj->azm);
+    ssa = sin(pObj->azm);
+    dx = pPlayer->x - pDc->pos.x;
+    dy = pPlayer->y - pDc->pos.y;
     xn = dx * csa + dy * ssa;
     yn = -dx * ssa + dy * csa;
-    cn = pl->ca * csa + pl->sa * ssa;
-    sn = pl->sa * csa - ssa * pl->ca;
-    for (i = 0; i < method->num; i++, old++, new++)
+    cn = pPlayer->ca * csa + pPlayer->sa * ssa;
+    sn = pPlayer->sa * csa - ssa * pPlayer->ca;
+    for (i = 0; i < pMethod->num; i++, pModelPoint++, pScreenPoint++)
         {
-        rx = old->x - xn;
-        ry = old->y - yn;
+        rx = pModelPoint->x - xn;
+        ry = pModelPoint->y - yn;
         prx = rx * cn + ry * sn;
         pry = -rx * sn + ry * cn;
         if (pry < 10.0)
             pry = 10.0;
-        prz = old->z + dc->pos.z;
-        new->x = 500 + prx / pry * 450;
-        new->y = 260 - prz / pry * 450;
+        prz = pModelPoint->z + pDc->pos.z;
+        pScreenPoint->x = 500 + prx / pry * 450;
+        pScreenPoint->y = 260 - prz / pry * 450;
 #ifdef CBZONE_STEREO
-        CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+        CB_STEREO_PROJECT_LEFT(pDc, pScreenPoint, prx, pry);
 #endif
         }
     }
 
 /* REX0..REX7: the Buzz Bomber's eight-frame expanding exhaust-dot ring.
  * This is visual state only; ecount already advances once per game frame. */
-static void calc_missile_exhaust(dc, g, pl) DCp dc;
-Genericp g, pl;
+static void missileExhaustProject(pDc, pObj, pPlayer) DCp pDc;
+Genericp pObj, pPlayer;
     {
     static const short cardinal[] = {13, 25, 38, 50, 63, 75, 88, 100};
     static const short diagonal[] = {9, 18, 27, 36, 44, 53, 66, 71};
     static const short height[] = {-45, -50, -55, -60, -65, -70, -75, -80};
     static const signed char unit[][2] = {{0, 1},  {1, 1},   {1, 0},  {1, -1},
                                           {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}};
-    int phase = g->ecount & 7;
+    int phase = pObj->ecount & 7;
     int i;
-    float csa = cos(g->azm), ssa = sin(g->azm);
-    float dx = pl->x - g->x, dy = pl->y - g->y;
+    float csa = cos(pObj->azm), ssa = sin(pObj->azm);
+    float dx = pPlayer->x - pObj->x, dy = pPlayer->y - pObj->y;
     float xn = dx * csa + dy * ssa;
     float yn = -dx * ssa + dy * csa;
-    float cn = pl->ca * csa + pl->sa * ssa;
-    float sn = pl->sa * csa - ssa * pl->ca;
+    float cn = pPlayer->ca * csa + pPlayer->sa * ssa;
+    float sn = pPlayer->sa * csa - ssa * pPlayer->ca;
 
     for (i = 0; i < 8; ++i)
         {
@@ -118,15 +118,15 @@ Genericp g, pl;
         float pry = -rx * sn + ry * cn;
         /* The original math-box projection used twice the vertical scale that
      * this port's quarter-scale ground-plane coordinates require. */
-        float prz = height[phase] / 2.0f + g->z;
-        Coord2dp right = dc->points + i * 2;
+        float prz = height[phase] / 2.0f + pObj->z;
+        Coord2dp right = pDc->points + i * 2;
         if (pry < 10.0f)
             pry = 10.0f;
         right[0].x = right[1].x = 500 + prx / pry * 450;
         right[0].y = right[1].y = 260 - prz / pry * 450;
 #ifdef CBZONE_STEREO
             {
-            Coord2dp left = dc->leftpoints + i * 2;
+            Coord2dp left = pDc->leftpoints + i * 2;
             left[0].x = left[1].x = right[0].x + CB_STEREO_WORLD_DISPARITY(pry);
             left[0].y = left[1].y = right[0].y;
             }
@@ -139,42 +139,42 @@ Genericp g, pl;
  * but have moving parts which rotate around the center of the
  * object.
  */
-void calcpointsIII(dc, method, index, g, pl) DCp dc;
-Methodp method;
+void objSpinProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+Methodp pMethod;
 int index;
-Genericp g, pl;
+Genericp pObj, pPlayer;
     {
     int i;
     float temp, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry;
-    Coord2dp new;
-    Coord3dp old;
+    Coord2dp pScreenPoint;
+    Coord3dp pModelPoint;
 
-    (void)g;
+    (void)pObj;
 
-    old = dc->s->object + index;
-    new = dc->points + index;
-    temp = dc->cta;
-    dc->cta = dc->cta * method->vars[0] - dc->sta * method->vars[1];
-    dc->sta = dc->sta * method->vars[0] + temp * method->vars[1];
-    dx = pl->x - dc->pos.x;
-    dy = pl->y - dc->pos.y;
-    xn = dx * dc->cta + dy * dc->sta;
-    yn = -dx * dc->sta + dy * dc->cta;
-    cn = pl->ca * dc->cta + pl->sa * dc->sta;
-    sn = pl->sa * dc->cta - pl->ca * dc->sta;
-    for (i = 0; i < method->num; i++, old++, new++)
+    pModelPoint = pDc->s->object + index;
+    pScreenPoint = pDc->points + index;
+    temp = pDc->cta;
+    pDc->cta = pDc->cta * pMethod->vars[0] - pDc->sta * pMethod->vars[1];
+    pDc->sta = pDc->sta * pMethod->vars[0] + temp * pMethod->vars[1];
+    dx = pPlayer->x - pDc->pos.x;
+    dy = pPlayer->y - pDc->pos.y;
+    xn = dx * pDc->cta + dy * pDc->sta;
+    yn = -dx * pDc->sta + dy * pDc->cta;
+    cn = pPlayer->ca * pDc->cta + pPlayer->sa * pDc->sta;
+    sn = pPlayer->sa * pDc->cta - pPlayer->ca * pDc->sta;
+    for (i = 0; i < pMethod->num; i++, pModelPoint++, pScreenPoint++)
         {
-        rx = old->x - xn;
-        ry = old->y - yn;
+        rx = pModelPoint->x - xn;
+        ry = pModelPoint->y - yn;
         prx = rx * cn + ry * sn;
         pry = -rx * sn + ry * cn;
         if (pry < 10.0)
             pry = 10.0;
-        prz = old->z + dc->pos.z;
-        new->x = 500 + prx / pry * 450;
-        new->y = 260 - prz / pry * 450;
+        prz = pModelPoint->z + pDc->pos.z;
+        pScreenPoint->x = 500 + prx / pry * 450;
+        pScreenPoint->y = 260 - prz / pry * 450;
 #ifdef CBZONE_STEREO
-        CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+        CB_STEREO_PROJECT_LEFT(pDc, pScreenPoint, prx, pry);
 #endif
         }
     }
@@ -184,45 +184,45 @@ Genericp g, pl;
  * and have moving parts which do not rotate around the center of the
  * object.  an example is the offset radar dish of the normal tanks.
  */
-void calcpointsIV(dc, method, index, g, pl) DCp dc;
-Methodp method;
+void objOffsetPartProject(pDc, pMethod, index, pObj, pPlayer) DCp pDc;
+Methodp pMethod;
 int index;
-Genericp g, pl;
+Genericp pObj, pPlayer;
     {
     int i;
     float temp, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry, csa, ssa;
-    Coord2dp new;
-    Coord3dp old;
+    Coord2dp pScreenPoint;
+    Coord3dp pModelPoint;
     Float2d pivot;
 
-    old = dc->s->object + index;
-    new = dc->points + index;
-    temp = dc->cta;
-    dc->cta = dc->cta * method->vars[0] - dc->sta * method->vars[1];
-    dc->sta = dc->sta * method->vars[0] + temp * method->vars[1];
-    csa = cos(g->azm);
-    ssa = sin(g->azm);
-    dx = pl->x - dc->pos.x;
-    dy = pl->y - dc->pos.y;
+    pModelPoint = pDc->s->object + index;
+    pScreenPoint = pDc->points + index;
+    temp = pDc->cta;
+    pDc->cta = pDc->cta * pMethod->vars[0] - pDc->sta * pMethod->vars[1];
+    pDc->sta = pDc->sta * pMethod->vars[0] + temp * pMethod->vars[1];
+    csa = cos(pObj->azm);
+    ssa = sin(pObj->azm);
+    dx = pPlayer->x - pDc->pos.x;
+    dy = pPlayer->y - pDc->pos.y;
     xn = dx * csa + dy * ssa;
     yn = -dx * ssa + dy * csa;
-    cn = pl->ca * csa + pl->sa * ssa;
-    sn = pl->sa * csa - ssa * pl->ca;
-    pivot.x = method->vars[2] - xn;
-    pivot.y = method->vars[3] - yn;
-    for (i = 0; i < method->num; i++, old++, new++)
+    cn = pPlayer->ca * csa + pPlayer->sa * ssa;
+    sn = pPlayer->sa * csa - ssa * pPlayer->ca;
+    pivot.x = pMethod->vars[2] - xn;
+    pivot.y = pMethod->vars[3] - yn;
+    for (i = 0; i < pMethod->num; i++, pModelPoint++, pScreenPoint++)
         {
-        rx = old->x * dc->cta - old->y * dc->sta + pivot.x;
-        ry = old->x * dc->sta + old->y * dc->cta + pivot.y;
+        rx = pModelPoint->x * pDc->cta - pModelPoint->y * pDc->sta + pivot.x;
+        ry = pModelPoint->x * pDc->sta + pModelPoint->y * pDc->cta + pivot.y;
         prx = rx * cn + ry * sn;
         pry = -rx * sn + ry * cn;
         if (pry < 10.0)
             pry = 10.0;
-        prz = old->z + dc->pos.z;
-        new->x = 500 + prx / pry * 450;
-        new->y = 260 - prz / pry * 450;
+        prz = pModelPoint->z + pDc->pos.z;
+        pScreenPoint->x = 500 + prx / pry * 450;
+        pScreenPoint->y = 260 - prz / pry * 450;
 #ifdef CBZONE_STEREO
-        CB_STEREO_PROJECT_LEFT(dc, new, prx, pry);
+        CB_STEREO_PROJECT_LEFT(pDc, pScreenPoint, prx, pry);
 #endif
         }
     }
@@ -231,27 +231,27 @@ Genericp g, pl;
  * draw plines and mlines
  *
  */
-void displayobject(dc) DCp dc;
+void objVectorsDraw(pDc) DCp pDc;
     {
     Coord2dp point;
     int *i;
 
-    point = dc->points;
-    for (i = dc->s->pnum; *i; i++)
+    point = pDc->points;
+    for (i = pDc->s->pnum; *i; i++)
         {
 #ifdef CBZONE_STEREO
         stereopolyline((XPoint *)point,
-                       (XPoint *)(dc->leftpoints + (point - dc->points)), *i);
+                       (XPoint *)(pDc->leftpoints + (point - pDc->points)), *i);
 #else
         polyline(point, *i);
 #endif
         point += *i;
         }
-    for (i = dc->s->mnum; *i; i++)
+    for (i = pDc->s->mnum; *i; i++)
         {
 #ifdef CBZONE_STEREO
         stereomultiline((XSegment *)point,
-                        (XSegment *)(dc->leftpoints + (point - dc->points)),
+                        (XSegment *)(pDc->leftpoints + (point - pDc->points)),
                         *i >> 1);
 #else
         multiline(point, *i >> 1);
@@ -262,24 +262,24 @@ void displayobject(dc) DCp dc;
 
 /* Remove cached vectors without calculating or drawing replacements.  The
  * frame loop does this before restoring persistent background geometry. */
-void eraseobject(g) Genericp g;
+void objErase(pObj) Genericp pObj;
     {
-    DCp dc = &g->dc[0];
+    DCp pDc = &pObj->dc[0];
 
     gprsetdrawvalue(opt->cpi[COLOR_BG]);
-    if (dc->last)
+    if (pDc->last)
         {
-        displayobject(dc);
-        dc->last = False;
+        objVectorsDraw(pDc);
+        pDc->last = False;
         }
-    if (g->type == IS_MISSILE && g->dc[1].last)
+    if (pObj->type == IS_MISSILE && pObj->dc[1].last)
         {
-        displayobject(&g->dc[1]);
-        g->dc[1].last = False;
+        objVectorsDraw(&pObj->dc[1]);
+        pObj->dc[1].last = False;
         }
     }
 
-void drawobject(g, pl) Genericp g, pl;
+void objDraw(pObj, pPlayer) Genericp pObj, pPlayer;
     {
     static Coord3d cube[] = {-40, 40,  -40, -40, 40,  40,  40,  40,  40,  40,
                              40,  -40, -40, 40,  -40, -40, -40, -40, 40,  -40,
@@ -288,14 +288,14 @@ void drawobject(g, pl) Genericp g, pl;
                              40,  40,  40,  -40, -40, 40,  40,  -40};
     static int cubepnum[] = {10, 0};
     static int cubemnum[] = {6, 0};
-    static Method cubemethods[] = {16, calcpointsI, NULL, 0, NULL, NULL};
+    static Method cubemethods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d pyramid[] = {-40, 40,  -40, 40, 40, -40, 40,  -40, -40, 40,
                                 40,  -40, 0,   0,  40, -40, 40,  -40, -40, -40,
                                 -40, 0,   0,   40, 40, -40, -40, -40, -40, -40};
     static int pyramidpnum[] = {10, 0};
     static int pyramidmnum[] = {0};
-    static Method pyramidmethods[] = {10, calcpointsI, NULL, 0, NULL, NULL};
+    static Method pyramidmethods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
 
     /* BZMTNS.MAC ROCK1 and ROCK2 reuse the pyramid/cube connectivity with
    * different point tables.  Relative to the port's 80-unit standard
@@ -305,7 +305,7 @@ void drawobject(g, pl) Genericp g, pl;
                               -40, 0,   0,   50, 63, -63, -40, -63, -63, -40};
     static int rock1pnum[] = {10, 0};
     static int rock1mnum[] = {0};
-    static Method rock1methods[] = {10, calcpointsI, NULL, 0, NULL, NULL};
+    static Method rock1methods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d rock2[] = {-50, 50,  -40, -50, 50,  -5,  50,  50,  -5,  50,
                               50,  -40, -50, 50,  -40, -50, -50, -40, 50,  -50,
@@ -314,14 +314,14 @@ void drawobject(g, pl) Genericp g, pl;
                               50,  -5,  50,  -50, -40, 50,  50,  -40};
     static int rock2pnum[] = {10, 0};
     static int rock2mnum[] = {6, 0};
-    static Method rock2methods[] = {16, calcpointsI, NULL, 0, NULL, NULL};
+    static Method rock2methods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d salvo[] = {0,   -10, -8, 8,  -10, 0,   0,   -10, 8,   8,
                               -10, 0,   0,  10, 0,   0,   -10, 8,   -8,  -10,
                               0,   0,   10, 0,  0,   -10, -8,  -8,  -10, 0};
     static int salvopnum[] = {10, 0};
     static int salvomnum[] = {0};
-    static Method salvomethods[] = {10, calcpointsII, NULL, 0, NULL, NULL};
+    static Method salvomethods[] = {10, objHeadingProject, NULL, 0, NULL, NULL};
 
     static Coord3d lander[] = {
         0,   0,   20,  80,  0,   -20, 40, 0,   -40, -40, 0,   -40, -80,
@@ -332,8 +332,8 @@ void drawobject(g, pl) Genericp g, pl;
     static int landerpnum[] = {21, 0};
     static int landermnum[] = {0};
     static float landervars[] = {0.996195, 0.087156};
-    static Method landermethods[] = {21, calcpointsIII, landervars,
-                                     0,  NULL,          NULL};
+    static Method landermethods[] = {21, objSpinProject, landervars,
+                                     0,  NULL,           NULL};
 
     /* Exact R2D3TB/R2DOBJ topology from the Atari source.  The source's long
    * X axis is our forward Y axis.  Ground-plane coordinates use quarter
@@ -359,7 +359,8 @@ void drawobject(g, pl) Genericp g, pl;
         -21, -3, 3, -11};
     static int missilepnum[] = {23, 6, 10, 0};
     static int missilemnum[] = {14, 0};
-    static Method missilemethods[] = {53, calcpointsII, NULL, 0, NULL, NULL};
+    static Method missilemethods[] = {53,  objHeadingProject, NULL, 0, NULL,
+                                      NULL};
     static int missileexhaustpnum[] = {0};
     static int missileexhaustmnum[] = {16, 0};
     static StaticDC missileexhaustdc = {
@@ -383,7 +384,8 @@ void drawobject(g, pl) Genericp g, pl;
     static int coptermnum[] = {10, 10, 0};
     static float coptervars[] = {0.819152, 0.573576};
     static Method coptermethods[] = {
-        5, calcpointsIII, coptervars, 50, calcpointsII, NULL, 0, NULL, NULL};
+        5, objSpinProject, coptervars, 50, objHeadingProject, NULL,
+        0, NULL,           NULL};
 
     static Coord3d super[] = {
         3,   55,  -6,  3,   55,  0,   -3,  55,  0,   -3,  55,  -6,  3,   55,
@@ -397,7 +399,7 @@ void drawobject(g, pl) Genericp g, pl;
         -60, -6,  -30, -60, -40, 30,  -60, -40};
     static int superpnum[] = {5, 9, 8, 0};
     static int supermnum[] = {2, 8, 4, 4, 0};
-    static Method supermethods[] = {40, calcpointsII, NULL, 0, NULL, NULL};
+    static Method supermethods[] = {40, objHeadingProject, NULL, 0, NULL, NULL};
 
     static Coord3d tank[] = {
         3,   0,   13,  5,   3,   15,  5,   3,   19,  3,   0,   21,  -3,
@@ -415,8 +417,15 @@ void drawobject(g, pl) Genericp g, pl;
     static int tankpnum[] = {9, 5, 12, 10, 0};
     static int tankmnum[] = {2, 8, 6, 0};
     static float tankvars[] = {0.996195, 0.087156, 5, -40};
-    static Method tankmethods[] = {
-        9, calcpointsIV, tankvars, 43, calcpointsII, NULL, 0, NULL, NULL};
+    static Method tankmethods[] = {9,
+                                   objOffsetPartProject,
+                                   tankvars,
+                                   43,
+                                   objHeadingProject,
+                                   NULL,
+                                   0,
+                                   NULL,
+                                   NULL};
 
     static StaticDC staticdcs[] = {
         pyramid, pyramidpnum, pyramidmnum, pyramidmethods, COLOR_PYRAMID,
@@ -431,25 +440,25 @@ void drawobject(g, pl) Genericp g, pl;
         rock2,   rock2pnum,   rock2mnum,   rock2methods,   COLOR_CUBE};
 
     int color, i;
-    DCp dc;
+    DCp pDc;
     Methodp methods;
 
-    dc = &g->dc[0];
-    if (g->attr & ERASE)
+    pDc = &pObj->dc[0];
+    if (pObj->attr & ERASE)
         return;
 
-    if (!(g->attr & HAS_DC))
+    if (!(pObj->attr & HAS_DC))
         {
-        g->attr |= HAS_DC;
-        dc->s = staticdcs + g->lntype;
-        if (g->type == IS_MISSILE)
+        pObj->attr |= HAS_DC;
+        pDc->s = staticdcs + pObj->lntype;
+        if (pObj->type == IS_MISSILE)
             {
-            g->dc[1].s = &missileexhaustdc;
-            g->dc[1].basecolor = COLOR_MISSILE;
-            g->dc[1].fades = opt->fading_colors - 1;
+            pObj->dc[1].s = &missileexhaustdc;
+            pObj->dc[1].basecolor = COLOR_MISSILE;
+            pObj->dc[1].fades = opt->fading_colors - 1;
             }
 
-        switch (g->type)
+        switch (pObj->type)
             {
         case IS_CUBE:
         case IS_PYRAMID:
@@ -458,56 +467,56 @@ void drawobject(g, pl) Genericp g, pl;
         case IS_COPTER:
         case IS_SUPER:
         case IS_TANK:
-            dc->fades = opt->fading_colors - 1;
-            dc->basecolor = dc->s->basecolor;
+            pDc->fades = opt->fading_colors - 1;
+            pDc->basecolor = pDc->s->basecolor;
             break;
         case IS_SALVO:
-            dc->fades = False;
-            if (g->salvo == pl)
-                dc->basecolor = COLOR_PSALVO;
+            pDc->fades = False;
+            if (pObj->salvo == pPlayer)
+                pDc->basecolor = COLOR_PSALVO;
             else
-                dc->basecolor = COLOR_ESALVO;
+                pDc->basecolor = COLOR_ESALVO;
             break;
             }
         }
 
-    if (dc->seen)
+    if (pDc->seen)
         {
-        if (dc->fades)
+        if (pDc->fades)
             {
-            color = g->range / OUT_OF_DRAWING_RANGE * opt->fading_colors;
+            color = pObj->range / OUT_OF_DRAWING_RANGE * opt->fading_colors;
             if (color >= opt->fading_colors)
                 color = opt->fading_colors - 1;
             }
         else
             color = 0;
-        gprsetdrawvalue(color + opt->cpi[dc->basecolor]);
+        gprsetdrawvalue(color + opt->cpi[pDc->basecolor]);
 
-        dc->pos.x = g->x;
-        dc->pos.y = g->y;
-        dc->pos.z = g->z;
+        pDc->pos.x = pObj->x;
+        pDc->pos.y = pObj->y;
+        pDc->pos.z = pObj->z;
 
-        methods = dc->s->methods;
+        methods = pDc->s->methods;
         for (i = 0; methods->num; methods++)
             {
-            methods->calc(dc, methods, i, g, pl);
+            methods->calc(pDc, methods, i, pObj, pPlayer);
             i += methods->num;
             }
 
-        displayobject(dc);
-        dc->last = True;
-        if (g->type == IS_MISSILE)
+        objVectorsDraw(pDc);
+        pDc->last = True;
+        if (pObj->type == IS_MISSILE)
             {
             gprsetdrawvalue(color + opt->cpi[COLOR_MISSILE]);
-            calc_missile_exhaust(&g->dc[1], g, pl);
-            displayobject(&g->dc[1]);
-            g->dc[1].last = True;
+            missileExhaustProject(&pObj->dc[1], pObj, pPlayer);
+            objVectorsDraw(&pObj->dc[1]);
+            pObj->dc[1].last = True;
             }
         }
     else
         {
-        dc->last = False;
-        if (g->type == IS_MISSILE)
-            g->dc[1].last = False;
+        pDc->last = False;
+        if (pObj->type == IS_MISSILE)
+            pObj->dc[1].last = False;
         }
     }

@@ -8,30 +8,30 @@
  *
  * This file is largely based on the Fortran source by
  * Justin S Revenaugh.  I've added the necessary information
- * to handle multiple objects in placeobjects, but that's
+ * to handle multiple objects in worldPopulate, but that's
  * about it.  Moved any variables that were controlling
  * an object that had to be static into the Generic structure.
  */
 
-void placeobjects(o, missilerun, score) Genericp o;
+void worldPopulate(pObjs, missilerun, score) Genericp pObjs;
 Bool missilerun;
 LONG score;
     {
-    static int lander = 1000;
-    static int landercount = 0;
+    static int saucerSpawnDelay = 1000;
+    static int saucerSpawnTicks = 0;
     float odds, scale, r, dazm, ca, sa;
-    Genericp g;
-    Genericp pl = o;
+    Genericp pObj;
+    Genericp pPlayer = pObjs;
     int nta = 0;
     int nsu = 0;
     int nmi = 0;
     int nco = 0;
     int nla = 0;
 
-    landercount++;
-    for (g = o; g < o + opt->mobjects; g++)
-        if (g->attr & STILL_THERE)
-            switch (g->type)
+    saucerSpawnTicks++;
+    for (pObj = pObjs; pObj < pObjs + opt->mobjects; pObj++)
+        if (pObj->attr & STILL_THERE)
+            switch (pObj->type)
                 {
             case IS_TANK:
                 nta++;
@@ -50,14 +50,14 @@ LONG score;
                 break;
                 }
 
-    if (pl->attr & IS_ALIVE &&
+    if (pPlayer->attr & IS_ALIVE &&
         ((missilerun && nta + nsu == 0 && nmi + nco < opt->mmissiles) ||
          (!missilerun && nmi + nco == 0 && nta + nsu < opt->mtanks)))
         {
-        for (g = o + opt->estart; g < o + opt->lstart; g++)
-            if (!(g->attr & STILL_THERE))
+        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            if (!(pObj->attr & STILL_THERE))
                 break;
-        if (g == o + opt->lstart)
+        if (pObj == pObjs + opt->lstart)
             {
             printf("Help! Did not have space available for enemy!\n");
             printf("Should not have been possible.\n");
@@ -78,33 +78,33 @@ LONG score;
                 odds = 0.333;
             if (opt->copters || frand() < odds)
                 {
-                g->type = IS_COPTER;
-                g->lntype = LN_COPTER;
+                pObj->type = IS_COPTER;
+                pObj->lntype = LN_COPTER;
                 scale = 0.2;
-                g->z = 150.0;
+                pObj->z = 150.0;
                 r = 1900;
                 }
             else
                 {
-                g->type = IS_MISSILE;
-                g->lntype = LN_MISSILE;
+                pObj->type = IS_MISSILE;
+                pObj->lntype = LN_MISSILE;
                 scale = 0.1;
-                g->z = 250.0;
+                pObj->z = 250.0;
                 r = 1750;
                 }
             dazm = frand() * scale;
             if (frand() > 0.5)
                 dazm = -dazm;
-            dazm += pl->azm;
+            dazm += pPlayer->azm;
             ca = cos(dazm);
             sa = sin(dazm);
-            g->x = pl->x - r * sa;
-            g->y = pl->y + r * ca;
-            g->attr = START_LIVING;
+            pObj->x = pPlayer->x - r * sa;
+            pObj->y = pPlayer->y + r * ca;
+            pObj->attr = START_LIVING;
             dazm = frand() * 0.015 / scale;
             if (frand() > 0.5)
                 dazm = -dazm;
-            g->azm = pl->azm - PI + dazm;
+            pObj->azm = pPlayer->azm - PI + dazm;
             }
         else
             {
@@ -114,34 +114,34 @@ LONG score;
             if ((cb_encounter_is_arcade() && !cb_encounter_choose_super()) ||
                 (!cb_encounter_is_arcade() && frand() < odds))
                 {
-                g->type = IS_TANK;
-                g->lntype = LN_TANK;
+                pObj->type = IS_TANK;
+                pObj->lntype = LN_TANK;
                 }
             else
                 {
-                g->type = IS_SUPER;
-                g->lntype = LN_SUPER;
+                pObj->type = IS_SUPER;
+                pObj->lntype = LN_SUPER;
                 }
             r = 800.0 + 1200.0 * frand();
             dazm = frand() * PI2;
-            g->x = pl->x + r * cos(dazm);
-            g->y = pl->y + r * sin(dazm);
-            g->z = 0.0;
-            g->azm = frand() * PI2;
-            g->attr = START_LIVING;
+            pObj->x = pPlayer->x + r * cos(dazm);
+            pObj->y = pPlayer->y + r * sin(dazm);
+            pObj->z = 0.0;
+            pObj->azm = frand() * PI2;
+            pObj->attr = START_LIVING;
             }
-        g->criticalx = 45.0;
-        g->criticaly = 70.0;
+        pObj->criticalx = 45.0;
+        pObj->criticaly = 70.0;
         }
 
     if ((cb_encounter_is_arcade()
              ? cb_encounter_spawn_saucer(score, nla != 0)
-             : landercount > lander && nla < opt->mlanders))
+             : saucerSpawnTicks > saucerSpawnDelay && nla < opt->mlanders))
         {
-        for (g = o + opt->lstart; g < o + opt->sstart; g++)
-            if (!(g->attr & STILL_THERE))
+        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
+            if (!(pObj->attr & STILL_THERE))
                 break;
-        if (g == o + opt->sstart)
+        if (pObj == pObjs + opt->sstart)
             {
             printf("Help! Did not have space available for lander!\n");
             printf("Should not have been possible.\n");
@@ -150,19 +150,19 @@ LONG score;
 
         r = 1500.0 + 500.0 * frand();
         dazm = frand() * PI2;
-        g->x = pl->x + r * cos(dazm);
-        g->y = pl->y + r * sin(dazm);
-        g->z = 0.0;
-        g->azm = frand() * PI2;
-        g->speed = frand() * 10.0;
-        g->criticalx = g->criticaly = 6400.0;
-        g->type = IS_LANDER;
-        g->lntype = LN_LANDER;
-        g->attr = START_LIVING;
+        pObj->x = pPlayer->x + r * cos(dazm);
+        pObj->y = pPlayer->y + r * sin(dazm);
+        pObj->z = 0.0;
+        pObj->azm = frand() * PI2;
+        pObj->speed = frand() * 10.0;
+        pObj->criticalx = pObj->criticaly = 6400.0;
+        pObj->type = IS_LANDER;
+        pObj->lntype = LN_LANDER;
+        pObj->attr = START_LIVING;
         }
 
-    for (g = o + opt->bstart; g < o + opt->mobjects; g++)
-        if (!(g->attr & IS_ALIVE))
+    for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
+        if (!(pObj->attr & IS_ALIVE))
             {
             float block_kind = frand();
             /* Atari's fixed playfield contains five of each ordinary pyramid,
@@ -170,179 +170,179 @@ LONG score;
        * retaining this port's randomized placement. */
             if (block_kind < 5.0 / 21.0)
                 {
-                g->type = IS_CUBE;
-                g->lntype = LN_CUBE;
-                g->criticalx = g->criticaly = 50.0;
+                pObj->type = IS_CUBE;
+                pObj->lntype = LN_CUBE;
+                pObj->criticalx = pObj->criticaly = 50.0;
                 }
             else if (block_kind < 10.0 / 21.0)
                 {
-                g->type = IS_PYRAMID;
-                g->lntype = LN_PYRAMID;
-                g->criticalx = g->criticaly = 35.0;
+                pObj->type = IS_PYRAMID;
+                pObj->lntype = LN_PYRAMID;
+                pObj->criticalx = pObj->criticaly = 35.0;
                 }
             else if (block_kind < 16.0 / 21.0)
                 {
-                g->type = IS_PYRAMID;
-                g->lntype = LN_ROCK1;
-                g->criticalx = g->criticaly = 54.0;
+                pObj->type = IS_PYRAMID;
+                pObj->lntype = LN_ROCK1;
+                pObj->criticalx = pObj->criticaly = 54.0;
                 }
             else
                 {
-                g->type = IS_CUBE;
-                g->lntype = LN_ROCK2;
+                pObj->type = IS_CUBE;
+                pObj->lntype = LN_ROCK2;
                 /* Atari's PRXTBL gives ROCK2 a zero shell-collision radius. */
-                g->criticalx = g->criticaly = 0.0;
+                pObj->criticalx = pObj->criticaly = 0.0;
                 }
-            g->attr = START_LIVING;
-            if (pl->attr & IS_NEW)
+            pObj->attr = START_LIVING;
+            if (pPlayer->attr & IS_NEW)
                 r = 400 + frand() * 1800.0;
             else
                 r = 2000.0;
             dazm = frand() * PI2;
-            g->x = pl->x + r * cos(dazm);
-            g->y = pl->y + r * sin(dazm);
-            g->z = 0.0;
+            pObj->x = pPlayer->x + r * cos(dazm);
+            pObj->y = pPlayer->y + r * sin(dazm);
+            pObj->z = 0.0;
             }
     }
 
-void movesuper(g, pl) Genericp g;
-Genericp pl;
+void supertankMove(pObj, pPlayer) Genericp pObj;
+Genericp pPlayer;
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
     float dsp, cm, sm, xmt, ymt, xpt, ypt, rate, temp, dist;
     Genericp s;
 
-    g->pcount++;
-    g->fcount++;
-    if (g->attr & IS_NEW)
+    pObj->pcount++;
+    pObj->fcount++;
+    if (pObj->attr & IS_NEW)
         {
-        g->attr &= ~(IS_NEW | IS_PRESET);
-        g->bcount = 0;
-        g->ecount = 0;
-        g->pcount = 10;
-        g->fcount = 15;
-        g->orientation = 1.0;
+        pObj->attr &= ~(IS_NEW | IS_PRESET);
+        pObj->bcount = 0;
+        pObj->ecount = 0;
+        pObj->pcount = 10;
+        pObj->fcount = 15;
+        pObj->orientation = 1.0;
         }
-    if (g->attr & IS_BLOCKED && g->attr & LAST_BLOCKED)
-        g->orientation = -g->orientation;
-    g->attr &= ~LAST_BLOCKED;
+    if (pObj->attr & IS_BLOCKED && pObj->attr & LAST_BLOCKED)
+        pObj->orientation = -pObj->orientation;
+    pObj->attr &= ~LAST_BLOCKED;
 
-    if (g->attr & IS_BLOCKED)
+    if (pObj->attr & IS_BLOCKED)
         {
-        if (g->attr & BLOCKED_BY_ENEMY)
-            g->attr |= IS_EVADING;
+        if (pObj->attr & BLOCKED_BY_ENEMY)
+            pObj->attr |= IS_EVADING;
         else
-            g->attr &= ~IS_EVADING;
-        g->attr |= IS_PRESET | LAST_BLOCKED;
-        g->bcount = 0;
+            pObj->attr &= ~IS_EVADING;
+        pObj->attr |= IS_PRESET | LAST_BLOCKED;
+        pObj->bcount = 0;
         }
-    if (g->attr & IS_PRESET)
+    if (pObj->attr & IS_PRESET)
         {
-        g->bcount++;
-        if (!(g->attr & IS_EVADING))
+        pObj->bcount++;
+        if (!(pObj->attr & IS_EVADING))
             {
-            if (g->bcount == 1)
+            if (pObj->bcount == 1)
                 {
-                g->speed = -12.0 * g->orientation;
-                g->rotate = 0.045;
+                pObj->speed = -12.0 * pObj->orientation;
+                pObj->rotate = 0.045;
                 if (frand() > 0.5)
-                    g->rotate = -g->rotate;
+                    pObj->rotate = -pObj->rotate;
                 }
-            else if (g->bcount == 30)
+            else if (pObj->bcount == 30)
                 {
-                g->speed = 12.0 * g->orientation;
-                g->rotate = 0.0;
+                pObj->speed = 12.0 * pObj->orientation;
+                pObj->rotate = 0.0;
                 }
-            else if (g->bcount > 60)
-                g->attr &= ~IS_PRESET;
+            else if (pObj->bcount > 60)
+                pObj->attr &= ~IS_PRESET;
             }
         else
             {
-            if (g->bcount == 1)
+            if (pObj->bcount == 1)
                 {
-                g->speed = -12.0 * g->orientation;
-                g->rotate = 0.0;
+                pObj->speed = -12.0 * pObj->orientation;
+                pObj->rotate = 0.0;
                 }
-            else if (g->bcount == 10 || g->bcount == 15 || g->bcount == 20 ||
-                     g->bcount == 25)
+            else if (pObj->bcount == 10 || pObj->bcount == 15 ||
+                     pObj->bcount == 20 || pObj->bcount == 25)
                 {
-                dx = pl->x - g->x;
-                dy = pl->y - g->y;
+                dx = pPlayer->x - pObj->x;
+                dy = pPlayer->y - pObj->y;
                 if (fabs(dy) < 1.e-7)
                     dy = sign(1.e-7, dy);
                 if (dy <= 0.0)
                     tazm = -atan(dx / dy) + ra(180.0);
                 else
                     tazm = -atan(dx / dy);
-                if (g->azm > PI2)
-                    g->azm -= PI2;
-                if (g->azm < 0.0)
-                    g->azm += PI2;
-                t1 = (tazm - g->azm) / 5.0;
-                t3 = (tazm - (g->azm - PI2)) / 5.0;
+                if (pObj->azm > PI2)
+                    pObj->azm -= PI2;
+                if (pObj->azm < 0.0)
+                    pObj->azm += PI2;
+                t1 = (tazm - pObj->azm) / 5.0;
+                t3 = (tazm - (pObj->azm - PI2)) / 5.0;
                 if (fabs(t3) < fabs(t1))
                     t1 = t3;
                 if (fabs(t1) > 0.045)
                     t1 = sign(.045, t1);
-                g->rotate = t1;
-                g->speed = 0.0;
+                pObj->rotate = t1;
+                pObj->speed = 0.0;
                 }
-            else if (g->bcount > 30)
-                g->attr &= ~IS_PRESET;
+            else if (pObj->bcount > 30)
+                pObj->attr &= ~IS_PRESET;
             }
         }
-    else if (g->pcount >= 5)
+    else if (pObj->pcount >= 5)
         {
-        g->orientation = 1.0;
-        g->pcount = 0;
-        dx = pl->x - g->x;
-        dy = pl->y - g->y;
+        pObj->orientation = 1.0;
+        pObj->pcount = 0;
+        dx = pPlayer->x - pObj->x;
+        dy = pPlayer->y - pObj->y;
         if (fabs(dy) < 1.e-7)
             dy = sign(1.e-7, dy);
         if (dy <= 0.0)
             tazm = -atan(dx / dy) + ra(180.0);
         else
             tazm = -atan(dx / dy);
-        if (g->azm > PI2)
-            g->azm -= PI2;
-        if (g->azm < 0.0)
-            g->azm += PI2;
-        t1 = (tazm - g->azm) / 5.0;
-        t3 = (tazm - (g->azm - PI2)) / 5.0;
+        if (pObj->azm > PI2)
+            pObj->azm -= PI2;
+        if (pObj->azm < 0.0)
+            pObj->azm += PI2;
+        t1 = (tazm - pObj->azm) / 5.0;
+        t3 = (tazm - (pObj->azm - PI2)) / 5.0;
         if (fabs(t3) < fabs(t1))
             t1 = t3;
-        g->speed = 12.0 * (PI - fabs(t1) * 5.0) / PI;
+        pObj->speed = 12.0 * (PI - fabs(t1) * 5.0) / PI;
         if (fabs(t1) > 0.045)
             t1 = sign(0.045, t1);
-        g->rotate = t1;
+        pObj->rotate = t1;
         }
 
-    scrot = g->rotate / 0.045 * 12.0;
-    sctot = sqrt(g->speed * g->speed + scrot * scrot);
+    scrot = pObj->rotate / 0.045 * 12.0;
+    sctot = sqrt(pObj->speed * pObj->speed + scrot * scrot);
     if (sctot > 12.0)
         {
         scale = 12.0 / sctot;
-        g->speed *= scale;
-        g->rotate *= scale;
+        pObj->speed *= scale;
+        pObj->rotate *= scale;
         }
 
-    s = g->salvo;
-    if (pl->attr & IS_ALIVE && g->fcount > 10 && g->ecount > 50 &&
+    s = pObj->salvo;
+    if (pPlayer->attr & IS_ALIVE && pObj->fcount > 10 && pObj->ecount > 50 &&
         !(s->attr & STILL_THERE))
         {
-        g->fcount = 0;
-        cp = pl->ca;
-        sp = pl->sa;
-        dcp = cos(pl->rotate);
-        dsp = sin(pl->rotate);
-        cm = cos(g->azm);
-        sm = sin(g->azm);
+        pObj->fcount = 0;
+        cp = pPlayer->ca;
+        sp = pPlayer->sa;
+        dcp = cos(pPlayer->rotate);
+        dsp = sin(pPlayer->rotate);
+        cm = cos(pObj->azm);
+        sm = sin(pObj->azm);
         i = 0;
-        xmt = g->x;
-        ymt = g->y;
-        xpt = pl->x;
-        ypt = pl->y;
+        xmt = pObj->x;
+        ymt = pObj->y;
+        xpt = pPlayer->x;
+        ypt = pPlayer->y;
         rate = SALVO_SPEED;
 
         for (i = 0; i < SALVO_LIFETIME_TICKS; i++)
@@ -352,18 +352,18 @@ Genericp pl;
             sp = sp * dcp + dsp * temp;
             xmt -= sm * rate;
             ymt += cm * rate;
-            xpt -= sp * pl->speed;
-            ypt += cp * pl->speed;
+            xpt -= sp * pPlayer->speed;
+            ypt += cp * pPlayer->speed;
             dist = (xpt - xmt) * (xpt - xmt) + (ymt - ypt) * (ymt - ypt);
             if (dist <= BMS_TOL)
                 {
                 s->attr = START_LIVING;
-                s->x = g->x;
-                s->y = g->y;
+                s->x = pObj->x;
+                s->y = pObj->y;
                 s->z = 0.0;
-                s->prox = g->prox;
-                s->proy = g->proy;
-                s->azm = g->azm;
+                s->prox = pObj->prox;
+                s->proy = pObj->proy;
+                s->azm = pObj->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
@@ -374,8 +374,8 @@ Genericp pl;
         }
     }
 
-void movemissile(g, pl, first) Genericp g;
-Genericp pl;
+void missileMove(pObj, pPlayer, first) Genericp pObj;
+Genericp pPlayer;
 Bool first;
     {
     /* Atari headings are bytes: 256 steps per turn.  BUZBOM moves RGOAL by
@@ -386,27 +386,27 @@ Bool first;
     float dx, dy, target, delta, player_delta, desired;
     int weave;
 
-    if (g->attr & IS_NEW)
+    if (pObj->attr & IS_NEW)
         {
-        g->ecount = 0;
-        g->pcount = 0;
-        g->orientation = g->azm;
-        g->attr &= ~IS_NEW;
+        pObj->ecount = 0;
+        pObj->pcount = 0;
+        pObj->orientation = pObj->azm;
+        pObj->attr &= ~IS_NEW;
         }
 
-    g->rotate = 0.0;
-    g->pcount++;
-    g->z -= 25.0;
-    if (g->z <= 0.0)
-        g->z = 0.0;
-    if (g->attr & IS_BLOCKED)
-        g->z = 90.0;
-    g->speed = 35.0;
-    if (g->z > 91.0)
-        g->speed = 0.0;
+    pObj->rotate = 0.0;
+    pObj->pcount++;
+    pObj->z -= 25.0;
+    if (pObj->z <= 0.0)
+        pObj->z = 0.0;
+    if (pObj->attr & IS_BLOCKED)
+        pObj->z = 90.0;
+    pObj->speed = 35.0;
+    if (pObj->z > 91.0)
+        pObj->speed = 0.0;
 
-    dx = pl->x - g->x;
-    dy = pl->y - g->y;
+    dx = pPlayer->x - pObj->x;
+    dy = pPlayer->y - pObj->y;
     target = atan2(-dx, dy);
     if (target < 0.0)
         target += PI2;
@@ -414,7 +414,7 @@ Bool first;
     /* BUZBOM prevents a quiet attack from directly behind.  When RGOAL lies
    * within a quarter turn of the player's heading it steers away from that
    * heading; otherwise TRACK pulls it toward the player's position. */
-    player_delta = pl->azm - g->orientation;
+    player_delta = pPlayer->azm - pObj->orientation;
     while (player_delta > PI)
         player_delta -= PI2;
     while (player_delta < -PI)
@@ -423,7 +423,7 @@ Bool first;
         delta = player_delta > 0.0 ? -goal_step : goal_step;
     else
         {
-        delta = target - g->orientation;
+        delta = target - pObj->orientation;
         while (delta > PI)
             delta -= PI2;
         while (delta < -PI)
@@ -431,19 +431,19 @@ Bool first;
         if (fabs(delta) > goal_step)
             delta = sign(goal_step, delta);
         }
-    g->orientation += delta;
-    while (g->orientation >= PI2)
-        g->orientation -= PI2;
-    while (g->orientation < 0.0)
-        g->orientation += PI2;
+    pObj->orientation += delta;
+    while (pObj->orientation >= PI2)
+        pObj->orientation -= PI2;
+    while (pObj->orientation < 0.0)
+        pObj->orientation += PI2;
 
-    desired = g->orientation;
+    desired = pObj->orientation;
     /* NOR2D3 suppresses weaving for the first Buzz Bomber.  Later missiles
    * use the original discontinuous signed FRAME&31 pattern while distant,
    * then point directly along RGOAL for the final approach. */
-    if (!first && g->range > 400.0)
+    if (!first && pObj->range > 400.0)
         {
-        weave = g->ecount & 31;
+        weave = pObj->ecount & 31;
         if (weave & 8)
             weave = -weave;
         desired += weave * angle_step;
@@ -452,109 +452,109 @@ Bool first;
         desired -= PI2;
     while (desired < 0.0)
         desired += PI2;
-    delta = desired - g->azm;
+    delta = desired - pObj->azm;
     while (delta > PI)
         delta -= PI2;
     while (delta < -PI)
         delta += PI2;
-    g->rotate = delta;
+    pObj->rotate = delta;
     }
 
-void movecopter(g, pl) Genericp g;
-Genericp pl;
+void copterMove(pObj, pPlayer) Genericp pObj;
+Genericp pPlayer;
     {
     float dx, dy, tazm, t1, t2, t3, cp, sp, dcp, dsp, cm, sm;
     float xmt, ymt, xpt, ypt, rate, temp, dist;
     int i;
     Genericp s;
 
-    g->pcount++;
-    if (!(pl->attr & IS_ALIVE))
+    pObj->pcount++;
+    if (!(pPlayer->attr & IS_ALIVE))
         {
-        g->pcount = 0;
-        g->attr &= ~CAN_SHOOT;
+        pObj->pcount = 0;
+        pObj->attr &= ~CAN_SHOOT;
         }
 
-    if (g->attr & IS_NEW)
+    if (pObj->attr & IS_NEW)
         {
-        g->pcount = 10;
-        g->ecount = 0;
-        g->attr |= CAN_SHOOT;
-        g->attr &= ~IS_NEW;
+        pObj->pcount = 10;
+        pObj->ecount = 0;
+        pObj->attr |= CAN_SHOOT;
+        pObj->attr &= ~IS_NEW;
         if (frand() > 0.5)
-            g->orientation = PI / 2.0;
+            pObj->orientation = PI / 2.0;
         else
-            g->orientation = -PI / 2.0;
+            pObj->orientation = -PI / 2.0;
         }
 
-    s = g->salvo;
-    if (g->ecount < 150 && g->range > 400.0)
+    s = pObj->salvo;
+    if (pObj->ecount < 150 && pObj->range > 400.0)
         if (!(s->attr & STILL_THERE))
-            g->z -= 5.0;
+            pObj->z -= 5.0;
         else
-            g->z += 5.0;
+            pObj->z += 5.0;
     else
-        g->z += 5.0;
+        pObj->z += 5.0;
 
-    if (g->z <= 40.0)
-        g->z = 40.0;
-    if (g->z > 150.0)
-        g->z = 150.0;
-    if (g->attr & IS_BLOCKED && g->z < 90.0)
+    if (pObj->z <= 40.0)
+        pObj->z = 40.0;
+    if (pObj->z > 150.0)
+        pObj->z = 150.0;
+    if (pObj->attr & IS_BLOCKED && pObj->z < 90.0)
         {
-        g->z = 90.0;
-        g->attr &= ~IS_BLOCKED;
+        pObj->z = 90.0;
+        pObj->attr &= ~IS_BLOCKED;
         }
 
-    g->speed = 20.0;
-    if (g->pcount >= 10)
+    pObj->speed = 20.0;
+    if (pObj->pcount >= 10)
         {
-        g->pcount = 0;
-        if (g->range > 400.0 && g->ecount < 150)
+        pObj->pcount = 0;
+        if (pObj->range > 400.0 && pObj->ecount < 150)
             {
-            dx = pl->x - g->x;
-            dy = pl->y - g->y;
+            dx = pPlayer->x - pObj->x;
+            dy = pPlayer->y - pObj->y;
             if (fabs(dy) < 1.e-7)
                 dy = sign(1.e-7, dy);
             if (dy <= 0.0)
                 tazm = -atan(dx / dy) + ra(180.0);
             else
                 tazm = -atan(dx / dy);
-            if (g->azm > PI2)
-                g->azm -= PI2;
-            if (g->azm < 0.0)
-                g->azm += PI2;
-            t1 = (tazm - g->azm) / 10.0;
-            t3 = (tazm - (g->azm - PI2)) / 10.0;
+            if (pObj->azm > PI2)
+                pObj->azm -= PI2;
+            if (pObj->azm < 0.0)
+                pObj->azm += PI2;
+            t1 = (tazm - pObj->azm) / 10.0;
+            t3 = (tazm - (pObj->azm - PI2)) / 10.0;
             if (fabs(t3) < fabs(t1))
                 t1 = t3;
             if (fabs(t1) > 0.06)
                 t1 = sign(0.06, t1);
-            g->rotate = t1;
+            pObj->rotate = t1;
             }
         else
             {
-            tazm = g->orientation;
+            tazm = pObj->orientation;
             if (tazm < 0.0)
                 tazm += PI2;
             if (tazm > PI2)
                 tazm -= PI2;
-            if (g->azm < 0.0)
-                g->azm += PI2;
-            if (g->azm > PI2)
-                g->azm -= PI2;
-            t1 = (tazm - g->azm) / 10.0;
-            t2 = (tazm - (g->azm - PI2)) / 10.0;
+            if (pObj->azm < 0.0)
+                pObj->azm += PI2;
+            if (pObj->azm > PI2)
+                pObj->azm -= PI2;
+            t1 = (tazm - pObj->azm) / 10.0;
+            t2 = (tazm - (pObj->azm - PI2)) / 10.0;
             if (fabs(t2) < fabs(t1))
                 t1 = t2;
             if (fabs(t1) > 0.06)
                 t1 = sign(0.06, t1);
-            g->rotate = t1;
-            g->speed = 30.0;
+            pObj->rotate = t1;
+            pObj->speed = 30.0;
             }
         }
 
-    if (g->attr & CAN_SHOOT && g->z < 50.0 && !(s->attr & STILL_THERE))
+    if (pObj->attr & CAN_SHOOT && pObj->z < 50.0 && !(s->attr & STILL_THERE))
         {
         /*
      * the original Fortran had the following
@@ -570,14 +570,14 @@ Genericp pl;
      * toward it or straight away from it.
      */
         cp = sp = 0;
-        dcp = cos(pl->rotate);
-        dsp = sin(pl->rotate);
-        cm = cos(g->azm);
-        sm = sin(g->azm);
-        xmt = g->x;
-        ymt = g->y;
-        xpt = pl->x;
-        ypt = pl->y;
+        dcp = cos(pPlayer->rotate);
+        dsp = sin(pPlayer->rotate);
+        cm = cos(pObj->azm);
+        sm = sin(pObj->azm);
+        xmt = pObj->x;
+        ymt = pObj->y;
+        xpt = pPlayer->x;
+        ypt = pPlayer->y;
         rate = SALVO_SPEED;
 
         for (i = 0; i < SALVO_LIFETIME_TICKS; i++)
@@ -587,18 +587,18 @@ Genericp pl;
             sp = sp * dcp + dsp * temp;
             xmt -= sm * rate;
             ymt += cm * rate;
-            xpt -= sp * pl->speed;
-            ypt += cp * pl->speed;
+            xpt -= sp * pPlayer->speed;
+            ypt += cp * pPlayer->speed;
             dist = (xpt - xmt) * (xpt - xmt) + (ymt - ypt) * (ymt - ypt);
             if (dist <= BMC_TOL)
                 {
                 s->attr = START_LIVING;
-                s->x = g->x;
-                s->y = g->y;
+                s->x = pObj->x;
+                s->y = pObj->y;
                 s->z = 0.0;
-                s->prox = g->prox;
-                s->proy = g->proy;
-                s->azm = g->azm;
+                s->prox = pObj->prox;
+                s->proy = pObj->proy;
+                s->azm = pObj->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
@@ -609,145 +609,145 @@ Genericp pl;
         }
     }
 
-void movetank(g, pl) Genericp g;
-Genericp pl;
+void tankMove(pObj, pPlayer) Genericp pObj;
+Genericp pPlayer;
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
     float dsp, cm, sm, xmt, ymt, xpt, ypt, rate, temp, dist;
     Genericp s;
 
-    g->pcount++;
-    g->fcount++;
-    if (g->attr & IS_NEW)
+    pObj->pcount++;
+    pObj->fcount++;
+    if (pObj->attr & IS_NEW)
         {
-        g->attr &= ~(IS_NEW | IS_PRESET);
-        g->bcount = 0;
-        g->ecount = 0;
-        g->pcount = 5;
-        g->fcount = 5;
-        g->orientation = 1.0;
+        pObj->attr &= ~(IS_NEW | IS_PRESET);
+        pObj->bcount = 0;
+        pObj->ecount = 0;
+        pObj->pcount = 5;
+        pObj->fcount = 5;
+        pObj->orientation = 1.0;
         }
-    if (g->attr & IS_BLOCKED && g->attr & LAST_BLOCKED)
-        g->orientation = -g->orientation;
-    g->attr &= ~LAST_BLOCKED;
+    if (pObj->attr & IS_BLOCKED && pObj->attr & LAST_BLOCKED)
+        pObj->orientation = -pObj->orientation;
+    pObj->attr &= ~LAST_BLOCKED;
 
-    if (g->attr & IS_BLOCKED)
+    if (pObj->attr & IS_BLOCKED)
         {
-        if (g->attr & BLOCKED_BY_ENEMY)
-            g->attr |= IS_EVADING;
+        if (pObj->attr & BLOCKED_BY_ENEMY)
+            pObj->attr |= IS_EVADING;
         else
-            g->attr &= ~IS_EVADING;
-        g->attr |= IS_PRESET | LAST_BLOCKED;
-        g->bcount = 0;
+            pObj->attr &= ~IS_EVADING;
+        pObj->attr |= IS_PRESET | LAST_BLOCKED;
+        pObj->bcount = 0;
         }
 
-    if (g->attr & IS_PRESET)
+    if (pObj->attr & IS_PRESET)
         {
-        g->bcount++;
-        if (!(g->attr & IS_EVADING))
+        pObj->bcount++;
+        if (!(pObj->attr & IS_EVADING))
             {
-            if (g->bcount == 1)
+            if (pObj->bcount == 1)
                 {
-                g->speed = -8.0 * g->orientation;
-                g->rotate = 0.030;
+                pObj->speed = -8.0 * pObj->orientation;
+                pObj->rotate = 0.030;
                 if (frand() > 0.5)
-                    g->rotate = -g->rotate;
+                    pObj->rotate = -pObj->rotate;
                 }
-            else if (g->bcount == 45)
+            else if (pObj->bcount == 45)
                 {
-                g->speed = 8.0 * g->orientation;
-                g->rotate = 0.0;
+                pObj->speed = 8.0 * pObj->orientation;
+                pObj->rotate = 0.0;
                 }
-            else if (g->bcount > 90)
-                g->attr &= ~IS_PRESET;
+            else if (pObj->bcount > 90)
+                pObj->attr &= ~IS_PRESET;
             }
         else
             {
-            if (g->bcount == 1)
+            if (pObj->bcount == 1)
                 {
-                g->speed = -8.0 * g->orientation;
-                g->rotate = 0.0;
+                pObj->speed = -8.0 * pObj->orientation;
+                pObj->rotate = 0.0;
                 }
-            else if (g->bcount == 10 || g->bcount == 15 || g->bcount == 20 ||
-                     g->bcount == 25)
+            else if (pObj->bcount == 10 || pObj->bcount == 15 ||
+                     pObj->bcount == 20 || pObj->bcount == 25)
                 {
-                dx = pl->x - g->x;
-                dy = pl->y - g->y;
+                dx = pPlayer->x - pObj->x;
+                dy = pPlayer->y - pObj->y;
                 if (fabs(dy) < 1.e-7)
                     dy = sign(1.e-7, dy);
                 if (dy <= 0.0)
                     tazm = -atan(dx / dy) + ra(180.0);
                 else
                     tazm = -atan(dx / dy);
-                if (g->azm > PI2)
-                    g->azm -= PI2;
-                if (g->azm < 0.0)
-                    g->azm += PI2;
-                t1 = (tazm - g->azm) / 5.0;
-                t3 = (tazm - (g->azm - PI2)) / 5.0;
+                if (pObj->azm > PI2)
+                    pObj->azm -= PI2;
+                if (pObj->azm < 0.0)
+                    pObj->azm += PI2;
+                t1 = (tazm - pObj->azm) / 5.0;
+                t3 = (tazm - (pObj->azm - PI2)) / 5.0;
                 if (fabs(t3) < fabs(t1))
                     t1 = t3;
                 if (fabs(t1) > 0.030)
                     t1 = sign(.030, t1);
-                g->rotate = t1;
-                g->speed = 0.0;
+                pObj->rotate = t1;
+                pObj->speed = 0.0;
                 }
-            else if (g->bcount > 30)
-                g->attr &= ~IS_PRESET;
+            else if (pObj->bcount > 30)
+                pObj->attr &= ~IS_PRESET;
             }
         }
-    else if (g->pcount >= 10)
+    else if (pObj->pcount >= 10)
         {
-        g->orientation = 1.0;
-        g->pcount = 0;
-        dx = pl->x - g->x;
-        dy = pl->y - g->y;
+        pObj->orientation = 1.0;
+        pObj->pcount = 0;
+        dx = pPlayer->x - pObj->x;
+        dy = pPlayer->y - pObj->y;
         if (fabs(dy) < 1.e-7)
             dy = sign(1.e-7, dy);
         if (dy <= 0.0)
             tazm = -atan(dx / dy) + ra(180.0);
         else
             tazm = -atan(dx / dy);
-        if (g->azm > PI2)
-            g->azm -= PI2;
-        if (g->azm < 0.0)
-            g->azm += PI2;
-        t1 = (tazm - g->azm) / 10.0;
-        t3 = (tazm - (g->azm - PI2)) / 10.0;
+        if (pObj->azm > PI2)
+            pObj->azm -= PI2;
+        if (pObj->azm < 0.0)
+            pObj->azm += PI2;
+        t1 = (tazm - pObj->azm) / 10.0;
+        t3 = (tazm - (pObj->azm - PI2)) / 10.0;
         if (fabs(t3) < fabs(t1))
             t1 = t3;
-        g->speed = 8.0 * (PI - fabs(t1) * 10.0) / PI;
+        pObj->speed = 8.0 * (PI - fabs(t1) * 10.0) / PI;
         if (fabs(t1) > 0.030)
             t1 = sign(0.030, t1);
-        g->rotate = t1;
+        pObj->rotate = t1;
         }
 
-    scrot = g->rotate / 0.030 * 8.0;
-    sctot = sqrt(g->speed * g->speed + scrot * scrot);
+    scrot = pObj->rotate / 0.030 * 8.0;
+    sctot = sqrt(pObj->speed * pObj->speed + scrot * scrot);
     if (sctot > 8.0)
         {
         scale = 8.0 / sctot;
-        g->speed *= scale;
-        g->rotate *= scale;
+        pObj->speed *= scale;
+        pObj->rotate *= scale;
         }
 
-    s = g->salvo;
-    if (pl->attr & IS_ALIVE && g->fcount > 10 && g->ecount > 100 &&
+    s = pObj->salvo;
+    if (pPlayer->attr & IS_ALIVE && pObj->fcount > 10 && pObj->ecount > 100 &&
         !(s->attr & STILL_THERE))
         {
-        g->fcount = 0;
-        cp = pl->ca;
-        sp = pl->sa;
-        dcp = cos(pl->rotate);
-        dsp = sin(pl->rotate);
-        cm = cos(g->azm);
-        sm = sin(g->azm);
+        pObj->fcount = 0;
+        cp = pPlayer->ca;
+        sp = pPlayer->sa;
+        dcp = cos(pPlayer->rotate);
+        dsp = sin(pPlayer->rotate);
+        cm = cos(pObj->azm);
+        sm = sin(pObj->azm);
         i = 0;
-        xmt = g->x;
-        ymt = g->y;
-        xpt = pl->x;
-        ypt = pl->y;
+        xmt = pObj->x;
+        ymt = pObj->y;
+        xpt = pPlayer->x;
+        ypt = pPlayer->y;
         rate = SALVO_SPEED;
 
         for (i = 0; i < SALVO_LIFETIME_TICKS; i++)
@@ -757,18 +757,18 @@ Genericp pl;
             sp = sp * dcp + dsp * temp;
             xmt -= sm * rate;
             ymt += cm * rate;
-            xpt -= sp * pl->speed;
-            ypt += cp * pl->speed;
+            xpt -= sp * pPlayer->speed;
+            ypt += cp * pPlayer->speed;
             dist = (xpt - xmt) * (xpt - xmt) + (ymt - ypt) * (ymt - ypt);
             if (dist <= BMT_TOL)
                 {
                 s->attr = START_LIVING;
-                s->x = g->x;
-                s->y = g->y;
+                s->x = pObj->x;
+                s->y = pObj->y;
                 s->z = 0.0;
-                s->prox = g->prox;
-                s->proy = g->proy;
-                s->azm = g->azm;
+                s->prox = pObj->prox;
+                s->proy = pObj->proy;
+                s->azm = pObj->azm;
                 s->speed = SALVO_SPEED;
                 s->ecount = 0;
                 audioEventEmit(CB_AUDIO_SHELL_FIRE, 0.75f);
@@ -779,19 +779,19 @@ Genericp pl;
         }
     }
 
-void movelander(g, pl) Genericp g;
-Genericp pl;
+void saucerMove(pObj, pPlayer) Genericp pObj;
+Genericp pPlayer;
     {
     float dx, dy, theta;
 
-    if (++g->pcount > 20)
+    if (++pObj->pcount > 20)
         {
-        g->pcount = 0;
+        pObj->pcount = 0;
 
-        if (g->range <= 750.0)
+        if (pObj->range <= 750.0)
             {
-            dx = g->x - pl->x;
-            dy = g->y - pl->y;
+            dx = pObj->x - pPlayer->x;
+            dy = pObj->y - pPlayer->y;
             theta = atan(dy / (fabs(dx) + 1.0));
             if (dx <= 0.0)
                 theta = PI - theta;
@@ -799,17 +799,17 @@ Genericp pl;
        * theta above, but never used it.  perhaps the following
        * statement was left out.
        */
-            g->azm = theta;
+            pObj->azm = theta;
             }
 
         if (frand() >= 0.5)
             {
-            g->azm += frand() * PI / 4.0;
+            pObj->azm += frand() * PI / 4.0;
             }
         else
             {
-            g->azm -= frand() * PI / 4.0;
+            pObj->azm -= frand() * PI / 4.0;
             }
-        g->speed = frand() * 20.0;
+        pObj->speed = frand() * 20.0;
         }
     }

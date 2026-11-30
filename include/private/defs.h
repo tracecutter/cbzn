@@ -71,7 +71,7 @@
 
 #define LN_PYRAMID 0x0 /* the log base 2 of the above values  */
 #define LN_CUBE 0x1    /* we use this number to index into an */
-#define LN_TANK 0x2    /* array in the drawobject stage       */
+#define LN_TANK 0x2    /* array in the objDraw stage       */
 #define LN_SUPER 0x3
 #define LN_MISSILE 0x4
 #define LN_COPTER 0x5

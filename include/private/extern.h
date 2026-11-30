@@ -201,65 +201,65 @@ extern void xhairs(
 );
 
 /* now some externs from c_explode.c */
-extern void explodeobject(
+extern void objExplosionUpdate(
 #if FunctionPrototypes
 #endif
 );
-extern void explodesalvo(
+extern void salvoExplosionUpdate(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
 
 /* now some externs from c_move.c */
-extern void movecopter(
+extern void copterMove(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void movelander(
+extern void saucerMove(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void movemissile(
+extern void missileMove(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void movesuper(
+extern void supertankMove(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void movetank(
+extern void tankMove(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void placeobjects(
+extern void worldPopulate(
 #if FunctionPrototypes
     Genericp /* o */, Bool /* missilerun */, LONG /* score */
 #endif
 );
 
 /* now some externs from c_draw.c */
-extern void drawobject(
+extern void objDraw(
 #if FunctionPrototypes
     Genericp /* g */, Genericp /* pl */
 #endif
 );
-extern void eraseobject(
+extern void objErase(
 #if FunctionPrototypes
     Genericp /* g */
 #endif
 );
-extern void eraseexplosion(
+extern void explosionErase(
 #if FunctionPrototypes
     Genericp /* g */
 #endif
 );
-extern void displayobject(
+extern void objVectorsDraw(
 #if FunctionPrototypes
     DCp /* dc */
 #endif

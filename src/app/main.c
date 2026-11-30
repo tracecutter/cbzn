@@ -123,7 +123,7 @@ void initarray(o) Genericp o;
  * The main routine for cbzone.  Probably more complicated than it
  * need be...but it takes care of all the interobject dependencies.
  * Therefore other routines work on a single object (in general).
- * placeobjects() will place however many objects it can, while
+ * worldPopulate() will place however many objects it can, while
  * scanner() needs to know where all the enemies are.
  */
 int main(int argc, char *argv[])
@@ -193,7 +193,7 @@ int main(int argc, char *argv[])
     /* is_new, then the objects are placed at a random distance, else   */
     /* the objects get placed on the horizon.                           */
 
-    placeobjects(o, missilerun, score);
+    worldPopulate(o, missilerun, score);
     pl->attr &= ~IS_NEW; /* now the objects can be */
                          /* placed at the horizon. */
 
@@ -357,19 +357,19 @@ int main(int argc, char *argv[])
                 switch (g->type)
                     {
                 case IS_TANK:
-                    movetank(g, pl);
+                    tankMove(g, pl);
                     break;
                 case IS_SUPER:
-                    movesuper(g, pl);
+                    supertankMove(g, pl);
                     break;
                 case IS_MISSILE:
-                    movemissile(g, pl, first);
+                    missileMove(g, pl, first);
                     break;
                 case IS_COPTER:
-                    movecopter(g, pl);
+                    copterMove(g, pl);
                     break;
                 case IS_LANDER:
-                    movelander(g, pl);
+                    saucerMove(g, pl);
                     break;
                 default:
                     printf(
@@ -768,9 +768,9 @@ int main(int argc, char *argv[])
      * freshly drawn line wherever an object had previously overlapped it. */
         for (g = o + opt->estart; g < o + opt->mobjects; g++)
             if (g->attr & (IS_ALIVE | ERASE))
-                eraseobject(g);
+                objErase(g);
             else if (g->attr & (IS_EXPLODING | EXERASE))
-                eraseexplosion(g);
+                explosionErase(g);
 
         xhairs(aligned);
         drawhorizon(pl->azm);
@@ -780,19 +780,19 @@ int main(int argc, char *argv[])
         for (g = o + opt->estart; g < o + opt->mobjects; g++)
             {
             if (g->attr & (IS_ALIVE | ERASE))
-                drawobject(g, pl);
+                objDraw(g, pl);
             else if (g->attr & (IS_EXPLODING | EXERASE))
                 switch (g->type)
                     {
                 case IS_SALVO:
-                    explodesalvo(g, pl);
+                    salvoExplosionUpdate(g, pl);
                     break;
                 case IS_COPTER:
                 case IS_MISSILE:
                 case IS_LANDER:
                 case IS_TANK:
                 case IS_SUPER:
-                    explodeobject(g, pl);
+                    objExplosionUpdate(g, pl);
                     break;
                 default:
                     printf("Help! Cannot explode what doesn't exist.\n");
@@ -827,9 +827,9 @@ int main(int argc, char *argv[])
                 fabs(g->prox) < pl->criticalx && fabs(g->proy) < pl->criticaly)
                 {
                 /* Erase the cached salvo without drawing it again.  Calling
-         * drawobject while it is still alive first erases and then
+         * objDraw while it is still alive first erases and then
          * redraws it, leaving a ghost after the object is removed. */
-                eraseobject(g);
+                objErase(g);
                 g->attr = 0;
                 if (!opt->play)
                     {
@@ -957,7 +957,7 @@ int main(int argc, char *argv[])
         /* now place whatever objects need to be placed.  */
 
         if (!dead)
-            placeobjects(o, missilerun, score);
+            worldPopulate(o, missilerun, score);
         pl->attr &= ~IS_NEW; /* in case the player was new */
 
             {
