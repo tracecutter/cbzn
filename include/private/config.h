@@ -59,9 +59,6 @@
 #define MAX_RETRIES 5
 #define AFS_SLEEP 2
 
-/* function prototypes may be useful */
-#define FunctionPrototypes 0
-
 /* now we need the following fonts                                */
 /*                                                                */
 /* this font is for the Battle Zone message and the joystick      */

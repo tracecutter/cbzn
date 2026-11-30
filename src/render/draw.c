@@ -16,15 +16,12 @@
 
 void objFixedProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* object to project */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* object to project */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float xpoff, ypoff, prx, pry, prz, dx, dy;
@@ -64,15 +61,12 @@ Genericp pObj, pPlayer;
 
 void objHeadingProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* object to project */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* object to project */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float csa, ssa, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry;
@@ -117,11 +111,10 @@ Genericp pObj, pPlayer;
 
 LOCAL void missileExhaustProject
     (
-    pDc,                       /* drawing context */
-    pObj,                      /* missile to project */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Genericp pObj,             /* missile to project */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     static const short cardinal[] = {13, 25, 38, 50, 63, 75, 88, 100};
     static const short diagonal[] = {9, 18, 27, 36, 44, 53, 66, 71};
@@ -180,15 +173,12 @@ Genericp pObj, pPlayer;
 
 void objSpinProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* object to project */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* object to project */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float temp, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry;
@@ -236,15 +226,12 @@ Genericp pObj, pPlayer;
 
 void objOffsetPartProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* object to project */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* object to project */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float temp, dx, dy, xn, yn, cn, sn, prx, pry, prz, rx, ry, csa, ssa;
@@ -291,8 +278,8 @@ Genericp pObj, pPlayer;
 
 void objVectorsDraw
     (
-    pDc                        /* drawing context with projected points */
-    ) DCp pDc;
+    DCp pDc                    /* drawing context with projected points */
+    )
     {
     Coord2dp point;
     int *i;
@@ -315,7 +302,7 @@ void objVectorsDraw
                         (XSegment *)(pDc->leftpoints + (point - pDc->points)),
                         *i >> 1);
 #else
-        multiline(point, *i >> 1);
+        multiline((XSegment *)point, *i >> 1);
 #endif
         point += *i;
         }
@@ -331,8 +318,8 @@ void objVectorsDraw
 
 void objErase
     (
-    pObj                       /* object to erase */
-    ) Genericp pObj;
+    Genericp pObj              /* object to erase */
+    )
     {
     DCp pDc = &pObj->dc[0];
 
@@ -356,9 +343,9 @@ void objErase
 
 void objDraw
     (
-    pObj,                      /* object to draw */
-    pPlayer                    /* player viewpoint */
-    ) Genericp pObj, pPlayer;
+    Genericp pObj,             /* object to draw */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     static Coord3d cube[] = {-40, 40,  -40, -40, 40,  40,  40,  40,  40,  40,
                              40,  -40, -40, 40,  -40, -40, -40, -40, 40,  -40,

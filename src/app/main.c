@@ -88,8 +88,8 @@ const char cbzone_doc_scoring[] =
 
 void initarray
     (
-    pObjs                      /* world object array, with the player first */
-    ) Genericp pObjs;
+    Genericp pObjs             /* world object array, with the player first */
+    )
     {
     Genericp pSalvo;
     Genericp pObj;
@@ -155,7 +155,8 @@ int main
     float check, testx, testy;
     float landerthreshold = 0.5;
     float threshold = 0.7;
-    int deathTicks, ixSalvo, bonusScoreTier, joystickPosition[2];
+    int deathTicks, ixSalvo, bonusScoreTier;
+    Position_t joystickPosition;
     int nMissilesActive = 0;
     int missileWaitTicks = 0;
     int missileWaitLimitTicks = 1200;
@@ -205,9 +206,9 @@ int main
     hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
               highGear, False);
     crosshairsUpdate(crosshairsAligned);
-    gprinqcursor(joystickPosition);
-    inputEventReceived = gprcondeventwait(&cKey, joystickPosition);
-    joystickUpdate(joystickPosition, highGear, pPlayer);
+    gprinqcursor(&joystickPosition);
+    inputEventReceived = gprcondeventwait(&cKey, &joystickPosition);
+    joystickUpdate(&joystickPosition, highGear, pPlayer);
 
     /* place the objects out there to start the game.  if the player is */
     /* is_new, then the objects are placed at a random distance, else   */
@@ -240,8 +241,8 @@ int main
     while (1)
         {
         frameStartUs = cb_os_now_us();
-        gprinqcursor(joystickPosition);
-        inputEventReceived = gprcondeventwait(&cKey, joystickPosition);
+        gprinqcursor(&joystickPosition);
+        inputEventReceived = gprcondeventwait(&cKey, &joystickPosition);
 
         if (inputEventReceived && cKey == 'Q')
             {
@@ -268,7 +269,7 @@ int main
             horizonDraw(pPlayer->azm);
             }
 
-        joystickUpdate(joystickPosition, highGear, pPlayer);
+        joystickUpdate(&joystickPosition, highGear, pPlayer);
         if (paused)
             {
             audioParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
@@ -278,11 +279,11 @@ int main
             continue;
             }
             {
-            float left_tread = ((355.0f - joystickPosition[1]) -
-                                (joystickPosition[0] - 500.0f)) /
+            float left_tread = ((355.0f - joystickPosition.y) -
+                                (joystickPosition.x - 500.0f)) /
                                220.0f;
-            float right_tread = ((355.0f - joystickPosition[1]) +
-                                 (joystickPosition[0] - 500.0f)) /
+            float right_tread = ((355.0f - joystickPosition.y) +
+                                 (joystickPosition.x - 500.0f)) /
                                 220.0f;
             if (left_tread > 1.0f)
                 left_tread = 1.0f;
@@ -332,16 +333,16 @@ int main
                     }
                 else if (cKey == 'b')
                     {          /* center our joystick */
-                    joystickPosition[0] = 500;
-                    joystickPosition[1] = 355;
-                    gprsetcursorposition(joystickPosition);
-                    joystickUpdate(joystickPosition, highGear, pPlayer);
+                    joystickPosition.x = 500;
+                    joystickPosition.y = 355;
+                    gprsetcursorposition(&joystickPosition);
+                    joystickUpdate(&joystickPosition, highGear, pPlayer);
                     keyReady = False;
                     }
                 else if (cKey == 'c')
                     {          /* toggle sensitivity */
                     highGear = !highGear;
-                    joystickUpdate(joystickPosition, highGear, pPlayer);
+                    joystickUpdate(&joystickPosition, highGear, pPlayer);
                     keyReady = False;
                     }
                 }
@@ -920,10 +921,10 @@ int main
                 pPlayer->ca = 1.0;
                 pPlayer->sa = 0.0;
                 pPlayer->attr = START_LIVING;
-                joystickPosition[0] = 500; /* return controls to neutral */
-                joystickPosition[1] = 355;
-                gprsetcursorposition(joystickPosition);
-                joystickUpdate(joystickPosition, highGear, pPlayer);
+                joystickPosition.x = 500; /* return controls to neutral */
+                joystickPosition.y = 355;
+                gprsetcursorposition(&joystickPosition);
+                joystickUpdate(&joystickPosition, highGear, pPlayer);
                 hudMessageUpdate(-1, False); /* turn off all the messages */
                 sightWarningShown = False;
                 hudMessageUpdate(-2, False);

@@ -22,15 +22,12 @@ static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
 
 void explosionPieceProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* exploding object */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* exploding object */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float dx, dy, dz, xn, yn, zn, cn, sn, cp, sp, rx, ry, rz, prx, pry, prz;
@@ -75,15 +72,12 @@ Genericp pObj, pPlayer;
 
 void explosionCopterBladeProject
     (
-    pDc,                       /* drawing context */
-    pMethod,                   /* vector drawing method */
-    index,                     /* first model point */
-    pObj,                      /* exploding helicopter */
-    pPlayer                    /* player viewpoint */
-    ) DCp pDc;
-Methodp pMethod;
-int index;
-Genericp pObj, pPlayer;
+    DCp pDc,                   /* drawing context */
+    Methodp pMethod,           /* vector drawing method */
+    int index,                 /* first model point */
+    Genericp pObj,             /* exploding helicopter */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     int i;
     float dx, dy, dz, xn, yn, zn, c1, s1, c2, s2, cp, sp;
@@ -140,9 +134,9 @@ Genericp pObj, pPlayer;
 
 void objExplosionUpdate
     (
-    pObj,                      /* exploding object */
-    pPlayer                    /* player viewpoint */
-    ) Genericp pObj, pPlayer;
+    Genericp pObj,             /* exploding object */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     static float vars0[] = {0.996195, 0.087156, 0.996195, 0.087156};
     static float vars1[] = {0.996195, -0.087156, 0.996195, -0.087156};
@@ -466,8 +460,8 @@ void objExplosionUpdate
 
 void explosionErase
     (
-    pObj                       /* exploding object */
-    ) Genericp pObj;
+    Genericp pObj              /* exploding object */
+    )
     {
     int i;
 
@@ -486,7 +480,7 @@ void explosionErase
             stereomultiline((XSegment *)pObj->dc[0].points,
                             (XSegment *)pObj->dc[0].leftpoints, 5);
 #else
-            multiline(pObj->dc[0].points, 5);
+            multiline((XSegment *)pObj->dc[0].points, 5);
 #endif
             pObj->dc[0].last = False;
             }
@@ -508,10 +502,9 @@ void explosionErase
 
 void salvoExplosionUpdate
     (
-    pObj,                      /* exploding salvo */
-    pPlayer                    /* player viewpoint */
-    ) Genericp pObj;
-Genericp pPlayer;
+    Genericp pObj,             /* exploding salvo */
+    Genericp pPlayer           /* player viewpoint */
+    )
     {
     float mrx[5], mry[5];
     float mrz[5], xmoff[5], ymoff[5], zmoff[5];
@@ -584,7 +577,7 @@ Genericp pPlayer;
         stereomultiline((XSegment *)pObj->dc[0].points,
                         (XSegment *)pObj->dc[0].leftpoints, 5);
 #else
-        multiline(pObj->dc[0].points, 5);
+        multiline((XSegment *)pObj->dc[0].points, 5);
 #endif
         pObj->dc[0].last = True;
         }

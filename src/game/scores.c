@@ -41,7 +41,6 @@
  *  else print to X screen.
  */
 
-extern int errno;
 int x, y, ydelta;
 
 /*******************************************************************************
@@ -51,11 +50,9 @@ int x, y, ydelta;
 
 void scoreLineScreenPrint
     (
-    pText,                     /* line to display */
-    output                     /* output flag from the shared printer interface */
-    )                          /* Print to the game screen. */
-char *pText;
-Bool output;
+    char *pText,               /* line to display */
+    Bool output                /* output flag from the shared printer interface */
+    )
     {
     (void)output;
     printstring(x, y, pText, strlen(pText));
@@ -69,11 +66,9 @@ Bool output;
 
 void scoreLineTerminalPrint
     (
-    pText,                     /* line to display */
-    output                     /* whether terminal output is enabled */
-    )                          /* print to the parent tty   */
-char *pText;
-Bool output;
+    char *pText,               /* line to display */
+    Bool output                /* whether terminal output is enabled */
+    )
     {
     if (output)
         printf("%s\n", pText);
@@ -86,13 +81,11 @@ Bool output;
 
 void scorePromptWait
     (
-    pText,                     /* prompt text */
-    c                          /* key to wait for, or zero for any key */
-    )                          /* print a string and then */
-char *pText;                   /* wait for a character c  */
-char c;                        /* to be pressed.  If c==0 */
-    {                          /* then any keypress will  */
-    y += ydelta;               /* do.                     */
+    char *pText,               /* prompt text */
+    char c                     /* key to wait for, or zero for any key */
+    )
+    {
+    y += ydelta;
     scoreLineScreenPrint(pText, True);
     waitforkey(c);
     }
@@ -106,9 +99,8 @@ char c;                        /* to be pressed.  If c==0 */
 
 LONG scoresProcess
     (
-    score                      /* game score, or a negative value to display the table only */
+    LONG score                 /* game score, or a negative value to display the table only */
     )
-LONG score;
     {
     struct score_struct
         {
@@ -121,7 +113,7 @@ LONG score;
     FILE *pScoreFile;
     char buf[100];
     char version[100];
-    char *pLoginName, *getlogin();
+    char *pLoginName;
     int i;
     Font fontid;
     int nGames = 0;
@@ -136,8 +128,7 @@ LONG score;
     Bool file_writeable = False;
     Bool practice = opt->practice;
     struct passwd *pPasswd;
-    void (*pScoreLinePrint)
-    ();
+    void (*pScoreLinePrint)(char *pText, Bool output);
 
     version[0] = '\0';
     if (score < 0)

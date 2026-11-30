@@ -20,12 +20,10 @@
 
 void worldPopulate
     (
-    pObjs,                     /* world object array */
-    missilerun,                /* whether a missile run is active */
-    score                      /* current player score */
-    ) Genericp pObjs;
-Bool missilerun;
-LONG score;
+    Genericp pObjs,            /* world object array */
+    Bool missilerun,           /* whether a missile run is active */
+    LONG score                 /* current player score */
+    )
     {
     static int saucerSpawnDelay = 1000;
     static int saucerSpawnTicks = 0;
@@ -225,10 +223,9 @@ LONG score;
 
 void supertankMove
     (
-    pObj,                      /* supertank to update */
-    pPlayer                    /* player tank */
-    ) Genericp pObj;
-Genericp pPlayer;
+    Genericp pObj,             /* supertank to update */
+    Genericp pPlayer           /* player tank */
+    )
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
@@ -403,12 +400,10 @@ Genericp pPlayer;
 
 void missileMove
     (
-    pObj,                      /* missile to update */
-    pPlayer,                   /* player tank */
-    first                      /* whether this is the first missile run */
-    ) Genericp pObj;
-Genericp pPlayer;
-Bool first;
+    Genericp pObj,             /* missile to update */
+    Genericp pPlayer,          /* player tank */
+    Bool first                 /* whether this is the first missile run */
+    )
     {
     /*
      * Atari headings are bytes: 256 steps per turn.  BUZBOM moves RGOAL by
@@ -505,10 +500,9 @@ Bool first;
 
 void copterMove
     (
-    pObj,                      /* helicopter to update */
-    pPlayer                    /* player tank */
-    ) Genericp pObj;
-Genericp pPlayer;
+    Genericp pObj,             /* helicopter to update */
+    Genericp pPlayer           /* player tank */
+    )
     {
     float dx, dy, tazm, t1, t2, t3, cp, sp, dcp, dsp, cm, sm;
     float xmt, ymt, xpt, ypt, rate, temp, dist;
@@ -663,10 +657,9 @@ Genericp pPlayer;
 
 void tankMove
     (
-    pObj,                      /* tank to update */
-    pPlayer                    /* player tank */
-    ) Genericp pObj;
-Genericp pPlayer;
+    Genericp pObj,             /* tank to update */
+    Genericp pPlayer           /* player tank */
+    )
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
@@ -842,10 +835,9 @@ Genericp pPlayer;
 
 void saucerMove
     (
-    pObj,                      /* saucer to update */
-    pPlayer                    /* player tank */
-    ) Genericp pObj;
-Genericp pPlayer;
+    Genericp pObj,             /* saucer to update */
+    Genericp pPlayer           /* player tank */
+    )
     {
     float dx, dy, theta;
 

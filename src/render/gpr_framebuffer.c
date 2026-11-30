@@ -701,8 +701,8 @@ void flushwindow
 
 void waitforkey
     (
-    c                          /* requested key, or zero for any key */
-    ) char c;
+    char c                     /* requested key, or zero for any key */
+    )
     {
     cb_backend_wait_for_key(c);
     }

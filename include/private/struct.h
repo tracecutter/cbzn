@@ -55,10 +55,7 @@ typedef struct
     short x, y, z;
     } Coord3d, *Coord3dp;
 
-typedef struct
-    {
-    short x, y;
-    } Coord2d, *Coord2dp;
+typedef XPoint Coord2d, *Coord2dp;
 
 typedef struct
     {
@@ -70,13 +67,16 @@ typedef struct
     float x, y, z;
     } Float3d, *Float3dp;
 
-typedef struct
+typedef struct drawing_context DC, *DCp;
+typedef struct method Method, *Methodp;
+typedef struct generic_s Generic, *Genericp;
+
+struct method
     {
     int num;
-    void (*calc)
-    ();
+    void (*calc)(DCp pDc, Methodp pMethod, int index, Genericp pObj, Genericp pPlayer);
     float *vars;
-    } Method, *Methodp;
+    };
 
 typedef struct
     {                          /* in the drawing contexts */
@@ -86,7 +86,7 @@ typedef struct
     int basecolor;             /* to the correct info     */
     } StaticDC, *StaticDCp;
 
-typedef struct
+struct drawing_context
     {                          /* the information in this */
     StaticDCp s;               /* block may change during */
     int basecolor;             /* a call to objDraw or */
@@ -100,10 +100,8 @@ typedef struct
     float cta, sta, ctp, stp;
     Bool seen;
     Bool last;
-    } DC, *DCp;
+    };
 
-typedef struct generic_s Generic;
-typedef Generic *Genericp;
 struct generic_s
     {
     int type;                  /* uses the defines in */

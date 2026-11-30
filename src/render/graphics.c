@@ -16,10 +16,9 @@ Font controlfont, titlefont, generalfont;
 
 void hudMessageUpdate
     (
-    number,                    /* positive message number to show, negative to clear */
-    bell                       /* whether to sound the bell */
-    ) int number;
-Bool bell;
+    int number,                /* positive message number to show, negative to clear */
+    Bool bell                  /* whether to sound the bell */
+    )
     {
     static int xpt = 70;
     static int ypt[] = {507, 567, 627};
@@ -48,7 +47,9 @@ Bool bell;
 */
 
 void cabinetInit
-    ()
+    (
+    void
+    )
     {
     controlfont = gprloadfontfile(CONTROLFONT);
     titlefont = gprloadfontfile(TITLEFONT);
@@ -62,19 +63,17 @@ void cabinetInit
 */
 
 void cabinetDraw
-    ()
+    (
+    void
+    )
     {
-    static int window[2][2] = {70, 75, 860, 350};
-    int pt[2], radius;
+    static Window_t window = {{70, 75}, {860, 350}};
+    Position_t pt;
+    int radius;
     char text[30];
-    static short line[] = {58,  66,  66,  58,  56,  438, 68,  438,
-                           938, 56,  938, 68,  942, 442, 934, 434,
-                           56,  472, 68,  472, 934, 468, 942, 476,
-                           58,  644, 66,  652, 932, 648, 944, 648};
-    static short scan[] = {500, 495, 500, 500, 500, 625, 500, 620,
-                           435, 560, 440, 560, 565, 560, 560, 560};
-    static short scrn[] = {75,  64, 925, 64, 936, 75, 936, 425, 925,
-                           436, 75, 436, 64, 425, 64, 75,  75,  64};
+    static XSegment line[] = {{58, 66, 66, 58}, {56, 438, 68, 438}, {938, 56, 938, 68}, {942, 442, 934, 434}, {56, 472, 68, 472}, {934, 468, 942, 476}, {58, 644, 66, 652}, {932, 648, 944, 648}};
+    static XSegment scan[] = {{500, 495, 500, 500}, {500, 625, 500, 620}, {435, 560, 440, 560}, {565, 560, 560, 560}};
+    static XPoint scrn[] = {{75, 64}, {925, 64}, {936, 75}, {936, 425}, {925, 436}, {75, 436}, {64, 425}, {64, 75}, {75, 64}};
 
     gprsetclippingactive(False);
     gprsettextbackgroundvalue(opt->cpi[COLOR_BG]);
@@ -87,42 +86,42 @@ void cabinetDraw
         drawrectangle(53, 53, 894, 394); /* vector cabinet embellishment */
         drawrectangle(53, 463, 894, 194);
         polyline(scrn, 9);
-        pt[0] = 62;
-        pt[1] = 62;
+        pt.x = 62;
+        pt.y = 62;
         radius = 6;
-        gprcircle(pt, radius); /* now let's draw some screws   */
-        pt[0] = 938;
-        gprcircle(pt, radius);
-        pt[1] = 438;
-        gprcircle(pt, radius);
-        pt[0] = 62;
-        gprcircle(pt, radius);
-        pt[0] = 62;
-        pt[1] = 472;
-        gprcircle(pt, radius);
-        pt[0] = 938;
-        gprcircle(pt, radius);
-        pt[1] = 648;
-        gprcircle(pt, radius);
-        pt[0] = 62;
-        gprcircle(pt, radius);
+        gprcircle(&pt, radius); /* now let's draw some screws   */
+        pt.x = 938;
+        gprcircle(&pt, radius);
+        pt.y = 438;
+        gprcircle(&pt, radius);
+        pt.x = 62;
+        gprcircle(&pt, radius);
+        pt.x = 62;
+        pt.y = 472;
+        gprcircle(&pt, radius);
+        pt.x = 938;
+        gprcircle(&pt, radius);
+        pt.y = 648;
+        gprcircle(&pt, radius);
+        pt.x = 62;
+        gprcircle(&pt, radius);
         multiline(line, 8);    /*        now the slots         */
         }
-    pt[0] = 500;
-    pt[1] = 560;
+    pt.x = 500;
+    pt.y = 560;
     radius = 65;
     gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
-    gprcircle(pt, radius);     /*      radar screen            */
+    gprcircle(&pt, radius);    /*      radar screen            */
     radius = 64;
-    gprcircle(pt, radius);
+    gprcircle(&pt, radius);
     multiline(scan, 4);
-    pt[0] = 855;
-    pt[1] = 560;
+    pt.x = 855;
+    pt.y = 560;
     radius = 65;
     gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
-    gprcircle(pt, radius);     /*      joystick screen         */
+    gprcircle(&pt, radius);    /*      joystick screen         */
     radius = 64;
-    gprcircle(pt, radius);
+    gprcircle(&pt, radius);
     gprsetdrawvalue(opt->cpi[COLOR_TEXT]);
     drawframerectangle(590, 570, 55, 30, FRAME_MINOR);
     drawframerectangle(655, 570, 55, 30, FRAME_MINOR);
@@ -149,11 +148,11 @@ void cabinetDraw
     printstring(920, 608, text, 1);
     strcpy(text, "L");
     printstring(920, 642, text, 1);
-    gprsetclipwindow(window);  /* define the playing field     */
+    gprsetclipwindow(&window); /* define the playing field     */
     gprsettextfont(generalfont);
-    pt[0] = 500;
-    pt[1] = 355;
-    gprsetcursorposition(pt);
+    pt.x = 500;
+    pt.y = 355;
+    gprsetcursorposition(&pt);
     gprsetclippingactive(True);
     }
 
@@ -164,16 +163,13 @@ void cabinetDraw
 
 void hudUpdate
     (
-    missile,                   /* missile warning state */
-    lander,                    /* lander warning state */
-    score,                     /* current player score */
-    numleft,                   /* remaining tank count */
-    sens,                      /* high gear state */
-    reset                      /* whether to reset cached indicators */
-    ) Bool missile,
-lander, sens, reset;
-LONG score;                    // Eric Fogelin made this LONG from int
-int numleft;
+    Bool missile,              /* missile warning state */
+    Bool lander,               /* lander warning state */
+    LONG score,                /* current player score */
+    int numleft,               /* remaining tank count */
+    Bool sens,                 /* high gear state */
+    Bool reset                 /* whether to reset cached indicators */
+    )
     {
     char text[11];
     static Bool flasher[] = {False, False};
@@ -182,8 +178,8 @@ int numleft;
     static int bswitch[] = {918, 612};
     static int blswitch[] = {918,
                              638}; // Eric Fogelin: added - orig did not work
-    static int wind1[][2] = {591, 571, 54, 29};
-    static int wind2[][2] = {656, 571, 54, 29};
+    static Window_t wind1 = {{591, 571}, {54, 29}};
+    static Window_t wind2 = {{656, 571}, {54, 29}};
     static int origin[][2] = {733, 493, 733, 533, 733, 573, 733, 613};
     static Bool currentsens = True;
 
@@ -198,13 +194,13 @@ int numleft;
         (!flasher[0] && missile))
         {
         flasher[0] = missile;
-        bitblt(wind1);
+        bitblt(&wind1);
         }
     if ((flasher[1] && !lander) || /* change the lander warning */
         (!flasher[1] && lander))
         {
         flasher[1] = lander;
-        bitblt(wind2);
+        bitblt(&wind2);
         }
     if (score != currentscore)
         {                              /*     change the score      */
@@ -241,19 +237,17 @@ int numleft;
 
 void joystickUpdate
     (
-    pPosition,                 /* joystick position in screen coordinates */
-    sens,                      /* high gear state */
-    pPlayer                    /* player tank to update */
-    ) int *pPosition;
-Genericp pPlayer;
-Bool sens;
+    Position_t *pPosition,     /* joystick position in screen coordinates */
+    Bool sens,                 /* high gear state */
+    Genericp pPlayer           /* player tank to update */
+    )
     {
     static float sscale[] = {0.09, 0.06};
     static float rscale[] = {0.000195, 0.00013};
     static float speedlimit[] = {15.0, 10.0};
     static float rotatelimit[] = {0.045, 0.030};
     static int destorigin[] = {845, 550};
-    static short stick[8] = {0};
+    static XSegment stick[2] = {{0}};
     static Bool first = True;
     static Bool draw = True;
     int ixGear;
@@ -263,8 +257,8 @@ Bool sens;
         ixGear = 0;
     else
         ixGear = 1;
-    pPlayer->speed = -(pPosition[1] - 355.0) * sscale[ixGear];
-    pPlayer->rotate = (pPosition[0] - 500.0) * rscale[ixGear];
+    pPlayer->speed = -(pPosition->y - 355.0) * sscale[ixGear];
+    pPlayer->rotate = (pPosition->x - 500.0) * rscale[ixGear];
     if (fabs(pPlayer->speed) > speedlimit[ixGear])
         pPlayer->speed = sign(speedlimit[ixGear], pPlayer->speed);
     if (fabs(pPlayer->rotate) > rotatelimit[ixGear])
@@ -304,13 +298,13 @@ Bool sens;
             yoff = 0.0;
             xoff = 0.0;
             }
-        stick[0] = stick[4] = 855;
-        stick[2] = destorigin[0] + 10 + xoff / 2;
-        stick[6] = destorigin[0] + 10 - xoff / 2;
-        stick[1] = stick[5] = 560;
-        stick[3] = destorigin[1] + 10 + yoff / 2;
+        stick[0].x1 = stick[1].x1 = 855;
+        stick[0].x2 = destorigin[0] + 10 + xoff / 2;
+        stick[1].x2 = destorigin[0] + 10 - xoff / 2;
+        stick[0].y1 = stick[1].y1 = 560;
+        stick[0].y2 = destorigin[1] + 10 + yoff / 2;
         ;
-        stick[7] = destorigin[1] + 10 - yoff / 2;
+        stick[1].y2 = destorigin[1] + 10 - yoff / 2;
         gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
         multiline(stick, 2);
         gprsetclippingactive(True);
@@ -326,8 +320,8 @@ Bool sens;
 
 void radarUpdate
     (
-    pObjs                      /* world object array */
-    ) Genericp pObjs;
+    Genericp pObjs             /* world object array */
+    )
     {
     static float scale = 0.03;
     static XSegment scanline[] = {500, 560, 500, 560};
@@ -392,16 +386,12 @@ void radarUpdate
 
 void crosshairsUpdate
     (
-    aligned                    /* whether the sight is aligned on a target */
-    ) Bool aligned;
+    Bool aligned               /* whether the sight is aligned on a target */
+    )
     {
     static Bool last = False;
-    static short pt1[] = {500, 215, 500, 235, 500, 285, 500, 305, 475, 240, 475,
-                          235, 475, 235, 525, 235, 525, 235, 525, 240, 475, 280,
-                          475, 285, 475, 285, 525, 285, 525, 285, 525, 280};
-    static short pt2[] = {500, 215, 500, 235, 500, 285, 500, 305,
-                          475, 245, 500, 235, 500, 235, 525, 245,
-                          475, 275, 500, 285, 500, 285, 525, 275};
+    static XSegment pt1[] = {{500, 215, 500, 235}, {500, 285, 500, 305}, {475, 240, 475, 235}, {475, 235, 525, 235}, {525, 235, 525, 240}, {475, 280, 475, 285}, {475, 285, 525, 285}, {525, 285, 525, 280}};
+    static XSegment pt2[] = {{500, 215, 500, 235}, {500, 285, 500, 305}, {475, 245, 500, 235}, {500, 235, 525, 245}, {475, 275, 500, 285}, {500, 285, 525, 275}};
     static Bool draw = True;
     if (draw)
         {
@@ -608,8 +598,8 @@ LOCAL int volcanoRocksUpdate
 
 void horizonDraw
     (
-    azm                        /* player azimuth in radians */
-    ) float azm;
+    float azm                  /* player azimuth in radians */
+    )
     {
 #ifdef CBZONE_STEREO
     gprsetstereodisparity(0);
@@ -714,15 +704,11 @@ void horizonDraw
 */
 
 void windshieldCracksDraw
-    ()
+    (
+    void
+    )
     {
-    static short pt[] = {190, 75,  270, 175, 270, 175, 230, 265, 240, 243, 330,
-                         290, 310, 280, 390, 235, 370, 246, 380, 195, 200, 425,
-                         290, 365, 270, 378, 300, 325, 630, 425, 560, 335, 580,
-                         361, 626, 295, 570, 348, 510, 355, 520, 354, 490, 275,
-                         500, 301, 440, 290, 810, 75,  720, 125, 720, 125, 695,
-                         205, 700, 200, 590, 210, 630, 206, 620, 256, 710, 157,
-                         780, 245, 770, 232, 730, 305, 740, 287, 760, 315};
+    static XSegment pt[] = {{190, 75, 270, 175}, {270, 175, 230, 265}, {240, 243, 330, 290}, {310, 280, 390, 235}, {370, 246, 380, 195}, {200, 425, 290, 365}, {270, 378, 300, 325}, {630, 425, 560, 335}, {580, 361, 626, 295}, {570, 348, 510, 355}, {520, 354, 490, 275}, {500, 301, 440, 290}, {810, 75, 720, 125}, {720, 125, 695, 205}, {700, 200, 590, 210}, {630, 206, 620, 256}, {710, 157, 780, 245}, {770, 232, 730, 305}, {740, 287, 760, 315}};
 
     gprsetdrawvalue(opt->cpi[COLOR_CRACKS]);
     multiline(pt, 19);         /* draw cracks */
@@ -734,10 +720,12 @@ void windshieldCracksDraw
 */
 
 void viewportClear
-    ()
+    (
+    void
+    )
     {
-    static int destorigin[] = {70, 75};
-    static int window[][2] = {70, 75, 860, 350};
+    static Position_t destorigin = {70, 75};
+    static Window_t window = {{70, 75}, {860, 350}};
 
-    clearrectangle(window, destorigin); /* erase the main viewscreen */
+    clearrectangle(&window, &destorigin); /* erase the main viewscreen */
     }

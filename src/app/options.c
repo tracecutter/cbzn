@@ -24,11 +24,10 @@
 
 int helpFilePage
     (
-    pFileName                  /* file name relative to the legacy help directory */
+    char *pFileName            /* file name relative to the legacy help directory */
     )
-char *pFileName;
     {
-    char buf[100], *pPager, *getenv();
+    char buf[100], *pPager;
     static char defaultpager[] = PAGER;
     FILE *pFile;
 
@@ -69,9 +68,8 @@ char *pFileName;
 
 int optionIntParse
     (
-    pText                      /* option argument text */
+    char *pText                /* option argument text */
     )
-char *pText;
     {
     char rest[100];
     int num;
@@ -368,12 +366,10 @@ LOCAL void helpPrint
 
 void optionsParse
     (
-    argc,                      /* number of command-line arguments */
-    argv,                      /* command-line argument vector */
-    status                     /* whether to apply game configuration after parsing */
-    ) int argc;
-char *argv[];
-Bool status;
+    int argc,                  /* number of command-line arguments */
+    char *argv[],              /* command-line argument vector */
+    Bool status                /* whether to apply game configuration after parsing */
+    )
     {
     int ixOption;
     Bool early_exit = False;
