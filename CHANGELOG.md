@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 
 - Build Ubuntu 26.04 bundles for x86-64 and ARM64 with terminal, windowed
   mono, side-by-side stereo, and red/cyan anaglyph. The Ubuntu windowed

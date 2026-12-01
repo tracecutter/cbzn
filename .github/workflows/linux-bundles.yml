@@ -4,17 +4,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      upload_bundles:
-        description: Upload bundles to Actions artifact storage
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
   bundle:
+    permissions:
+      contents: write
     strategy:
       matrix:
         include:
@@ -26,6 +23,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Install build prerequisites
         run: |
           sudo apt-get update
@@ -45,11 +44,13 @@ jobs:
               "$bundle/native/$view/cbzn" --benchmark 1 --delay 1 2>"$bundle/benchmark.log"
             grep -F 'Frame timing (1 frames' "$bundle/benchmark.log"
           done
-      - name: Save the validated bundle
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_bundles
-        uses: actions/upload-artifact@v4
-        with:
-          name: ubuntu-26.04-${{ matrix.arch }}
-          path: _build/dist/*-linux-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-          retention-days: 7
+      - name: Attach the validated bundle to the release
+        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bundle="_build/dist/cbzn-$version-linux-$ARCH.tar.gz"
+          test -s "$bundle"
+          gh release upload "$GITHUB_REF_NAME" "$bundle" --repo "$GITHUB_REPOSITORY"

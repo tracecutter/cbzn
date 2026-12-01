@@ -8,10 +8,9 @@
    sample the live macOS process during a freeze before changing the mixer
    or game loop. Audio starving the game thread remains a hypothesis.
 
-2. **Validate the Ubuntu release bundles on GitHub Actions.** Check the
-   x86-64 and ARM64 packages and attach them to the next release.
-   The workflow builds and tests on every run. Uploads to Actions storage
-   require an explicit manual run with the upload option enabled.
+2. **Test the Ubuntu release binaries on a desktop.** Download the
+   published bundle for each architecture and check playback and controls.
+   Both architectures passed the packaged smoke tests on GitHub Actions.
 
 3. **Complete source and research attribution.** Before the next public
    release, record video titles, creators, URLs, and relevant timestamps.

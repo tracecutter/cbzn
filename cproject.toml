@@ -1,6 +1,6 @@
 [project]
 name = "cbzn"
-version = "0.2.4"
+version = "0.2.5"
 description = "Vector tank game with terminal, native macOS, and stereoscopic views."
 maintainers = [{ name = "John Fogelin" }]
 readme = { file = "README.md", content-type = "text/markdown" }
