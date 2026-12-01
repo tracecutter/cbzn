@@ -144,7 +144,9 @@ test: test-project docs-check
 # Documentation
 # ------------------------------------------------------------
 
-docs: $(addprefix docs-,$(DOCS_TOOLS))
+docs:
+	@echo "📚 Building documentation…"
+	+@set -e; for tool in $(DOCS_TOOLS); do $(MAKE) "docs-$$tool"; done
 
 $(addprefix docs-,$(DOCS_TOOLS)):
 	+$(MAKE) -C docs/$(patsubst docs-%,%,$@)
@@ -159,6 +161,7 @@ docs-psym-readme docs-psym-manpage docs-psym-sphinx:
 	+$(MAKE) -C docs/psym $(patsubst docs-psym-%,%,$@)
 
 docs-sync: docs-psym-readme
+	@echo "🔄 Syncing generated documentation…"
 	+$(MAKE) -C docs/psym sync
 
 docs-clean: clean-docs
@@ -182,6 +185,7 @@ manpath:
 dist: dist-project
 
 preflight: init check-style check-lint test dist
+	@echo "✅ Takeoff clearance granted for $(PROJECT_NAME) $(VERSION)"
 
 release:
 	$(call ensure-github-repo)
@@ -199,9 +203,11 @@ release:
 	fi
 	$(MAKE) preflight
 	@test -z "$$(git status --porcelain)" || { echo 'Preflight changed the working tree' >&2; exit 1; }
+	@echo "🚀 Releasing $(PROJECT_NAME) $(VERSION)…"
 	@git show-ref --verify --quiet "refs/tags/$(TAG)" || git tag -a "$(TAG)" -m "$(PROJECT_NAME) $(TAG)"
 	git push --atomic "$(REMOTE)" refs/heads/main "refs/tags/$(TAG)"
 	$(GH) release create "$(TAG)" "$(DIST_ARCHIVE)" --repo "$(GITHUB_REPO)" --verify-tag --generate-notes
+	@echo "✅ GitHub release published: $(TAG)"
 
 pub-docs: docs-check
 	$(call ensure-github-repo)

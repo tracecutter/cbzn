@@ -178,9 +178,11 @@ DIST_MACOS_GUIDE       := $(if $(filter macos,$(HOST_PLATFORM)),docs/release/mac
 
 dist-project: LICENSE CHANGELOG.md $(DIST_MACOS_GUIDE) $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
+	@echo "📦 Packaging $(PROJECT_NAME) $(VERSION)…"
 	@mkdir -p _build/dist
 	tar -czf "$(DIST_ARCHIVE)" LICENSE CHANGELOG.md \
 		$(if $(DIST_MACOS_GUIDE),-C "$(CURDIR)/$(dir $(DIST_MACOS_GUIDE))" $(notdir $(DIST_MACOS_GUIDE))) \
 		-C "$(CURDIR)/_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
+	@echo "✅ Bundle ready: $(DIST_ARCHIVE)"
 
 endif
