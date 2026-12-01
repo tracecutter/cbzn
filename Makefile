@@ -53,7 +53,7 @@ help:
 	@echo 'check-binary Compare clean builds against BINARY_BASE (default HEAD)'
 	@echo 'check-lint  Run Clang static analysis on selected C sources'
 	@echo 'reformat    Apply .uncrustify.cfg in place'
-	@echo 'preflight   Validate metadata, check style and lint, test and package'
+	@echo 'preflight   Build, test and package; also check style and lint on macOS'
 	@echo 'dist        Package host binaries with the inherited license notice'
 	@echo 'release     Preflight, push main and its version tag, and publish the bundle'
 	@echo 'pub-docs    Build and publish the Sphinx guide to gh-pages'
@@ -61,7 +61,7 @@ help:
 	@echo 'clean       Remove build artifacts'
 	+@$(MAKE) --no-print-directory help-project
 
-init: init-style
+init: $(if $(BUILD_STYLE_CHECK),init-style)
 	@command -v "$(GCC)" >/dev/null || { echo "Missing C compiler $(GCC)" >&2; exit 1; }
 	@command -v python3 >/dev/null || { echo "Missing python3 for generated docs" >&2; exit 1; }
 	@if [ "$$(uname -s)" = Darwin ]; then command -v "$(OBJC)" >/dev/null; fi
@@ -140,7 +140,7 @@ FORCE:
 # ------------------------------------------------------------
 
 check: check-binary
-	+$(MAKE) preflight
+	+$(MAKE) check-style check-lint preflight
 
 check-binary:
 	+python3 tests/check_binaries.py "$(BINARY_BASE)" "$(MAKE)"
@@ -211,7 +211,7 @@ manpath:
 
 dist: dist-project
 
-preflight: init check-style check-lint test dist
+preflight: init $(PREFLIGHT_DEV_CHECKS) test dist
 	@echo "✅ Takeoff clearance granted for $(PROJECT_NAME) $(VERSION)"
 
 release:

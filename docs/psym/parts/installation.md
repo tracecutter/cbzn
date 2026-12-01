@@ -1,6 +1,6 @@
 To build and play from source, have GNU Make, a GCC-compatible C compiler,
-Python 3.11+, and Uncrustify on your PATH. On macOS, the native window also
-requires Clang from the Apple Command Line Tools.
+and Python 3.11+ on your PATH. On macOS, builds also require Uncrustify,
+and the native window requires Clang from the Apple Command Line Tools.
 
 For development, npkg's `cfig` can inspect project metadata and build targets,
 and `psym` regenerates the documentation. Both are optional for building and

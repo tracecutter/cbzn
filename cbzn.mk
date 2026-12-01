@@ -17,6 +17,9 @@ AUDIO_TEST             := $(TEST_BUILD)/$(PROJECT_NAME)-audio-test
 AUDIO_DEMO             := _build/tools/$(PROJECT_NAME)-audio-demo
 AUDIO_WAV              := _build/$(PROJECT_NAME)-audio-test-pattern.wav
 HOST_PLATFORM          := $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))
+# Linux build and play do not require the development toolchain.
+BUILD_STYLE_CHECK      := $(if $(filter linux,$(HOST_PLATFORM)),,check-style)
+PREFLIGHT_DEV_CHECKS   := $(if $(filter linux,$(HOST_PLATFORM)),,check-style check-lint)
 PLATFORM               ?= $(HOST_PLATFORM)
 BACKEND                ?= $(if $(filter linux,$(PLATFORM)),terminal,native)
 VIEW                   ?= mono
@@ -41,28 +44,28 @@ clean-build:
 	done
 	rm -rf _build docs/_build build-macos build-stereo-macos build-anal-macos build-stereo-test
 
-$(RENDER_TEST): $(TEST_SRC) $(H) Makefile cbzn.mk | check-style
+$(RENDER_TEST): $(TEST_SRC) $(H) Makefile cbzn.mk | $(BUILD_STYLE_CHECK)
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -o $@ $(TEST_SRC) -lm
 
 render-smoke: $(RENDER_TEST)
 	./tests/render_smoke.sh ./$<
 
-$(STEREO_TEST): $(TEST_SRC) $(H) Makefile cbzn.mk | check-style
+$(STEREO_TEST): $(TEST_SRC) $(H) Makefile cbzn.mk | $(BUILD_STYLE_CHECK)
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -DCBZONE_FRAMEBUFFER -DCBZONE_STEREO -o $@ $(TEST_SRC) -lm
 
 stereo-render-smoke: $(STEREO_TEST)
 	./tests/render_smoke.sh ./$< tests/stereo_render_smoke.expected "stereo render smoke test"
 
-$(AUDIO_TEST): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_engine_test.c Makefile cbzn.mk | check-style
+$(AUDIO_TEST): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_engine_test.c Makefile cbzn.mk | $(BUILD_STYLE_CHECK)
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_engine_test.c -lm
 
 audio-smoke: $(AUDIO_TEST)
 	./$<
 
-$(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_test_pattern.c Makefile cbzn.mk | check-style
+$(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private/audio/audio.h include/cpkg.h tests/audio_test_pattern.c Makefile cbzn.mk | $(BUILD_STYLE_CHECK)
 	@mkdir -p $(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) -o $@ src/audio/engine.c tests/audio_test_pattern.c -lm
 
@@ -78,11 +81,11 @@ terminal: bin/$(PROJECT_NAME)-terminal
 
 # Each supported configuration owns its objects and compiler-generated deps.
 define build_variant
-$(1)/obj/%.o: src/%.c Makefile cbzn.mk | check-style
+$(1)/obj/%.o: src/%.c Makefile cbzn.mk | $$(BUILD_STYLE_CHECK)
 	@mkdir -p $$(@D)
 	$(GCC) -std=gnu99 $(WARNINGS) $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
-$(1)/obj/%.o: src/%.m Makefile cbzn.mk | check-style
+$(1)/obj/%.o: src/%.m Makefile cbzn.mk | $$(BUILD_STYLE_CHECK)
 	@mkdir -p $$(@D)
 	$(OBJC) -fobjc-arc -Wall -Wextra $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
