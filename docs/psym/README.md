@@ -1,4 +1,4 @@
-# CBZN documentation inputs
+# cbzn documentation inputs
 
 The Makefile invokes `psym docs --force readme|manpage|sphinx` from the
 project root. The project backends use the existing psym render-job

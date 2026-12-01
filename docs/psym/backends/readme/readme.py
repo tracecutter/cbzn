@@ -1,4 +1,4 @@
-"""Compile the CBZN README using the shared psym backend interface."""
+"""Compile the cbzn README using the shared psym backend interface."""
 
 from pathlib import Path
 

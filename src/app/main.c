@@ -8,9 +8,9 @@ TAGLINE [[meta.tagline]]
 Battlezone Tank Combat Game
 
 SUMMARY [[meta.brief]]
-Play the 1980 vector tank game Battlezone in a native macOS window or a
-Unicode Braille terminal. The macOS port also supports side-by-side stereo
-and red/cyan anaglyph views.
+cbzn is a port of Atari's 1980 vector tank game Battlezone. Drive a tank,
+use your radar to find enemies, and maneuver around obstacles to line up
+shots.
 
 AUTHOR [[meta.author]]
 John Fogelin

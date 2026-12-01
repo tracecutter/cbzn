@@ -1,9 +1,13 @@
 # Getting started
 
-## Installation
-
-{{ fs.installation }}
-
 ## Quick start
 
 {{ fs.quickstart }}
+
+## Build from source
+
+{{ fs.installation }}
+
+## Controls
+
+{{ fs.controls }}

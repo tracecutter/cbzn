@@ -1,4 +1,4 @@
-"""Compile the CBZN game manual using the shared psym backend interface."""
+"""Compile the cbzn game manual using the shared psym backend interface."""
 
 from pathlib import Path
 

@@ -18,12 +18,13 @@
    release, record video titles, creators, URLs, and relevant timestamps.
    Identify the schematic sheets and revisions, source repositories and
    revisions, relevant files, and applicable notices. Explain how each
-   source informed CBZN and distinguish Atari material, earlier ports,
+   source informed cbzn and distinguish Atari material, earlier ports,
    and original contributions.
 
 4. **Play-test the Ubuntu SDL window on a desktop.** Check held controls
-   and resizing during gameplay. Take up audio and stereo after the mono
-   window is exercised. Run the macOS binary gate after each port batch.
+   and resizing during gameplay. Check eye order and perceived depth in
+   side-by-side and anaglyph. Add SDL audio after the window is exercised.
+   Run the macOS binary gate after each port batch.
 
 5. **Triage `reference/`.** Inventory the local research material, group
    useful files by purpose, and record provenance for sources worth

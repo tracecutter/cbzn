@@ -11,8 +11,6 @@
 {{ fs.meta.badges }}
 </p>
 
-![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
-
 <details>
 <summary><strong>Table of Contents</strong></summary>
 
@@ -20,17 +18,23 @@
 
 </details>
 
-## Installation{{ #toc.installation }}
-
-{{ fs.installation }}
-
 ## Quick start{{ #toc.quick-start }}
 
 {{ fs.quickstart }}
 
+## Build from source{{ #toc.build-from-source }}
+
+{{ fs.installation }}
+
+## Controls{{ #toc.controls }}
+
+{{ fs.controls }}
+
 ## About cbzn{{ #toc.about-cbzn }}
 
 {{ code.section.overview }}
+
+![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
 
 ## Links{{ #toc.links }}
 

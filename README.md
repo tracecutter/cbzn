@@ -1,9 +1,9 @@
 <!-- csym :: documentation rendered from source. -->
 # cbzn
 
-Play the 1980 vector tank game Battlezone in a native macOS window or a
-Unicode Braille terminal. The macOS port also supports side-by-side stereo
-and red/cyan anaglyph views.
+cbzn is a port of Atari's 1980 vector tank game Battlezone. Drive a tank,
+use your radar to find enemies, and maneuver around obstacles to line up
+shots.
 
 <p align="center">
   <img src="docs/psym/assets/anava-designs.png" width="180" alt="Anava Designs logo">
@@ -16,63 +16,18 @@ and red/cyan anaglyph views.
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-noncommercial-lightgrey" alt="License: noncommercial"></a>
 </p>
 
-![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
-
 <details>
 <summary><strong>Table of Contents</strong></summary>
 
-- [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Build From Source](#build-from-source)
+- [Controls](#controls)
 - [About Cbzn](#about-cbzn)
 - [Links](#links)
 
 </details>
 
-## Installation
-
-If you downloaded a matching binary bundle, go straight to Quick Start.
-The tools below are for building from a source checkout.
-
-To build and play from source, have GNU Make, a GCC-compatible C compiler,
-and Python 3.11+ on your PATH. On macOS, builds also require Uncrustify,
-and the native window requires Clang from the Apple Command Line Tools.
-
-For development, npkg's `cfig` can inspect project metadata and build targets,
-and `psym` regenerates the documentation. Both are optional for building and
-playing. Make uses `cfig` when available and otherwise reads the manifest
-with Python.
-
-On macOS, install the Homebrew GCC and Uncrustify packages:
-
-```sh
-brew install gcc uncrustify
-```
-
-The macOS Makefile default looks for `gcc-15`. Set `GCC` if your compiler
-uses a different executable name. The Linux terminal build defaults to `gcc`.
-
-From the checkout, run `make init` to check the build tools. The default
-build is native mono on macOS and terminal mono on Linux. Host builds put
-launch links in `bin/`.
-
-### Optional Ubuntu window
-
-On Ubuntu 26.04, install the SDL3 development package and build the windowed target:
-
-```sh
-sudo apt install libsdl3-dev pkg-config
-make build TARGET=linux-sdl
-bin/cbzn-sdl --play
-```
-
-The windowed target is a source build with mono graphics and silent audio.
-Hold **R/F** for the left tread and **O/K** for the right tread. Press
-**Space** to fire, **P** to pause, or **Esc** to quit. The default Linux
-build and binary bundle use the terminal.
-
 ## Quick start
-
-### Download and play
 
 Open [GitHub Releases](https://github.com/tracecutter/cbzn/releases) and
 download the `.tar.gz` binary bundle matching your operating system and
@@ -93,29 +48,75 @@ offers a Linux bundle for your CPU, start its terminal view with:
 ./terminal/mono/cbzn --play
 ```
 
-If there is no bundle for your system, build from source.
+If there is no bundle for your system, use the build instructions below.
 
-### Build from source
+## Build from source
 
-From a source checkout, build the host default and start a free-drive
-session:
+To build and play from source, have GNU Make, a GCC-compatible C compiler,
+and Python 3.11+ on your PATH. On macOS, builds also require Uncrustify,
+and the native window requires Clang from the Apple Command Line Tools.
+
+On macOS, install the Homebrew GCC and Uncrustify packages:
+
+```sh
+brew install gcc uncrustify
+```
+
+The macOS Makefile default looks for `gcc-15`. Set `GCC` if your compiler
+uses a different executable name. The Linux terminal build defaults to `gcc`.
+
+From the checkout, run `make init` to check the build tools. Then build the
+host default and start a free-drive session:
 
 ```sh
 make build
 bin/cbzn --play
 ```
 
-### Controls
+The default is native mono on macOS and terminal mono on Linux. Host
+builds put launch links in `bin/`. On macOS, run `make anal` followed by
+`bin/cbzn-anaglyph --play` for the red/cyan view.
+
+### Optional Ubuntu window
+
+On Ubuntu 26.04, install the SDL3 development package and build the windowed target:
+
+```sh
+sudo apt install libsdl3-dev pkg-config
+make build TARGET=linux-sdl
+bin/cbzn-sdl --play
+```
+
+To build and run the side-by-side or red/cyan view, choose the matching target:
+
+```sh
+make build TARGET=linux-sdl-stereo
+bin/cbzn-sdl-stereo --play
+
+make build TARGET=linux-sdl-anaglyph
+bin/cbzn-sdl-anaglyph --play
+```
+
+Side-by-side puts the left eye on the left and preserves each eye's aspect
+ratio as the window resizes. Anaglyph uses red over the left eye and cyan
+over the right. The SDL views are source builds with silent audio.
+The default Linux build and binary bundle use the terminal.
+
+For development, npkg's `cfig` can inspect project metadata and build targets,
+and `psym` regenerates the documentation. Both are optional for building and
+playing. Make uses `cfig` when available and otherwise reads the manifest
+with Python.
+
+## Controls
 
 Use **R/F** to move the left tread forward or backward and **O/K** for
 the right tread. Use both treads together to drive straight, or opposite
 directions to pivot. **Space** fires, **X** centers the controls, and **Q**
-quits. In the terminal, a tread returns to neutral shortly after key
+quits. In the SDL window, **P** pauses and **Esc** also quits. In the terminal, a tread returns to neutral shortly after key
 repeat stops.
 
 Leave off `--play` for a normal game, or pass `--help` to the executable
-for its full options and controls. To build the red/cyan view from a
-macOS checkout, run `make anal`, then `bin/cbzn-anaglyph --play`.
+for its full options and controls.
 
 ## About cbzn
 
@@ -131,6 +132,8 @@ and maneuver around obstacles while lining up shots. Free-drive mode lets you ex
 same world without losing a tank to enemy attacks.
 
 All views share the same game simulation and framebuffer.
+
+![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
 
 ## Links
 
