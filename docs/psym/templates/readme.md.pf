@@ -28,8 +28,10 @@
 
 {{ fs.quickstart }}
 
-{{ fs.readme-links }}
-
 ## About cbzn{{ #toc.about-cbzn }}
 
 {{ code.section.overview }}
+
+## Links{{ #toc.links }}
+
+{{ fs.readme-links }}

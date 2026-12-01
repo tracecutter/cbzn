@@ -1,9 +1,10 @@
 PROJECT_ROOT := $(abspath ../..)
 BUILD_ROOT := _build
 PSYM ?= psym
+SENTINEL := csym :: documentation rendered from source.
 
 .DEFAULT_GOAL := all
-.PHONY: all check-tool readme manpage sphinx sync clean
+.PHONY: all check-tool readme manpage sphinx sync publish clean
 
 all: readme manpage
 
@@ -22,12 +23,15 @@ sphinx: check-tool
 	@test -f "$(BUILD_ROOT)/sphinx/index.md"
 	cp parts/audio_pipeline.dot "$(BUILD_ROOT)/sphinx/"
 
-sync:
-	@test -f "$(BUILD_ROOT)/readme/README.md" || { echo 'Run make docs-csym-readme first.' >&2; exit 1; }
-	@if [ -f "$(PROJECT_ROOT)/README.md" ] && ! grep -Fq 'csym :: documentation rendered from source.' "$(PROJECT_ROOT)/README.md"; then \
+sync: readme
+	@test -f "$(BUILD_ROOT)/readme/README.md" || { echo 'Missing compiled README.' >&2; exit 1; }
+	@if [ -f "$(PROJECT_ROOT)/README.md" ] && ! grep -Fq "$(SENTINEL)" "$(PROJECT_ROOT)/README.md"; then \
 		echo 'Review and adopt the generated README manually before using docs-sync.' >&2; exit 1; \
 	fi
 	cp "$(BUILD_ROOT)/readme/README.md" "$(PROJECT_ROOT)/README.md"
+
+publish:
+	@echo "ℹ️ No external publish step for psym docs."
 
 clean:
 	rm -rf "$(BUILD_ROOT)"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Restored npkg's documentation Makefile routing. `make pub-docs` builds the
+  Furo User Guide and psym manpage locally and publishes them to `gh-pages`.
+- Added a visible README Links section with the User Guide and manpage.
+
 ## 0.2.1
 
 - GitHub Pages now publishes the Furo User Guide, including gameplay imagery

@@ -3,8 +3,8 @@
         clean clean-build clean-docs docs-clean \
         check check-binary check-style check-lint reformat \
         test \
-        docs docs-check docs-sync docs-legacy docs-psym docs-sphinx docs-psym-readme docs-psym-manpage docs-psym-sphinx manpath \
-        docs-csym-readme docs-csym-manpage docs-csym-sphinx docs-pages docs-pages-sync \
+        docs docs-check docs-sync docs-legacy manpath \
+        docs-csym-readme docs-csym-manpage docs-csym-sphinx \
         preflight dist release pub-docs
 
 .DEFAULT_GOAL := refresh
@@ -45,8 +45,6 @@ help:
 	@echo 'test        Run render, audio, CLI and generated-doc checks'
 	@echo 'docs        Compile psym docs and render the Sphinx User Guide'
 	@echo 'docs-sync   Copy the generated README to the repository root'
-	@echo 'docs-pages-sync  Refresh the psym outputs used to publish Pages'
-	@echo 'docs-pages  Build the Pages site from the saved psym outputs'
 	@echo 'manpath     Print the export for locally built manpages'
 	@echo 'docs-psym   Compile the README and manpage'
 	@echo 'docs-sphinx Compile the guide source and render HTML'
@@ -58,7 +56,7 @@ help:
 	@echo 'preflight   Validate metadata, check style and lint, test and package'
 	@echo 'dist        Package host binaries with the inherited license notice'
 	@echo 'release     Preflight, push main and its version tag, and publish the bundle'
-	@echo 'pub-docs    Dispatch the GitHub Pages documentation workflow'
+	@echo 'pub-docs    Build and publish the Sphinx guide to gh-pages'
 	@echo 'refresh     Build and link the selected host executable (default)'
 	@echo 'clean       Remove build artifacts'
 	+@$(MAKE) --no-print-directory help-project
@@ -150,29 +148,28 @@ docs:
 	@echo "📚 Building documentation…"
 	+@set -e; for tool in $(DOCS_TOOLS); do $(MAKE) "docs-$$tool"; done
 
-$(addprefix docs-,$(DOCS_TOOLS)):
-	+$(MAKE) -C docs/$(patsubst docs-%,%,$@)
-
-docs-sphinx: docs-psym-sphinx docs-psym-manpage
-
 docs-csym-readme: docs-psym-readme
 docs-csym-manpage: docs-psym-manpage
 docs-csym-sphinx: docs-psym-sphinx
 
-docs-psym-readme docs-psym-manpage docs-psym-sphinx:
-	+$(MAKE) -C docs/psym $(patsubst docs-psym-%,%,$@)
-
-docs-sync: docs-psym-readme
+docs-sync:
 	@echo "🔄 Syncing generated documentation…"
-	+$(MAKE) -C docs/psym sync
+	+@set -e; for tool in $(DOCS_TOOLS); do $(MAKE) "docs-$$tool-sync"; done
 
-docs-pages-sync: docs-psym-sphinx docs-psym-manpage
-	@mkdir -p docs/pages/sphinx
-	rsync -r --delete docs/psym/_build/sphinx/ docs/pages/sphinx/
-	cp docs/psym/_build/manpage/man6/cbzn.6 docs/pages/cbzn.6
-
-docs-pages:
-	+$(MAKE) -C docs/sphinx SOURCEDIR="$(CURDIR)/docs/pages/sphinx" MANPAGE="$(CURDIR)/docs/pages/cbzn.6" BUILDDIR="$(CURDIR)/_build/pages" html
+docs-%:
+	+@set -e; rest=$*; \
+		tool=$${rest%%-*}; backend=$${rest#*-}; \
+		if [ "$$tool" = "$$backend" ]; then backend=; fi; \
+		if [ ! -f "docs/$$tool/Makefile" ]; then \
+			if [ -n "$$backend" ]; then echo "❌ Unknown docs tool: $$tool" >&2; exit 1; fi; \
+			echo "ℹ️ Skipping $$tool (no Makefile)"; \
+		elif [ -n "$$backend" ]; then \
+			echo "🔧 Building docs/$$tool target $$backend"; \
+			$(MAKE) -C "docs/$$tool" --no-print-directory "$$backend"; \
+		else \
+			echo "🔧 Building docs/$$tool"; \
+			$(MAKE) -C "docs/$$tool" --no-print-directory; \
+		fi
 
 docs-clean: clean-docs
 
@@ -221,4 +218,10 @@ release:
 
 pub-docs: docs-check
 	$(call ensure-github-repo)
-	$(GH) workflow run docs.yml --repo "$(GITHUB_REPO)"
+	@test "$$(git branch --show-current)" = main || { echo 'Publish documentation from main.' >&2; exit 1; }
+	@url=$$(git remote get-url --push "$(REMOTE)") && case "$$url" in \
+	  git@github.com:$(GITHUB_REPO).git|https://github.com/$(GITHUB_REPO).git|https://github.com/$(GITHUB_REPO)) ;; \
+	  *) echo "Documentation remote must point to $(GITHUB_REPO)" >&2; exit 1 ;; \
+	esac
+	@echo "🌐 Publishing documentation tools…"
+	+@set -e; for tool in $(DOCS_TOOLS); do $(MAKE) "docs-$$tool-publish" REMOTE="$(REMOTE)"; done

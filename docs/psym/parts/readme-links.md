@@ -1,5 +1,6 @@
-See the [original cabinet instructions](docs/psym/parts/cabinet_help.md)
-for the arcade controls and scoring, or download the
-[cbzn(6) manpage](https://tracecutter.github.io/cbzn/cbzn.6) for command-line
-reference. For distribution terms, see the
-[license](LICENSE).
+- Docs: [cbzn User Guide](https://tracecutter.github.io/cbzn/)
+- Manpage: [cbzn(6)](https://tracecutter.github.io/cbzn/cbzn.6)
+- GitHub: [tracecutter/cbzn](https://github.com/tracecutter/cbzn)
+- Author: [John Fogelin](https://github.com/tracecutter)
+- [Original cabinet instructions](docs/psym/parts/cabinet_help.md)
+- [License](LICENSE)

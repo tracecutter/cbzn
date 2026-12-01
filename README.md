@@ -24,6 +24,7 @@ and red/cyan anaglyph views.
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [About Cbzn](#about-cbzn)
+- [Links](#links)
 
 </details>
 
@@ -70,12 +71,6 @@ Run `bin/cbzn` for a normal game or `bin/cbzn --help` to see the full
 options and controls. On macOS, run `make anal` and then
 `bin/cbzn-anaglyph --play` to try the red/cyan view.
 
-See the [original cabinet instructions](docs/psym/parts/cabinet_help.md)
-for the arcade controls and scoring, or download the
-[cbzn(6) manpage](https://tracecutter.github.io/cbzn/cbzn.6) for command-line
-reference. For distribution terms, see the
-[license](LICENSE).
-
 ## About cbzn
 
 cbzn is a vector tank game whose implementation descended from the Atari Battlezone game
@@ -90,3 +85,12 @@ and maneuver around obstacles while lining up shots. Free-drive mode lets you ex
 same world without losing a tank to enemy attacks.
 
 All views share the same game simulation and framebuffer.
+
+## Links
+
+- Docs: [cbzn User Guide](https://tracecutter.github.io/cbzn/)
+- Manpage: [cbzn(6)](https://tracecutter.github.io/cbzn/cbzn.6)
+- GitHub: [tracecutter/cbzn](https://github.com/tracecutter/cbzn)
+- Author: [John Fogelin](https://github.com/tracecutter)
+- [Original cabinet instructions](docs/psym/parts/cabinet_help.md)
+- [License](LICENSE)
