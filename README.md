@@ -90,6 +90,9 @@ The optional leading `-T` selects a named target in `cproject.toml`. All
 remaining arguments go directly to the game. Use a leading `--` to pass
 everything through without interpreting `-T`.
 
+Install npkg’s `cfig` and put it on `PATH` before building. You can also
+set `CFIG=/path/to/cfig` when invoking Make.
+
 Install Uncrustify before building (`brew install uncrustify` on macOS).
 Builds check the C and Objective-C source against `.uncrustify.cfg`.
 Use `make check-style` for a standalone check and `make reformat` to

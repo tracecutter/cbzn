@@ -8,7 +8,8 @@ LLVM_BIN := $(shell if command -v brew >/dev/null 2>&1; then brew --prefix llvm 
 UNCRUSTIFY ?= uncrustify
 CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
-REMOTE ?= git@github.com:$(GITHUB_REPO).git
+CFIG ?= cfig
+REMOTE ?= origin
 STYLE_FILES := $(sort $(filter %.c %.h %.m,$(shell find src include tests -type f)))
 LINT_FILES ?= src/audio/audio.c src/audio/engine.c
 INCLUDE_FLAGS = -Iinclude
@@ -24,13 +25,13 @@ help:
 	  'test        Run render, audio, CLI and generated-doc checks' \
 	  'docs        Regenerate README instructions, help and manpage' \
 	  'check-style Verify C and Objective-C formatting with Uncrustify' \
-	  'check       Compare binaries first, then run style, lint and preflight' \
+	  'check       Compare binaries first, then run preflight' \
 	  'check-binary Compare clean builds against BINARY_BASE (default HEAD)' \
 	  'check-lint  Run Clang static analysis on selected C sources' \
 	  'reformat    Apply .uncrustify.cfg in place' \
-	  'preflight   Run tests and build the supported local binaries' \
+	  'preflight   Validate metadata, check style and lint, test and package' \
 	  'dist        Package host binaries with the inherited license notice' \
-	  'release     Preflight, tag and publish the manifest version with binaries' \
+	  'release     Preflight, push main and its version tag, and publish the bundle' \
 	  'pub-docs    Dispatch the GitHub Pages documentation workflow' \
 	  'build       Build the host default or select TARGET=<manifest-target>' \
 	  'terminal    Build the terminal backend' \
@@ -66,24 +67,30 @@ check-lint:
 	$(CLANG_TIDY) $(LINT_FILES) --checks='-*,clang-analyzer-*' --warnings-as-errors='*' -- -std=gnu99 $(INCLUDE_FLAGS)
 
 check: check-binary
-	+$(MAKE) check-style check-lint preflight
+	+$(MAKE) preflight
 
 check-binary:
 	+python3 tests/check_binaries.py "$(BINARY_BASE)" "$(MAKE)"
 
-preflight: init test terminal
-ifeq ($(shell uname -s),Darwin)
-preflight: macos stereo-macos anal
-endif
+preflight: init check-style check-lint test dist
 
 release:
-	@test -n "$(VERSION)" || { echo 'Could not resolve project version' >&2; exit 1; }
-	@git check-ref-format "refs/tags/$(TAG)"
+	@test "$$(git branch --show-current)" = main || { echo 'Release from main' >&2; exit 1; }
 	@test -z "$$(git status --porcelain)" || { echo 'Release requires a clean tree' >&2; exit 1; }
 	@git cat-file -e HEAD:LICENSE
-	$(MAKE) preflight dist
-	git tag -a "$(TAG)" -m "CBZone $(TAG)"
-	git push "$(REMOTE)" "refs/tags/$(TAG)"
+	@command -v "$(GH)" >/dev/null || { echo 'Release requires gh' >&2; exit 1; }
+	@url=$$(git remote get-url --push "$(REMOTE)") && case "$$url" in \
+	  git@github.com:$(GITHUB_REPO).git|https://github.com/$(GITHUB_REPO).git|https://github.com/$(GITHUB_REPO)) ;; \
+	  *) echo "Release remote must point to $(GITHUB_REPO)" >&2; exit 1 ;; \
+	esac
+	@if git show-ref --verify --quiet "refs/tags/$(TAG)"; then \
+	  test "$$(git rev-parse "$(TAG)^{}")" = "$$(git rev-parse HEAD)" || \
+	    { echo "$(TAG) already points to another commit. Bump project.version." >&2; exit 1; }; \
+	fi
+	$(MAKE) preflight
+	@test -z "$$(git status --porcelain)" || { echo 'Preflight changed the working tree' >&2; exit 1; }
+	@git show-ref --verify --quiet "refs/tags/$(TAG)" || git tag -a "$(TAG)" -m "CBZone $(TAG)"
+	git push --atomic "$(REMOTE)" refs/heads/main "refs/tags/$(TAG)"
 	$(GH) release create "$(TAG)" "$(DIST_ARCHIVE)" --repo "$(GITHUB_REPO)" --verify-tag --generate-notes
 
 pub-docs: docs-check
@@ -175,16 +182,19 @@ MAC_FLAGS = $(FB_FLAGS) -DCBZONE_MACOS
 MAC_SRC = $(FRAMEBUFFER_SRC) src/port/macos/cocoa.m
 MAC_LIBS = -framework Cocoa -framework AVFoundation
 
-CFIG_PYTHON ?= $(shell for python in python3 python3.14 python3.13 python3.12 python3.11; do \
-	$$python -c 'import tomllib' >/dev/null 2>&1 && { printf '%s' "$$python"; break; }; done)
-ifeq ($(strip $(CFIG_PYTHON)),)
-$(error cfig requires Python 3.11 or later; set CFIG_PYTHON)
+# These targets do not resolve a build or release configuration.
+ifneq ($(filter-out help clean docs docs-check pub-docs init-gh check-style check-lint reformat init-style,$(or $(MAKECMDGOALS),help)),)
+ifeq ($(shell command -v "$(CFIG)" 2>/dev/null),)
+$(error cfig not found; install the npkg cfig command or set CFIG=/path/to/cfig)
 endif
 
-VERSION := $(shell $(CFIG_PYTHON) tools/cfig.py --version cproject.toml)
+override VERSION := $(shell "$(CFIG)" get project.version)
+ifeq ($(strip $(VERSION)),)
+$(error Could not resolve project version from cproject.toml)
+endif
 override TAG := v$(VERSION)
 
-TARGET_ENTRIES := $(shell $(CFIG_PYTHON) tools/cfig.py cproject.toml)
+TARGET_ENTRIES := $(shell "$(CFIG)" targets)
 ifeq ($(strip $(TARGET_ENTRIES)),)
 $(error No build targets resolved from cproject.toml)
 endif
@@ -243,13 +253,15 @@ macos: _build/macos/native/mono/cbzone
 stereo-macos: _build/macos/native/stereo/cbzone
 anal: _build/macos/native/anaglyph/cbzone
 
-DIST_ARCHIVE = _build/dist/cbzn-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
+DIST_ARCHIVE = _build/dist/$(PROJECT_NAME)-$(VERSION)-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
 DIST_BINARIES := $(addsuffix /cbzone,$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
 
 dist: LICENSE $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
 	@mkdir -p _build/dist
 	tar -czf "$(DIST_ARCHIVE)" LICENSE -C "_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
+
+endif
 
 clean:
 	rm -f cbzone cbzone-terminal cbzone-macos cbzone-stereo-macos cbzone-anal cbzone-render-test *.o

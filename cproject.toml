@@ -19,6 +19,10 @@ classifiers = [
     "Topic :: Graphics :: Stereoscopic Rendering",
 ]
 
+# Commands required in the host development environment.
+[environment]
+requires = ["cfig", "uncrustify"]
+
 [products.cbzone]
 kind = "executable"
 
@@ -40,4 +44,3 @@ linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
 [tool.psym]
 
 [tool.cfig]
-requires-python = ">=3.11"
