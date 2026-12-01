@@ -271,7 +271,11 @@ LOCAL void helpPrint
     {
     helpWidthSet();
     printf("Usage: %s [options]\n\n", programBasenameGet(program));
-#ifdef CBZONE_ANAGLYPH
+#if defined(CBZONE_SDL) && defined(CBZONE_ANAGLYPH)
+    helpParagraphPrint("Backend: Ubuntu SDL3 red/cyan anaglyph (silent)");
+#elif defined(CBZONE_SDL) && defined(CBZONE_STEREO)
+    helpParagraphPrint("Backend: Ubuntu SDL3 side-by-side stereo (silent)");
+#elif defined(CBZONE_ANAGLYPH)
     helpParagraphPrint("Backend: native macOS red/cyan anaglyph stereo window");
 #elif defined(CBZONE_STEREO) && defined(CBZONE_MACOS)
     helpParagraphPrint("Backend: native macOS side-by-side stereo");

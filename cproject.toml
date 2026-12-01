@@ -33,6 +33,8 @@ macos-anaglyph = { platform = "macos", port = "cocoa",    view = "anaglyph" }
 macos-terminal = { platform = "macos", port = "terminal", view = "mono" }
 linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
 linux-sdl      = { platform = "linux", port = "sdl",      view = "mono" }
+linux-sdl-stereo   = { platform = "linux", port = "sdl", view = "stereo" }
+linux-sdl-anaglyph = { platform = "linux", port = "sdl", view = "anaglyph" }
 
 # Reserved for tool configuration. Existing style and lint settings stay in
 # their current files and Make recipes until we define how to consume these.

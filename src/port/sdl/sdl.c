@@ -2,8 +2,9 @@
 
 /*
 DESCRIPTION [[guide.ports.sdl]]
-SDL presents the mono framebuffer in a resizable window. Held keys drive
-the tank treads, and losing window focus returns the controls to neutral.
+SDL presents mono, left/right side-by-side stereo, and red/cyan anaglyph
+in a resizable window. Held keys drive the tank treads, and losing window
+focus returns the controls to neutral.
 */
 
 #include "private/port/presentation.h"
@@ -15,13 +16,27 @@ the tank treads, and losing window focus returns the controls to neutral.
 
 IMPORT int paused;
 
+/* output geometry */
+
+#if defined(CBZONE_STEREO) && !defined(CBZONE_ANAGLYPH)
+#define SDL_FRAME_WIDTH (2 * CB_FB_WIDTH)
+#define SDL_WINDOW_WIDTH (6 * CB_FB_WIDTH / 5)
+#define SDL_WINDOW_HEIGHT (3 * CB_FB_HEIGHT / 5)
+#else
+#define SDL_FRAME_WIDTH CB_FB_WIDTH
+#define SDL_WINDOW_WIDTH CB_FB_WIDTH
+#define SDL_WINDOW_HEIGHT CB_FB_HEIGHT
+#endif
+
 /* locals */
 
 LOCAL SDL_Window *pWindow;
 LOCAL SDL_Renderer *pRenderer;
 LOCAL SDL_Texture *pTexture;
-LOCAL uint32_t pixels[CB_FB_HEIGHT][CB_FB_WIDTH];
+LOCAL uint32_t pixels[CB_FB_HEIGHT][SDL_FRAME_WIDTH];
+#ifndef CBZONE_ANAGLYPH
 LOCAL uint32_t palette[UINT8_MAX + 1];
+#endif
 LOCAL bool leftForward, leftReverse, rightForward, rightReverse;
 LOCAL bool quitRequested;
 LOCAL char keyQueue[32];
@@ -151,7 +166,7 @@ LOCAL void sdlEventHandle
 
 /*******************************************************************************
 *
-* cb_backend_start - initialize the SDL mono window and texture
+* cb_backend_start - initialize the SDL window and texture
 *
 * RETURNS: TRUE on success, otherwise FALSE.
 */
@@ -161,21 +176,23 @@ int cb_backend_start
     void
     )
     {
+#ifndef CBZONE_ANAGLYPH
     static const uint32_t rgb[MAX_COLORS] = {
         0x000000, 0x55ddff, 0x55ddff, 0x55ddff, 0x55ddff, 0xffffff, 0x888888,
         0xdddddd, 0xff3333, 0xff3333, 0xff3333, 0x33dd55, 0x33dd55, 0x33dd55,
         0xff3333, 0xdd55ff, 0xffff33, 0xffff33, 0xffff33
         };
+#endif
 
     if (SDL_Init(SDL_INIT_VIDEO) &&
-        SDL_CreateWindowAndRenderer("CBZN", CB_FB_WIDTH, CB_FB_HEIGHT,
+        SDL_CreateWindowAndRenderer("cbzn", SDL_WINDOW_WIDTH, SDL_WINDOW_HEIGHT,
                                     SDL_WINDOW_RESIZABLE, &pWindow, &pRenderer) &&
-        SDL_SetRenderLogicalPresentation(pRenderer, CB_FB_WIDTH, CB_FB_HEIGHT,
+        SDL_SetRenderLogicalPresentation(pRenderer, SDL_FRAME_WIDTH, CB_FB_HEIGHT,
                                          SDL_LOGICAL_PRESENTATION_LETTERBOX))
         {
         pTexture = SDL_CreateTexture(pRenderer, SDL_PIXELFORMAT_ARGB8888,
                                      SDL_TEXTUREACCESS_STREAMING,
-                                     CB_FB_WIDTH, CB_FB_HEIGHT);
+                                     SDL_FRAME_WIDTH, CB_FB_HEIGHT);
         if (pTexture && SDL_SetTextureScaleMode(pTexture, SDL_SCALEMODE_NEAREST))
             {
             if (atexit(sdlStop) != 0)
@@ -184,9 +201,11 @@ int cb_backend_start
                 sdlStop();
                 return FALSE;
                 }
+#ifndef CBZONE_ANAGLYPH
             palette[0] = 0xff000000u | rgb[COLOR_BG];
             for (unsigned int i = 1; i < NELEMENTS(palette); ++i)
                 palette[i] = 0xff000000u | rgb[(i - 1) % MAX_COLORS];
+#endif
             return TRUE;
             }
         }
@@ -211,20 +230,65 @@ CbFrameStyle cb_backend_frame_style
     return CB_FRAME_VECTOR;
     }
 
+#ifdef CBZONE_ANAGLYPH
 /*******************************************************************************
 *
-* cb_backend_present - display the indexed framebuffer in the SDL window
+* anaglyphFringe - compute the soft edge intensity of an anaglyph pixel
+*
+* RETURNS: The fringe intensity, or zero for a background pixel.
 */
 
-void cb_backend_present
+LOCAL unsigned int anaglyphFringe
     (
-    const CbFramebuffer *pFb   /* framebuffer to present */
+    uint8_t pixel,             /* encoded framebuffer pixel */
+    int y                      /* framebuffer row */
     )
     {
-    for (int y = 0; y < CB_FB_HEIGHT; ++y)
-        for (int x = 0; x < CB_FB_WIDTH; ++x)
-            pixels[y][x] = palette[pFb->pixels[y][x]];
+    if (!pixel)
+        return 0;
+    return (y >= 450 || (pixel & CB_FB_ANAGLYPH_NEAR)) ? 192 : 96;
+    }
 
+/*******************************************************************************
+*
+* anaglyphCoverage - compute coverage at one eye's pixel
+*
+* RETURNS: The pixel coverage from 0 to 255.
+*/
+
+LOCAL unsigned int anaglyphCoverage
+    (
+    const CbFramebuffer *pEye, /* eye framebuffer */
+    int x,                     /* pixel x coordinate */
+    int y                      /* pixel y coordinate */
+    )
+    {
+    unsigned int fringe = 0;
+    if (pEye->pixels[y][x])
+        return 255;
+    if (x > 0)
+        fringe = SDL_max(fringe, anaglyphFringe(pEye->pixels[y][x - 1], y));
+    if (x + 1 < CB_FB_WIDTH)
+        fringe = SDL_max(fringe, anaglyphFringe(pEye->pixels[y][x + 1], y));
+    if (y > 0)
+        fringe = SDL_max(fringe, anaglyphFringe(pEye->pixels[y - 1][x], y - 1));
+    if (y + 1 < CB_FB_HEIGHT)
+        fringe = SDL_max(fringe, anaglyphFringe(pEye->pixels[y + 1][x], y + 1));
+    return fringe;
+    }
+
+#endif
+
+/*******************************************************************************
+*
+* framePresent - upload the composed pixels and present them in the window
+*/
+
+LOCAL void framePresent
+    (
+    void
+    )
+    {
     if (!SDL_UpdateTexture(pTexture, NULL, pixels, sizeof(pixels[0])) ||
         !SDL_RenderClear(pRenderer) ||
         !SDL_RenderTexture(pRenderer, pTexture, NULL, NULL) ||
@@ -233,6 +297,55 @@ void cb_backend_present
         fprintf(stderr, "Unable to present SDL frame: %s\n", SDL_GetError());
         exit(EXIT_FAILURE);
         }
+    }
+
+#ifdef CBZONE_STEREO
+/*******************************************************************************
+*
+* cb_backend_present_stereo - compose and display the two eye buffers
+*/
+
+void cb_backend_present_stereo
+    (
+    const CbFramebuffer *pFbLeft, /* left eye */
+    const CbFramebuffer *pFbRight /* right eye */
+    )
+    {
+    for (int y = 0; y < CB_FB_HEIGHT; ++y)
+        for (int x = 0; x < CB_FB_WIDTH; ++x)
+            {
+#ifdef CBZONE_ANAGLYPH
+            unsigned int red = anaglyphCoverage(pFbLeft, x, y);
+            unsigned int cyan = anaglyphCoverage(pFbRight, x, y);
+            unsigned int green = (cyan * 0xc0 + 127) / 255;
+            pixels[y][x] = 0xff000000u | (red << 16) | (green << 8) | cyan;
+#else
+            pixels[y][x] = palette[pFbLeft->pixels[y][x]];
+            pixels[y][CB_FB_WIDTH + x] = palette[pFbRight->pixels[y][x]];
+#endif
+            }
+    framePresent();
+    }
+#endif
+
+/*******************************************************************************
+*
+* cb_backend_present - display a single framebuffer in the SDL window
+*/
+
+void cb_backend_present
+    (
+    const CbFramebuffer *pFb   /* framebuffer to present */
+    )
+    {
+#ifdef CBZONE_STEREO
+    cb_backend_present_stereo(pFb, pFb);
+#else
+    for (int y = 0; y < CB_FB_HEIGHT; ++y)
+        for (int x = 0; x < CB_FB_WIDTH; ++x)
+            pixels[y][x] = palette[pFb->pixels[y][x]];
+    framePresent();
+#endif
     }
 
 /*******************************************************************************
@@ -286,7 +399,7 @@ void cb_backend_set_position
 
 /*******************************************************************************
 *
-* cb_backend_audio_event - accept a sound event in the silent mono port
+* cb_backend_audio_event - accept a sound event in the silent windowed port
 */
 
 void cb_backend_audio_event
@@ -301,7 +414,7 @@ void cb_backend_audio_event
 
 /*******************************************************************************
 *
-* cb_backend_audio_set - accept a sound control in the silent mono port
+* cb_backend_audio_set - accept a sound control in the silent windowed port
 */
 
 void cb_backend_audio_set

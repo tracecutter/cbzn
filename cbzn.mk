@@ -36,7 +36,8 @@ WARNINGS               := -Wall -Wextra -Wpedantic -Wno-missing-braces -Wno-over
 help-project:
 	@echo 'build       Build the host default or select TARGET=<manifest-target>'
 	@echo 'terminal    Build the terminal backend'
-	@echo 'build TARGET=linux-sdl  Build the optional Ubuntu SDL window'
+	@echo 'build TARGET=linux-sdl  Build the optional Ubuntu SDL mono window'
+	@echo 'build TARGET=linux-sdl-stereo or linux-sdl-anaglyph  Select an SDL stereo view'
 	@echo 'macos       Build the native macOS backend'
 	@echo 'stereo-macos Build the parallel stereo backend'
 	@echo 'anal        Build the red/cyan anaglyph backend'
@@ -44,7 +45,7 @@ help-project:
 
 clean-build:
 	rm -f $(PROJECT_NAME) $(PROJECT_NAME)-terminal $(PROJECT_NAME)-macos $(PROJECT_NAME)-stereo-macos $(PROJECT_NAME)-anal $(PROJECT_NAME)-render-test *.o
-	@for link in bin/$(PROJECT_NAME) bin/$(PROJECT_NAME)-mono bin/$(PROJECT_NAME)-stereo bin/$(PROJECT_NAME)-anaglyph bin/$(PROJECT_NAME)-terminal bin/$(PROJECT_NAME)-sdl; do \
+	@for link in bin/$(PROJECT_NAME) bin/$(PROJECT_NAME)-mono bin/$(PROJECT_NAME)-stereo bin/$(PROJECT_NAME)-anaglyph bin/$(PROJECT_NAME)-terminal bin/$(PROJECT_NAME)-sdl bin/$(PROJECT_NAME)-sdl-stereo bin/$(PROJECT_NAME)-sdl-anaglyph; do \
 		if [ -L "$$link" ]; then unlink "$$link" || exit; fi; \
 	done
 	rm -rf _build docs/_build build-macos build-stereo-macos build-anal-macos build-stereo-test
@@ -117,7 +118,7 @@ TARGET_CONFIGS         := $(foreach entry,$(TARGET_ENTRIES),$(call target_config
 TERMINAL_TARGETS       := $(filter macos/terminal/mono linux/terminal/mono,$(TARGET_CONFIGS))
 COCOA_VIEWS            := mono stereo anaglyph
 COCOA_CONFIGS          := $(filter $(addprefix macos/cocoa/,$(COCOA_VIEWS)),$(TARGET_CONFIGS))
-SDL_CONFIGS            := $(filter linux/sdl/mono,$(TARGET_CONFIGS))
+SDL_CONFIGS            := $(filter $(addprefix linux/sdl/,mono stereo anaglyph),$(TARGET_CONFIGS))
 UNHANDLED_TARGETS      := $(filter-out $(COCOA_CONFIGS) $(TERMINAL_TARGETS) $(SDL_CONFIGS),$(TARGET_CONFIGS))
 ifneq ($(strip $(UNHANDLED_TARGETS)),)
 $(error No Make recipe for manifest configuration(s): $(UNHANDLED_TARGETS))
@@ -131,7 +132,7 @@ SUPPORTED_BUILDS       := $(filter-out $(SDL_CONFIGS),$(SUPPORTED_BUILDS))
 endif
 HOST_BUILDS            := $(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))
 DEFAULT_HOST_BUILD     := $(firstword $(HOST_BUILDS))
-variant_name = $(if $(findstring /terminal/,$(1)),terminal,$(if $(findstring /sdl/,$(1)),sdl,$(notdir $(1))))
+variant_name = $(if $(findstring /terminal/,$(1)),terminal,$(if $(findstring /sdl/,$(1)),sdl$(if $(filter-out mono,$(notdir $(1))),-$(notdir $(1))),$(notdir $(1))))
 
 # Local launch names expose only host builds. The first declared host
 # target controls the default, irrespective of which variants build later.
@@ -153,7 +154,7 @@ ifeq ($(HOST_PLATFORM),linux)
 check-sdl:
 	@$(PKG_CONFIG) --exists sdl3 || { echo 'Install libsdl3-dev and pkg-config to build linux-sdl.' >&2; exit 1; }
 
-$(foreach target,$(SDL_CONFIGS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_SDL $$(SDL_CFLAGS),$(SDL_SRC),$(GCC),$$(SDL_LIBS))))
+$(foreach target,$(SDL_CONFIGS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_SDL $(VIEW_FLAGS_$(notdir $(target))) $$(SDL_CFLAGS),$(SDL_SRC),$(GCC),$$(SDL_LIBS))))
 $(addprefix _build/,$(addsuffix /obj/port/sdl/sdl.o,$(SDL_CONFIGS))): | check-sdl
 endif
 
