@@ -1,0 +1,52 @@
+.\" csym :: documentation rendered from source.
+.TH cbzn 6 "December 2026" "cbzn 0.2.5" "Games Manual"
+.SH NAME
+cbzn \- Battlezone Tank Combat Game
+.SH SYNOPSIS
+.B cbzn
+[options]
+.SH DESCRIPTION
+cbzn is a port of Atari\(cqs 1980 vector tank game Battlezone.
+Drive a tank, use your radar to find enemies, and maneuver around obstacles to line up shots.
+.SH OPTIONS AND CONTROLS
+.nf
+\&Usage: cbzn\-terminal [options]
+\&
+\&Backend: interactive UTF\-8 terminal using Unicode Braille graphics
+\&
+\&A terminal size of 120 by 42 cells or larger is recommended.
+\&
+\&Options:
+\&  \-\-original        Use Atari\-style encounter progression (default)
+\&  \-p, \-\-play        Free\-drive: enemies attack but cannot kill you
+\&  \-\-benchmark N     Report frame timing after 1 to 10000 frames (implies \-\-play)
+\&  \-\-blocks N        Number of battlefield obstacles (default 8)
+\&  \-\-tanks N         Maximum tanks; selects the custom scheduler
+\&  \-\-missiles N      Maximum missiles; selects the custom scheduler
+\&  \-\-landers N       Maximum landers; selects the custom scheduler
+\&  \-\-salvos N        Player salvo slots (default: enemy maximum)
+\&  \-\-coptersonly     Helicopter practice; selects the custom scheduler
+\&  \-\-delay N         Simulation delay from 0 to 10 (default 5)
+\&  \-q, \-\-quiet       Disable game audio
+\&  \-\-scores          Print the high\-score table
+\&  \-V, \-\-version     Print the historical CBZone version
+\&  \-h, \-\-help        Print this help and exit
+\&
+\&Controls:
+\&  R/F               Left tread forward/reverse
+\&  O/K               Right tread forward/reverse
+\&  Arrow keys        Move the proportional virtual joystick
+\&  H/J/L             Move joystick left/down/right (arrow alternatives)
+\&  Ctrl\-L            Redraw the terminal
+\&  Space             Fire
+\&  X                 Centre controls and stop
+\&  G                 Toggle steering sensitivity
+\&  P                 Pause or resume
+\&  Q                 Quit
+.fi
+.SH AUTHOR
+John Fogelin
+.SH COPYRIGHT
+Original Copyright Notice: This program is freely distributable on a nonprofit basis as long as this notice is maintained on all copies.
+Inclusion of any program code or derivative thereof for commercial purposes is expressly forbidden.
+December 10, 1990.

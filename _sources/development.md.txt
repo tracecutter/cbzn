@@ -1,0 +1,90 @@
+# Development
+
+## Rendering regression smoke test
+
+Run `make test` before and after rendering changes. It performs a deterministic
+headless 300-frame game run, including movement and firing, and compares four
+framebuffer checkpoints with the checked-in baseline. This first-stage harness
+is intentionally small. A failure identifies the affected frame and whether
+drawn pixels, semantic text, cabinet-frame geometry, or tanks-remaining state
+changed. It also rejects a deliberately coarse, noticeable slowdown when the
+headless 300-frame run exceeds two seconds. It does not yet generate image
+diffs or detailed performance diagnostics.
+
+## Build and style checks
+
+Run `make check-style` to verify Uncrustify formatting and `make reformat`
+to apply it. `make check-lint` runs the Clang static analysis checks.
+Run `make preflight` for tests, the host builds, and release packaging.
+
+## Frame timing
+
+Run the macOS native mono executable or the Linux SDL mono executable with
+`--benchmark 300`. The run uses free-drive and a fixed seed, skips 60
+warm-up frames, then prints median and p95 in milliseconds and exits.
+Use the same window size and options on both systems and leave the
+controls untouched. The frame total includes the normal pacing sleep.
+Presentation measures the time spent in the backend call. Measuring
+input-to-screen latency requires an external observation of the display.
+
+## Backlog
+
+1. **Diagnose the intermittent saucer freeze.** The world and input froze
+   twice while firing at or hitting a saucer, and audio kept playing.
+   Similar freezes predate the code cleanup. The isolated saucer audio test
+   passes, and no sample of a frozen process has been captured. Make the
+   encounter repeatable, compare runs with audio enabled and disabled, and
+   sample the live macOS process during a freeze before changing the mixer
+   or game loop. Audio starving the game thread remains a hypothesis.
+
+2. **Test the Ubuntu release binaries on a desktop.** Download the
+   published bundle for each architecture and check playback and controls.
+   Both architectures passed the packaged smoke tests on GitHub Actions.
+
+3. **Complete source and research attribution.** Before the next public
+   release, record video titles, creators, URLs, and relevant timestamps.
+   Identify the schematic sheets and revisions, source repositories and
+   revisions, relevant files, and applicable notices. Explain how each
+   source informed cbzn and distinguish Atari material, earlier ports,
+   and original contributions.
+
+4. **Play-test the Ubuntu SDL window on a desktop.** Check held controls
+   and resizing during gameplay. Check eye order and perceived depth in
+   side-by-side and anaglyph. Check SDL audio timing and stereo balance.
+   Run the macOS binary gate after each port batch.
+
+5. **Triage `reference/`.** Inventory the local research material, group
+   useful files by purpose, and record provenance for sources worth
+   citing. Review duplicates and obsolete captures before removing anything.
+
+6. **Compare frame pacing on macOS and Rocky Raccoon.** Run `--benchmark 300`
+   with the native mono and SDL mono builds at similar window sizes. Keep
+   audio enabled and leave controls untouched. Record median and p95 for
+   input/update, draw/late update, presentation, and the paced frame.
+   Record renderer settings and repeat before changing pacing or graphics.
+
+## Historical notes
+
+## Bugs/Features
+
+Tanks still pass through each other. Missiles/copters don't collide with one another
+unless below 80 ft. Consider these features for now.
+
+## Enhancement Ideas
+
+- Convert the graphics routines to general purpose routines... The graphics are either
+multiline(segments) or polyline(connected). Polyline lines can either be open or closed.
+This could all be done in a single routine with the number of mlines and plines passed
+in...maybe too much bookkeeping involved.
+
+- Have the ability to have both tanks and missiles on the screen at the same time. Never
+bothered to do it, for I initially thought it would be unplayable. Not so sure now.
+
+- Make this multiplayer...two basic approaches. The first is one program controlling two
+displays. The second is running on different machines, passing the necessary objects
+back/forth. Since you wouldn't need to pass graphics information, this is not a lot of
+information to update. Instead of a call to move<enemy> you would get back the changes
+made by your opponent.
+
+- If you make any interesting changes, please send them to me and I'll incorporate them
+into the next release.
