@@ -1,0 +1,55 @@
+name: Ubuntu bundles
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_bundles:
+        description: Upload bundles to Actions artifact storage
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-26.04
+            arch: x86_64
+          - runner: ubuntu-26.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc libc6-dev make python3 pkg-config libsdl3-dev
+      - name: Build, test, and package
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          make -j2 preflight DIST_WITH_SDL=1
+      - name: Smoke-test the packaged views
+        run: |
+          bundle=$(mktemp -d)
+          tar -xzf _build/dist/*-linux-${{ matrix.arch }}.tar.gz -C "$bundle"
+          test -s "$bundle/LICENSE"
+          python3 tests/terminal_play_smoke.py "$bundle/terminal/mono/cbzn"
+          for view in mono stereo anaglyph; do
+            SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dummy \
+              "$bundle/native/$view/cbzn" --benchmark 1 --delay 1 2>"$bundle/benchmark.log"
+            grep -F 'Frame timing (1 frames' "$bundle/benchmark.log"
+          done
+      - name: Save the validated bundle
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-26.04-${{ matrix.arch }}
+          path: _build/dist/*-linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7

@@ -194,14 +194,20 @@ stereo-macos: $(if $(filter macos,$(HOST_PLATFORM)),bin/$(PROJECT_NAME)-stereo,_
 anal: $(if $(filter macos,$(HOST_PLATFORM)),bin/$(PROJECT_NAME)-anaglyph,_build/macos/native/anaglyph/$(PROJECT_NAME))
 
 DIST_ARCHIVE           := _build/dist/$(PROJECT_NAME)-$(VERSION)-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
-DIST_BINARIES          := $(addsuffix /$(PROJECT_NAME),$(patsubst $(HOST_PLATFORM)/%,%,$(filter-out $(SDL_CONFIGS),$(HOST_BUILDS))))
+DIST_WITH_SDL          ?= 0
+DIST_CONFIGS           := $(filter-out $(SDL_CONFIGS),$(HOST_BUILDS))
+ifeq ($(HOST_PLATFORM)/$(DIST_WITH_SDL),linux/1)
+DIST_CONFIGS           := $(HOST_BUILDS)
+DIST_TAR_FLAGS         := --transform='s,^sdl/,native/,'
+endif
+DIST_BINARIES          := $(addsuffix /$(PROJECT_NAME),$(patsubst $(HOST_PLATFORM)/%,%,$(DIST_CONFIGS)))
 DIST_MACOS_GUIDE       := $(if $(filter macos,$(HOST_PLATFORM)),docs/release/macos/GETTING-STARTED.md)
 
 dist-project: LICENSE CHANGELOG.md $(DIST_MACOS_GUIDE) $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
 	@echo "📦 Packaging $(PROJECT_NAME) $(VERSION)…"
 	@mkdir -p _build/dist
-	tar -czf "$(DIST_ARCHIVE)" LICENSE CHANGELOG.md \
+	tar $(DIST_TAR_FLAGS) -czf "$(DIST_ARCHIVE)" LICENSE CHANGELOG.md \
 		$(if $(DIST_MACOS_GUIDE),-C "$(CURDIR)/$(dir $(DIST_MACOS_GUIDE))" $(notdir $(DIST_MACOS_GUIDE))) \
 		-C "$(CURDIR)/_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
 	@echo "✅ Bundle ready: $(DIST_ARCHIVE)"
