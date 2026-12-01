@@ -41,7 +41,7 @@ help:
 	@echo 'init-git    Initialize local Git on main and make the first commit'
 	@echo 'init-git-sanitize  Keep main and its history, remove other local branches, tags, and origin'
 	@echo 'init-git-fork      Run init-git-sanitize on a prototype fork'
-	@echo 'init-gh     Create or verify the private GitHub repository'
+	@echo 'init-gh     Create or verify the GitHub repository and seed gh-pages'
 	@echo 'test        Run render, audio, CLI and generated-doc checks'
 	@echo 'docs        Compile psym docs and render the Sphinx User Guide'
 	@echo 'docs-sync   Copy the generated README to the repository root'
@@ -96,11 +96,31 @@ init-git-fork: init-git-sanitize
 
 init-gh:
 	$(call ensure-github-repo)
+	@command -v "$(GH)" >/dev/null || { echo 'Install the GitHub CLI (gh) first.' >&2; exit 1; }
 	@if ! $(GH) repo view "$(GITHUB_REPO)" --json nameWithOwner >/dev/null 2>&1; then \
 	  $(GH) repo create "$(GITHUB_REPO)" --private || exit 1; \
 	fi
-	@$(GH) repo view "$(GITHUB_REPO)" --json visibility,viewerPermission,url \
-	  --jq 'if .visibility == "PRIVATE" and (.viewerPermission == "ADMIN" or .viewerPermission == "MAINTAIN" or .viewerPermission == "WRITE") then .url else error("Expected a private repository with write access") end'
+	@set -eu; \
+		remote_url=$$($(GH) repo view "$(GITHUB_REPO)" --json viewerPermission,sshUrl \
+			--jq 'if (.viewerPermission == "ADMIN" or .viewerPermission == "MAINTAIN" or .viewerPermission == "WRITE") then .sshUrl else error("Expected a repository with write access") end'); \
+		test -n "$$remote_url"; \
+		ref=refs/heads/gh-pages; \
+		remote_tip=$$(git ls-remote "$$remote_url" "$$ref"); \
+		if [ -n "$$remote_tip" ]; then \
+			echo "ℹ️ gh-pages already exists; leaving it in place."; \
+		else \
+			echo "🌐 Initializing gh-pages…"; \
+			tmp=$$(mktemp -d); \
+			trap 'rm -rf "$$tmp"' EXIT; \
+			echo '<!doctype html><meta charset="utf-8"><title>Documentation</title><p>Documentation branch initialized.</p>' > "$$tmp/index.html"; \
+			touch "$$tmp/.nojekyll"; \
+			git -C "$$tmp" init -q -b gh-pages; \
+			git -C "$$tmp" add -- index.html .nojekyll; \
+			git -C "$$tmp" commit -qm "Initialize gh-pages"; \
+			git -C "$$tmp" push --force-with-lease="$$ref:" "$$remote_url" "$$ref:$$ref"; \
+		fi; \
+		echo "✅ GitHub project ready."; \
+		echo "ℹ️ To enable Pages, select Deploy from a branch → gh-pages → / (root) in Settings → Pages."
 
 init-style:
 	@command -v "$(UNCRUSTIFY)" >/dev/null || { echo "Missing Uncrustify. Install uncrustify or set UNCRUSTIFY." >&2; exit 1; }
