@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Build Ubuntu 26.04 bundles for x86-64 and ARM64 with terminal, windowed
+  mono, side-by-side stereo, and red/cyan anaglyph. The Ubuntu windowed
+  executables require the SDL3 runtime package, `libsdl3-0`.
+
 ## 0.2.4
 
 - Added side-by-side stereo and red/cyan anaglyph views for Ubuntu SDL.

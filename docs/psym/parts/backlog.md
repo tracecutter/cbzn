@@ -8,11 +8,10 @@
    sample the live macOS process during a freeze before changing the mixer
    or game loop. Audio starving the game thread remains a hypothesis.
 
-2. **Prepare the Linux terminal bundle for the next release.** Ubuntu 26.04
-   arm64 passed preflight and a packaged gameplay smoke test locally.
-   GitHub Actions also passed preflight, packaging, and the terminal
-   play smoke on native Ubuntu x86-64. Do a manual controls pass and
-   publish the validated bundle with the next release.
+2. **Validate the Ubuntu release bundles on GitHub Actions.** Check the
+   x86-64 and ARM64 packages and attach them to the next release.
+   The workflow builds and tests on every run. Uploads to Actions storage
+   require an explicit manual run with the upload option enabled.
 
 3. **Complete source and research attribution.** Before the next public
    release, record video titles, creators, URLs, and relevant timestamps.

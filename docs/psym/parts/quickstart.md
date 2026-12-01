@@ -1,20 +1,14 @@
-Open [GitHub Releases](https://github.com/tracecutter/cbzn/releases) and
-download the `.tar.gz` binary bundle matching your operating system and
-CPU. Extract it, then open a terminal in the extracted directory. A
-matching bundle is ready to run without compiling.
+Download a `.tar.gz` bundle for your operating system and CPU from
+[GitHub Releases](https://github.com/tracecutter/cbzn/releases). Extract it
+and open a terminal in the extracted directory.
 
-On macOS, start with the native mono view:
+| View | Run from the extracted directory |
+| --- | --- |
+| Terminal | `./terminal/mono/cbzn --play` |
+| Windowed mono | `./native/mono/cbzn --play` |
+| Side-by-side stereo | `./native/stereo/cbzn --play` |
+| Red/cyan anaglyph | `./native/anaglyph/cbzn --play` |
 
-```sh
-./native/mono/cbzn --play
-```
-
-The macOS bundle also includes `./native/stereo/cbzn`,
-`./native/anaglyph/cbzn`, and `./terminal/mono/cbzn`. If the release
-offers a Linux bundle for your CPU, start its terminal view with:
-
-```sh
-./terminal/mono/cbzn --play
-```
-
-If there is no bundle for your system, use the build instructions below.
+For the windowed views on Ubuntu 26.04, install the SDL runtime with
+`sudo apt install libsdl3-0`. If your bundle lacks a view, or if you use
+another Linux distribution, see **Build from source** below.

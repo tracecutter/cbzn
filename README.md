@@ -16,6 +16,8 @@ shots.
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-noncommercial-lightgrey" alt="License: noncommercial"></a>
 </p>
 
+![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
+
 <details>
 <summary><strong>Table of Contents</strong></summary>
 
@@ -29,26 +31,20 @@ shots.
 
 ## Quick start
 
-Open [GitHub Releases](https://github.com/tracecutter/cbzn/releases) and
-download the `.tar.gz` binary bundle matching your operating system and
-CPU. Extract it, then open a terminal in the extracted directory. A
-matching bundle is ready to run without compiling.
+Download a `.tar.gz` bundle for your operating system and CPU from
+[GitHub Releases](https://github.com/tracecutter/cbzn/releases). Extract it
+and open a terminal in the extracted directory.
 
-On macOS, start with the native mono view:
+| View | Run from the extracted directory |
+| --- | --- |
+| Terminal | `./terminal/mono/cbzn --play` |
+| Windowed mono | `./native/mono/cbzn --play` |
+| Side-by-side stereo | `./native/stereo/cbzn --play` |
+| Red/cyan anaglyph | `./native/anaglyph/cbzn --play` |
 
-```sh
-./native/mono/cbzn --play
-```
-
-The macOS bundle also includes `./native/stereo/cbzn`,
-`./native/anaglyph/cbzn`, and `./terminal/mono/cbzn`. If the release
-offers a Linux bundle for your CPU, start its terminal view with:
-
-```sh
-./terminal/mono/cbzn --play
-```
-
-If there is no bundle for your system, use the build instructions below.
+For the windowed views on Ubuntu 26.04, install the SDL runtime with
+`sudo apt install libsdl3-0`. If your bundle lacks a view, or if you use
+another Linux distribution, see **Build from source** below.
 
 ## Build from source
 
@@ -99,8 +95,8 @@ bin/cbzn-sdl-anaglyph --play
 
 Side-by-side puts the left eye on the left and preserves each eye's aspect
 ratio as the window resizes. Anaglyph uses red over the left eye and cyan
-over the right. The SDL views are source builds with stereo audio.
-The default Linux build and binary bundle use the terminal.
+over the right. The SDL views include stereo audio. The default Linux source build
+opens in the terminal.
 
 For development, npkg's `cfig` can inspect project metadata and build targets,
 and `psym` regenerates the documentation. Both are optional for building and
@@ -132,8 +128,6 @@ and maneuver around obstacles while lining up shots. Free-drive mode lets you ex
 same world without losing a tank to enemy attacks.
 
 All views share the same game simulation and framebuffer.
-
-![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
 
 ## Links
 

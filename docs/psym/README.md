@@ -21,9 +21,18 @@ directory. The Sphinx build reads the guide projection from
 `_build/sphinx/` and writes HTML to `docs/sphinx/_build/html/`. The audio
 DOT particle is copied into the projection for Sphinx to render.
 
-`make docs` builds all three outputs. Sphinx HTML requires Sphinx,
-MyST-Parser, and Graphviz. `make docs-sync` promotes a generated README
-after the repository README has been adopted as a generated file.
+`make docs` builds all three outputs. Install the Sphinx dependencies in
+the same Python environment you use to run psym:
+
+```sh
+python -m pip install sphinx myst-parser furo
+```
+
+Keep that environment active so Make can find `psym` and `sphinx-build`.
+The guide also needs Graphviz's `dot` on PATH. If Sphinx lives in another
+environment, pass its executable path with `make docs-sphinx SPHINXBUILD=/path/to/sphinx-build`.
+`make docs-sync` promotes a generated README after the repository README
+has been adopted as a generated file.
 
 Use `make docs-sphinx` to preview the User Guide and manpage locally.
 From `main`, `make pub-docs` rebuilds both with psym and publishes the Sphinx
