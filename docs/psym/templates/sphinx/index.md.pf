@@ -2,6 +2,10 @@
 
 {{ code.meta.brief }}
 
+<img src="_static/native-mono-gameplay.png" alt="cbzn native mono gameplay with an enemy tank and radar">
+
+<p><a href="cbzn.6">Download the cbzn(6) manpage</a>.</p>
+
 ```{toctree}
 :caption: Contents
 :maxdepth: 2

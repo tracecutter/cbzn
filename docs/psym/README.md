@@ -24,3 +24,10 @@ DOT particle is copied into the projection for Sphinx to render.
 `make docs` builds all three outputs. Sphinx HTML requires Sphinx,
 MyST-Parser, and Graphviz. `make docs-sync` promotes a generated README
 after the repository README has been adopted as a generated file.
+
+For GitHub Pages, run `make docs-pages-sync` and review the generated Sphinx
+sources and manpage under `docs/pages/`. Commit them with the source changes.
+`make docs-pages` builds a preview at `_build/pages/html/index.html` using the
+saved outputs. The Pages workflow runs the same build from the pushed commit
+when dispatched by `make pub-docs`. It needs Sphinx, MyST, Furo, and Graphviz
+but can build without psym or the game executable.

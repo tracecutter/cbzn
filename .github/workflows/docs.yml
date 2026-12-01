@@ -20,18 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Build documentation site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation tools
         run: |
-          make docs-check
-          make docs-legacy
           sudo apt-get update
-          sudo apt-get install -y pandoc
-          mkdir site
-          cp docs/_build/man/cbzn.6 site/
-          printf '<p><a href="cbzn.6">Download the CBZN manpage</a></p>\n' > /tmp/cbzn-man-link.html
-          pandoc --standalone --metadata title=CBZN --include-after-body=/tmp/cbzn-man-link.html README.md -o site/index.html
+          sudo apt-get install -y graphviz
+          python -m pip install sphinx==8.2.3 myst-parser==4.0.1 furo==2025.12.19
+      - name: Build the Furo User Guide
+        run: make docs-pages
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _build/pages/html
       - uses: actions/deploy-pages@v4
         id: deploy

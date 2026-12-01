@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- GitHub Pages now publishes the Furo User Guide, including gameplay imagery
+  and the audio pipeline diagram, alongside the psym-generated manpage.
+- The README links to the hosted User Guide and manpage.
+
 ## 0.2.0
 
 - The port now launches as `cbzn`. Source builds expose host variants under

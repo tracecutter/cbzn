@@ -4,7 +4,7 @@
         check check-binary check-style check-lint reformat \
         test \
         docs docs-check docs-sync docs-legacy docs-psym docs-sphinx docs-psym-readme docs-psym-manpage docs-psym-sphinx manpath \
-        docs-csym-readme docs-csym-manpage docs-csym-sphinx \
+        docs-csym-readme docs-csym-manpage docs-csym-sphinx docs-pages docs-pages-sync \
         preflight dist release pub-docs
 
 .DEFAULT_GOAL := refresh
@@ -45,6 +45,8 @@ help:
 	@echo 'test        Run render, audio, CLI and generated-doc checks'
 	@echo 'docs        Compile psym docs and render the Sphinx User Guide'
 	@echo 'docs-sync   Copy the generated README to the repository root'
+	@echo 'docs-pages-sync  Refresh the psym outputs used to publish Pages'
+	@echo 'docs-pages  Build the Pages site from the saved psym outputs'
 	@echo 'manpath     Print the export for locally built manpages'
 	@echo 'docs-psym   Compile the README and manpage'
 	@echo 'docs-sphinx Compile the guide source and render HTML'
@@ -151,7 +153,7 @@ docs:
 $(addprefix docs-,$(DOCS_TOOLS)):
 	+$(MAKE) -C docs/$(patsubst docs-%,%,$@)
 
-docs-sphinx: docs-psym-sphinx
+docs-sphinx: docs-psym-sphinx docs-psym-manpage
 
 docs-csym-readme: docs-psym-readme
 docs-csym-manpage: docs-psym-manpage
@@ -163,6 +165,14 @@ docs-psym-readme docs-psym-manpage docs-psym-sphinx:
 docs-sync: docs-psym-readme
 	@echo "🔄 Syncing generated documentation…"
 	+$(MAKE) -C docs/psym sync
+
+docs-pages-sync: docs-psym-sphinx docs-psym-manpage
+	@mkdir -p docs/pages/sphinx
+	rsync -r --delete docs/psym/_build/sphinx/ docs/pages/sphinx/
+	cp docs/psym/_build/manpage/man6/cbzn.6 docs/pages/cbzn.6
+
+docs-pages:
+	+$(MAKE) -C docs/sphinx SOURCEDIR="$(CURDIR)/docs/pages/sphinx" MANPAGE="$(CURDIR)/docs/pages/cbzn.6" BUILDDIR="$(CURDIR)/_build/pages" html
 
 docs-clean: clean-docs
 
