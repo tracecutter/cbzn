@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.4
+
+- Added side-by-side stereo and red/cyan anaglyph views for Ubuntu SDL.
+- Enabled stereo audio from the shared synthesizer in all SDL views.
+- Added an opt-in frame timing report with median and p95 for each phase.
+- Put the download-and-play instructions before the source build in the
+  README and User Guide.
+
+### Run on Linux
+
+On Ubuntu 26.04, extract the matching Linux terminal bundle and run
+`./terminal/mono/cbzn --play` from the extracted directory.
+
+For the SDL window with stereo audio, build from a source checkout:
+
+```sh
+sudo apt install gcc libc6-dev make python3 pkg-config libsdl3-dev
+make build TARGET=linux-sdl
+bin/cbzn-sdl --play
+```
+
+For side-by-side, use `TARGET=linux-sdl-stereo` and launch
+`bin/cbzn-sdl-stereo --play`. For red/cyan, use
+`TARGET=linux-sdl-anaglyph` and launch `bin/cbzn-sdl-anaglyph --play`.
+
 ## 0.2.3
 
 - Added an experimental Ubuntu 26.04 SDL3 windowed build with mono graphics,
