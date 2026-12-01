@@ -93,6 +93,55 @@ LOCAL void worldBuild
         }
     }
 
+#define BENCHMARK_WARMUP_FRAMES 60
+
+LOCAL const char *const benchmarkMetrics[] = {
+    "input and update", "draw and late update", "present", "frame with pacing"
+    };
+
+/*******************************************************************************
+*
+* benchmarkTimeCompare - order two timing samples for percentile calculation
+*
+* RETURNS: Negative, zero, or positive according to the order of the samples.
+*/
+
+LOCAL int benchmarkTimeCompare
+    (
+    const void *pFirst,        /* first timing sample */
+    const void *pSecond        /* second timing sample */
+    )
+    {
+    CbTime first = *(const CbTime *)pFirst;
+    CbTime second = *(const CbTime *)pSecond;
+    return (first > second) - (first < second);
+    }
+
+/*******************************************************************************
+*
+* benchmarkReport - print median and nearest-rank p95 for each measured phase
+*/
+
+LOCAL void benchmarkReport
+    (
+    CbTime *pTimings,          /* samples grouped by metric */
+    int frames                 /* sample count per metric */
+    )
+    {
+    fprintf(stderr, "\nFrame timing (%d frames, %d warm-up, budget %d ms)\n",
+            frames, BENCHMARK_WARMUP_FRAMES, pOptions->delay * 12);
+    fprintf(stderr, "%-22s %10s %10s\n", "Phase", "Median ms", "P95 ms");
+    for (size_t i = 0; i < NELEMENTS(benchmarkMetrics); ++i)
+        {
+        CbTime *pSamples = pTimings + i * frames;
+        qsort(pSamples, frames, sizeof(*pSamples), benchmarkTimeCompare);
+        double median = (pSamples[(frames - 1) / 2] / 2.0 +
+                         pSamples[frames / 2] / 2.0) / 1000.0;
+        double p95 = pSamples[(95 * frames + 99) / 100 - 1] / 1000.0;
+        fprintf(stderr, "%-22s %10.3f %10.3f\n", benchmarkMetrics[i], median, p95);
+        }
+    }
+
 /*******************************************************************************
 *
 * main - run the game loop
@@ -152,8 +201,24 @@ int main
     CbTime frameStartUs;
     CbTime frameEndUs;
     long frameSleepUs, frameBudgetUs;
+    CbTime *pTimings = NULL;
+    CbTime drawStartUs = 0, presentStartUs = 0;
+    int benchmarkFrames = 0;
+    int warmupFrames = BENCHMARK_WARMUP_FRAMES;
 
     optionsParse(argc, argv);
+    if (pOptions->benchmarkFrames)
+        {
+        benchmarkFrames = pOptions->benchmarkFrames;
+        pTimings = calloc(NELEMENTS(benchmarkMetrics) * benchmarkFrames,
+                          sizeof(*pTimings));
+        if (!pTimings)
+            {
+            fprintf(stderr, "Unable to allocate frame timing samples.\n");
+            return 1;
+            }
+        cb_os_seed(1);
+        }
     gprinqconfig();
     frameBudgetUs = pOptions->delay * 1.2e4;
     encounterInit(pOptions->original, pOptions->delay);
@@ -170,8 +235,9 @@ int main
         exit(1);
         }
 
-    worldBuild(pObjs);                         /* prepare the main array */
-    cb_os_seed((unsigned long)cb_os_now_us()); /* start things off randomly */
+    worldBuild(pObjs);                              /* prepare the main array */
+    if (!pTimings)
+        cb_os_seed((unsigned long)cb_os_now_us());  /* start things off randomly */
     cabinetInit();
     hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
               highGear, FALSE);
@@ -216,6 +282,7 @@ int main
 
         if (inputEventReceived && cKey == 'Q')
             {
+            free(pTimings);
             free(pObjs);
             return 0;
             //      exit(scoresProcess(score));  //HACK OUT by Eric Fogelin
@@ -728,6 +795,9 @@ int main
                     }
                 }
 
+        if (pTimings)
+            drawStartUs = cb_os_now_us();
+
         /* change the various messages, if necessary.  Never use */
         /* the bell, unless pOptions->loud is True.                   */
 
@@ -1031,9 +1101,32 @@ int main
          * use timeclock here instead of gettimeofday to get a sync(d, 0)
          * just in case there are graphics we need to draw.
          */
+        if (pTimings)
+            presentStartUs = cb_os_now_us();
         timeclock(&frameEndUs);
         frameSleepUs = frameBudgetUs - (long)(frameEndUs - frameStartUs);
         if (frameSleepUs > 0)
             cb_os_sleep_us((CbTime)frameSleepUs);
+        if (pTimings)
+            {
+            if (warmupFrames > 0)
+                {
+                --warmupFrames;
+                continue;
+                }
+            int sample = pOptions->benchmarkFrames - benchmarkFrames;
+            int stride = pOptions->benchmarkFrames;
+            pTimings[sample] = drawStartUs - frameStartUs;
+            pTimings[stride + sample] = presentStartUs - drawStartUs;
+            pTimings[2 * stride + sample] = frameEndUs - presentStartUs;
+            pTimings[3 * stride + sample] = cb_os_now_us() - frameStartUs;
+            if (--benchmarkFrames == 0)
+                {
+                benchmarkReport(pTimings, stride);
+                free(pTimings);
+                free(pObjs);
+                return 0;
+                }
+            }
         }
     }

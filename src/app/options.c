@@ -33,7 +33,8 @@ enum
     OPTION_SALVOS,
     OPTION_COPTERS,
     OPTION_DELAY,
-    OPTION_SCORES
+    OPTION_SCORES,
+    OPTION_BENCHMARK
     };
 
 struct cliOption
@@ -47,6 +48,7 @@ struct cliOption
 LOCAL const struct cliOption cliOptions[] = {
         {"original", OPTION_ORIGINAL, NULL, "Use Atari-style encounter progression (default)"},
         {"play", 'p', NULL, "Free-drive: enemies attack but cannot kill you"},
+        {"benchmark", OPTION_BENCHMARK, "N", "Report frame timing after 1 to 10000 frames (implies --play)"},
         {"blocks", OPTION_BLOCKS, "N", "Number of battlefield obstacles (default 8)"},
         {"tanks", OPTION_TANKS, "N", "Maximum tanks; selects the custom scheduler"},
         {"missiles", OPTION_MISSILES, "N", "Maximum missiles; selects the custom scheduler"},
@@ -375,6 +377,10 @@ void optionsParse
         {
         switch (id)
         {
+        case OPTION_BENCHMARK:
+            pOptions->benchmarkFrames = optionIntParse(optarg, 1, 10000);
+            pOptions->play = TRUE;
+            break;
         case OPTION_DELAY:
             pOptions->delay = optionIntParse(optarg, 0, 10);
             break;

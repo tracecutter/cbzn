@@ -29,3 +29,9 @@
 5. **Triage `reference/`.** Inventory the local research material, group
    useful files by purpose, and record provenance for sources worth
    citing. Review duplicates and obsolete captures before removing anything.
+
+6. **Compare frame pacing on macOS and Rocky Raccoon.** Run `--benchmark 300`
+   with the native mono and SDL mono builds at similar window sizes. Keep
+   audio enabled and leave controls untouched. Record median and p95 for
+   input/update, draw/late update, presentation, and the paced frame.
+   Record renderer settings and repeat before changing pacing or graphics.

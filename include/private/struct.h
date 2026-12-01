@@ -15,6 +15,7 @@
 
 struct options
     {
+    int benchmarkFrames;       /* measured frames, zero for ordinary play */
     int delay;                 /* the true delay will be delay * 0.012 */
     int mblocks;
     int mlanders;
