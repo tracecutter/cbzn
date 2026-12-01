@@ -1,0 +1,19 @@
+# cbzn User Guide
+
+{{ code.meta.brief }}
+
+```{toctree}
+:caption: Contents
+:maxdepth: 2
+
+getting-started
+gameplay
+theory
+audio
+ports
+development
+```
+
+## About cbzn
+
+{{ code.section.overview }}

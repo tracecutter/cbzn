@@ -1,9 +1,15 @@
 /* terminal.c - provide terminal presentation and input */
 
 /*
-DESCRIPTION
-Converts framebuffer output to terminal glyphs and maps keyboard events
-to game controls.
+DESCRIPTION [[guide.ports.terminal]]
+The terminal port samples the framebuffer into Unicode Braille cells and
+sends cells that changed. It recalculates sample boundaries on resize and
+letterboxes the view to preserve its aspect ratio. A UTF-8 terminal of
+120 columns by 42 rows gives a good level of detail.
+
+The terminal infers tread release when key autorepeat stops. X centers
+the controls immediately, and Control-L requests a redraw. The terminal
+port has no audio output.
 */
 
 #include "cpkg.h"

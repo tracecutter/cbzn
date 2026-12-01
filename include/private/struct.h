@@ -3,8 +3,8 @@
  *  -- Todd W Mummert, December 1990, CMU
  *
  * This file contains the two major structures that we use in
- * the game.  Every object is of type Generic...while we have an
- * Option type in order to allow us to pass options easily and
+ * the game.  Every object is of type struct obj...while we have an
+ * struct options in order to allow us to pass options easily and
  * quickly.
  *
  * The most hazardous piece of this code is assuming that
@@ -13,7 +13,7 @@
  * structure names, so I'm betting on them remaining shorts.
  */
 
-typedef struct
+struct options
     {
     int delay;                 /* the true delay will be delay * 0.012 */
     int mblocks;
@@ -32,23 +32,13 @@ typedef struct
     Bool practice;             /* valid score?            */
     Bool play;                 /* free-drive, invulnerable player */
     Bool output;               /* print messages to tty?  */
-    Bool scores;
-    Bool version;
-    Bool help;
     Bool original;
-    Bool cursor;
 
-    /* Now pick up the color options...pick up the color as a string first */
-    /* This will later be a pixel value after we set up the colormap */
-    char *cname[MAX_COLORS];
     int cpi[MAX_COLORS];
 
-    Bool mono;
-    Bool fullscreen;
-    Bool defaultcolormap;
     int fading_colors;
     int max_colors;
-    } Option, *Optionp;
+    };
 
 typedef struct
     {
@@ -67,26 +57,26 @@ typedef struct
     float x, y, z;
     } Float3d, *Float3dp;
 
-typedef struct drawing_context DC, *DCp;
-typedef struct method Method, *Methodp;
-typedef struct generic_s Generic, *Genericp;
+struct drawContext;
+struct drawMethod;
+struct obj;
 
-struct method
+struct drawMethod
     {
     int num;
-    void (*calc)(DCp pDc, Methodp pMethod, int index, Genericp pObj, Genericp pPlayer);
+    void (*calc)(struct drawContext *pDc, struct drawMethod *pMethod, int index, struct obj *pObj, struct obj *pPlayer);
     float *vars;
     };
 
 typedef struct
-    {                          /* in the drawing contexts */
-    Coord3dp object;           /* this information will   */
-    int *pnum, *mnum;          /* not change, therefore   */
-    Methodp methods;           /* we just need a pointer  */
-    int basecolor;             /* to the correct info     */
+    {                           /* in the drawing contexts */
+    Coord3dp object;            /* this information will   */
+    int *pnum, *mnum;           /* not change, therefore   */
+    struct drawMethod *methods; /* we just need a pointer  */
+    int basecolor;              /* to the correct info     */
     } StaticDC, *StaticDCp;
 
-struct drawing_context
+struct drawContext
     {                          /* the information in this */
     StaticDCp s;               /* block may change during */
     int basecolor;             /* a call to objDraw or */
@@ -102,7 +92,7 @@ struct drawing_context
     Bool last;
     };
 
-struct generic_s
+struct obj
     {
     int type;                  /* uses the defines in */
     int lntype;
@@ -130,12 +120,12 @@ struct generic_s
     int fcount;                /* how long since we've fired     */
 
     int pieces;                /* # of pieces in the drawable    */
-    DC dc[5];                  /* the drawing context            */
+    struct drawContext dc[5];  /* the drawing context            */
 
     /* now we need a method for associating a salvo with an object */
     /* since a salvo is another generic item, we just create a     */
     /* pointer to the first salvo owned by this object             */
-    Genericp salvo;
+    struct obj *pSalvo;
     int nsalvos;               /* how many salvos do he have */
     };
 

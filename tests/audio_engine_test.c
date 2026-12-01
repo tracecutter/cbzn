@@ -44,8 +44,10 @@ int main
     float samples[2048];
     float right[2048];
     float peak = 0.0f;
+    float idlePeak = 0.0f;
     unsigned int i;
 
+    audioEngineParamSet(CB_AUDIO_ENABLED, 0.0f);
     audioEngineRender(samples, right, 2048, 48000.0f);
     if (!buffer_is_silent(samples, 2048) || !buffer_is_silent(right, 2048))
         {
@@ -54,21 +56,43 @@ int main
         return 1;
         }
 
-    /*
-     * Keep exercising the control path while the tread voice is deliberately
-     * mixed at zero during effects calibration.
-     */
-    audioEngineParamSet(CB_AUDIO_LEFT_TREAD, 1.0f);
-    audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, 1.0f);
-    audioEngineRender(samples, right, 256, 48000.0f);
-    if (!buffer_is_silent(samples, 256) || !buffer_is_silent(right, 256))
+    audioEngineParamSet(CB_AUDIO_ENABLED, 1.0f);
+    for (unsigned int side = 0; side < 2; ++side)
         {
-        fprintf(stderr,
-                "audio engine test failed: muted treads leaked output\n");
-        return 1;
+        float activeEnergy = 0.0f;
+        float idleEnergy = 0.0f;
+        float treadPeak = 0.0f;
+        const float *pActive = side == 0 ? samples : right;
+        const float *pIdle = side == 0 ? right : samples;
+
+        audioEngineParamSet(CB_AUDIO_LEFT_TREAD, side == 0 ? 1.0f : 0.0f);
+        audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, side == 1 ? 1.0f : 0.0f);
+        for (unsigned int block = 0; block < 48; ++block)
+            {
+            audioEngineRender(samples, right, 2048, 48000.0f);
+            if (block < 36)
+                continue;
+            for (i = 0; i < 2048; ++i)
+                {
+                activeEnergy += pActive[i] * pActive[i];
+                idleEnergy += pIdle[i] * pIdle[i];
+                treadPeak = fmaxf(treadPeak, fabsf(pActive[i]));
+                idlePeak = fmaxf(idlePeak, fabsf(pIdle[i]));
+                }
+            }
+        if (activeEnergy <= 2.0f * idleEnergy || treadPeak < 0.01f ||
+            treadPeak > 0.20f)
+            {
+            fprintf(stderr,
+                    "audio engine test failed: tread %u stereo balance or level "
+                    "(active %.6f, idle %.6f, peak %.6f)\n",
+                    side, activeEnergy, idleEnergy, treadPeak);
+            return 1;
+            }
         }
     audioEngineParamSet(CB_AUDIO_LEFT_TREAD, 0.0f);
     audioEngineParamSet(CB_AUDIO_RIGHT_TREAD, 0.0f);
+
 
         {
         float distant_energy = 0.0f;
@@ -169,7 +193,7 @@ int main
         for (i = 0; i < 2048; ++i)
             if (fabsf(samples[i]) > peak)
                 peak = fabsf(samples[i]);
-        if (peak > 0.01f)
+        if (peak > idlePeak * 1.1f)
             {
             fprintf(
                     stderr,

@@ -1,97 +1,93 @@
 /* options.c - parse command-line options and print help */
 
 /*
-DESCRIPTION
-Applies gameplay options and handles the command-line requests for help,
-version information, and the high-score table.
+DESCRIPTION [[guide.application]]
+The launcher selects a named build target and forwards the remaining arguments.
+The game processes those arguments before starting the presentation backend.
+The executable's --help output owns the option list and control bindings.
 
- -- Todd W Mummert, December 1990, CMU
-
-Parse the options, read the MOTD, etc...
-
-The prints in these routines will never go the game window, as it
-does not exist.  cbzone cannot be backgrounded from the beginning
-since the execl will block on tty output.  To allow this we create
-yet another flag that specifies that motd is not to be read.
+The default game uses arcade encounter progression. Supplying --tanks,
+--missiles, --landers, or --coptersonly selects custom population rules.
+Use --original after those options to return to arcade progression. In
+free-drive mode (-p or --play), enemies still move and fire. Their attacks
+cannot cost the player a tank, and the player's own controls and firing
+remain available.
 */
 
 #include "private/cbzn.h"
+#include <getopt.h>
+#include <limits.h>
 #include <sys/ioctl.h>
 
-/*******************************************************************************
-*
-* helpFilePage - display a legacy help file through the configured pager
-*
-* RETURNS: 0 after waiting for the pager, or 1 on a local setup failure.
+/*
+ -- Todd W Mummert, December 1990, CMU
 */
 
-int helpFilePage
-    (
-    char *pFileName            /* file name relative to the legacy help directory */
-    )
+enum
     {
-    char buf[100], *pPager;
-    static char defaultpager[] = PAGER;
-    FILE *pFile;
+    OPTION_ORIGINAL = UCHAR_MAX + 1,
+    OPTION_BLOCKS,
+    OPTION_TANKS,
+    OPTION_MISSILES,
+    OPTION_LANDERS,
+    OPTION_SALVOS,
+    OPTION_COPTERS,
+    OPTION_DELAY,
+    OPTION_SCORES
+    };
 
-    if ((pPager = getenv("PAGER")) == NULL)
-        pPager = defaultpager;
-    sprintf(buf, "%s%s", TANKDIR, pFileName);
-    if ((pFile = fopen(buf, "r")) != NULL)
-        {
-        fclose(pFile);
-        switch (fork())
-        {
-        case 0:
-            execl(pPager, pPager, buf, (char *)NULL);
-            fprintf(stderr, "Exec of %s failed\n", pPager);
-            return 1;
-        case -1:
-            fprintf(stderr, "Unable to fork process\n");
-            return 1;
-        default:
-            wait(0);
-            break;
-        }
-        }
-    else
-        {
-        fprintf(stderr, "File %s not found or unreadable.\n", buf);
-        return 1;
-        }
-    return 0;
-    }
+struct cliOption
+    {
+    const char *pName;
+    int id;
+    const char *pArgument;
+    const char *pDescription;
+    };
+
+LOCAL const struct cliOption cliOptions[] = {
+        {"original", OPTION_ORIGINAL, NULL, "Use Atari-style encounter progression (default)"},
+        {"play", 'p', NULL, "Free-drive: enemies attack but cannot kill you"},
+        {"blocks", OPTION_BLOCKS, "N", "Number of battlefield obstacles (default 8)"},
+        {"tanks", OPTION_TANKS, "N", "Maximum tanks; selects the custom scheduler"},
+        {"missiles", OPTION_MISSILES, "N", "Maximum missiles; selects the custom scheduler"},
+        {"landers", OPTION_LANDERS, "N", "Maximum landers; selects the custom scheduler"},
+        {"salvos", OPTION_SALVOS, "N", "Player salvo slots (default: enemy maximum)"},
+        {"coptersonly", OPTION_COPTERS, NULL, "Helicopter practice; selects the custom scheduler"},
+        {"delay", OPTION_DELAY, "N", "Simulation delay from 0 to 10 (default 5)"},
+        {"quiet", 'q', NULL, "Disable game audio"},
+        {"scores", OPTION_SCORES, NULL, "Print the high-score table"},
+        {"version", 'V', NULL, "Print the historical CBZone version"},
+        {"help", 'h', NULL, "Print this help and exit"}
+    };
 
 /*******************************************************************************
 *
-* optionIntParse - parse an integer option argument
+* optionIntParse - parse a bounded integer option argument
 *
 * RETURNS: The parsed integer. An invalid argument terminates the program.
 */
 
-int optionIntParse
+LOCAL int optionIntParse
     (
-    char *pText                /* option argument text */
+    const char *pText,         /* option argument text */
+    int minimum,               /* smallest accepted value */
+    int maximum                /* largest accepted value */
     )
     {
-    char rest[100];
-    int num;
+    char *pEnd;
+    long value;
 
-    if (sscanf(pText, "%d%s", &num, rest) != 1)
+    errno = 0;
+    value = strtol(pText, &pEnd, 10);
+    if (errno == ERANGE || pEnd == pText || *pEnd ||
+        value < minimum || value > maximum)
         {
-        printf("Error in optional argument %s; use -help for help.\n", pText);
-        exit(0);
+        fprintf(stderr, "Invalid integer argument '%s' (expected %d to %d).\n",
+                pText, minimum, maximum);
+        exit(2);
         }
-    return (num);
+    return (int)value;
     }
-
-#define MAXOPTIONS 21
-#define OPTIONINT 7
-IMPORT const char cbzone_doc_tank_movement[];
-IMPORT const char cbzone_doc_firing[];
-IMPORT const char cbzone_doc_radar[];
-IMPORT const char cbzone_doc_cover[];
-IMPORT const char cbzone_doc_scoring[];
 
 static int help_width = 80;
 
@@ -204,22 +200,6 @@ LOCAL void helpOptionPrint
 
 /*******************************************************************************
 *
-* helpInstructionPrint - print a labeled cabinet instruction
-*/
-
-LOCAL void helpInstructionPrint
-    (
-    const char *name,          /* instruction label */
-    const char *description    /* instruction text */
-    )
-    {
-    helpWrappedTextPrint("  ", "  ", name);
-    helpWrappedTextPrint("    ", "    ", description);
-    putchar('\n');
-    }
-
-/*******************************************************************************
-*
 * programBasenameGet - locate the executable name within a path
 *
 * RETURNS: A pointer into the supplied string at its final path component.
@@ -305,233 +285,195 @@ LOCAL void helpPrint
     helpParagraphPrint(
                        "A terminal size of 120 by 42 cells or larger is recommended.");
 #else
-    helpParagraphPrint("Backend: X11");
+    helpParagraphPrint("Backend: test framebuffer");
 #endif
 
-    printf("Gameplay options:\n");
-    helpOptionPrint("-original",
-                    "Use Atari-style encounter progression (default)");
-    helpOptionPrint("-p, --play",
-                    "Free-drive: enemies attack but cannot kill you");
-    helpOptionPrint("-blocks N", "Number of battlefield obstacles (default 8)");
-    helpOptionPrint("-tanks N", "Maximum tanks; selects the custom scheduler");
-    helpOptionPrint("-missiles N",
-                    "Maximum missiles; selects the custom scheduler");
-    helpOptionPrint("-landers N",
-                    "Maximum landers; selects the custom scheduler");
-    helpOptionPrint("-salvos N", "Player salvo slots (default: enemy maximum)");
-    helpOptionPrint("-coptersonly",
-                    "Helicopter practice; selects the custom scheduler");
-    helpOptionPrint("-delay N", "Simulation delay from 0 to 10 (default 5)");
-    putchar('\n');
+    printf("Options:\n");
+    for (size_t i = 0; i < NELEMENTS(cliOptions); ++i)
+        {
+        const struct cliOption *pOption = &cliOptions[i];
+        const char *pSpace = pOption->pArgument ? " " : "";
+        const char *pArgument = pOption->pArgument ? pOption->pArgument : "";
+        char label[40];
 
-    printf("General options:\n");
-    helpOptionPrint("-quiet", "Disable game audio");
-    helpOptionPrint("-version", "Print the historical CBZone version");
-    helpOptionPrint("-h, --help", "Print this help and exit");
-#if !defined(CBZONE_TERMINAL) && !defined(CBZONE_MACOS)
-    helpOptionPrint("-scores", "Print the high-score table");
-    helpOptionPrint("-nooutput", "Suppress terminal messages and the MOTD");
-    helpOptionPrint("-mono", "Draw white on black");
-    helpOptionPrint("-cursor", "Show the X11 cursor");
-    helpOptionPrint("-defaultcolormap", "Use the existing X11 colormap");
-    helpOptionPrint("-nofullscreen", "Use a game-sized window");
-    helpOptionPrint("-xrm RESOURCE", "Set an X resource");
-    helpOptionPrint("-help", "Open the complete legacy help file");
-#endif
+        if (pOption->id <= UCHAR_MAX)
+            snprintf(label, sizeof(label), "-%c, --%s%s%s",
+                     pOption->id, pOption->pName, pSpace, pArgument);
+        else
+            snprintf(label, sizeof(label), "--%s%s%s",
+                     pOption->pName, pSpace, pArgument);
+        helpOptionPrint(label, pOption->pDescription);
+        }
     putchar('\n');
 
     helpControlsPrint();
 
-    printf("Original cabinet player instructions\n");
-    helpInstructionPrint("Tank movement", cbzone_doc_tank_movement);
-    helpInstructionPrint("Firing", cbzone_doc_firing);
-    helpInstructionPrint("Radar and warnings", cbzone_doc_radar);
-    helpInstructionPrint("Cover and obstacles", cbzone_doc_cover);
-    helpInstructionPrint("Scoring and bonus tanks", cbzone_doc_scoring);
     }
 
 /*******************************************************************************
 *
-* optionsParse - apply command-line options and handle informational requests
+* optionsParse - parse command-line options before initializing the game
 *
-* Legacy parser context:
-* the following routine may be called in one of two ways...
-*  either w/ the display set or without...if without, then we
-*  will need to parse all the options...otherwise the resources should
-*  have taken care of most of them for us.
-*
-*  now even if the display is set, we may get options that were
-*  ambiguous.
-*
-*  since options are more than one letter, we can't use getopt.
+* Informational commands exit before display or audio startup. Populate the
+* derived object counts and offsets after processing the options in order.
 */
 
 void optionsParse
     (
     int argc,                  /* number of command-line arguments */
-    char *argv[],              /* command-line argument vector */
-    Bool status                /* whether to apply game configuration after parsing */
+    char *argv[]               /* command-line argument vector */
     )
     {
-    int ixOption;
-    Bool early_exit = FALSE;
-    Bool modern_help = FALSE;
-    const char *program = argv[0];
+    struct option longOptions[NELEMENTS(cliOptions) + 1] = {{0}};
+    char shortOptions[2 * NELEMENTS(cliOptions) + 2] = "+";
+    size_t nShortOptions = 1;
+    const char *pProgram = argv[0];
+    Bool showHelp = FALSE;
+    Bool showVersion = FALSE;
+    Bool showScores = FALSE;
+    int id;
+    int64_t nObjects;
 
-    static char *optionNames[] = {
-        "-xrm",     "-delay",           "-blocks",
-        "-landers", "-tanks",           "-missiles",
-        "-salvos",  "-coptersonly",     "-quiet",
-        "-scores",  "-original",        "-version",
-        "-help",    "-nooutput",        "-mono",
-        "-cursor",  "-defaultcolormap", "-nofullscreen",
-        "-p",       "--play",           "--help"
+    *pOptions = (struct options){
+        .delay = DELAY,
+        .mblocks = MBLOCKS,
+        .mlanders = MLANDERS,
+        .mtanks = MTANKS,
+        .mmissiles = MMISSILES,
+        .msalvos = MSALVOS,
+        .original = TRUE,
+        .loud = TRUE
         };
 
-    for (argc--, argv++; argc > 0; argc--, argv++)
+    for (size_t i = 0; i < NELEMENTS(cliOptions); ++i)
         {
-        if (!strcmp(*argv, "-h") || !strcmp(*argv, "--help"))
+        const struct cliOption *pOption = &cliOptions[i];
+        longOptions[i] = (struct option){
+            pOption->pName, pOption->pArgument ? required_argument : no_argument,
+            NULL, pOption->id
+            };
+        if (pOption->id <= UCHAR_MAX)
             {
-            modern_help = TRUE;
-            continue;
+            shortOptions[nShortOptions++] = (char)pOption->id;
+            if (pOption->pArgument)
+                shortOptions[nShortOptions++] = ':';
             }
-        for (ixOption = 0; ixOption < MAXOPTIONS; ixOption++)
-            if (!strncmp(*argv, optionNames[ixOption], strlen(*argv)))
-                break;
-        if (ixOption < OPTIONINT)
-            {
-            argc--;
-            argv++;
-            }
-        switch (ixOption)
+        }
+    shortOptions[nShortOptions] = '\0';
+
+    while ((id = getopt_long(argc, argv, shortOptions, longOptions, NULL)) != -1)
         {
-        case 0:                /* xrm */
-            break;
-        case 1:                /* delay */
-            opt->delay = optionIntParse(*argv);
-            break;
-        case 2:                /* blocks*/
-            opt->mblocks = optionIntParse(*argv);
-            break;
-        case 3:                /* landers */
-            opt->mlanders = optionIntParse(*argv);
-            opt->original = FALSE;
-            break;
-        case 4:                /* tanks */
-            opt->mtanks = optionIntParse(*argv);
-            opt->original = FALSE;
-            break;
-        case 5:                /* missiles */
-            opt->mmissiles = optionIntParse(*argv);
-            opt->original = FALSE;
-            break;
-        case 6:                /* salvos */
-            opt->msalvos = optionIntParse(*argv);
-            break;
-        case 7:                /* copter practice */
-            opt->copters = TRUE;
-            opt->original = FALSE;
-            break;
-        case 8:                /* quiet mode */
-            opt->loud = FALSE;
-            break;
-        case 9:                /* scores only */
-            opt->scores = TRUE;
-            break;
-        case 10:               /* original */
-            opt->original = TRUE;
-            break;
-        case 11:               /* version */
-            opt->version = TRUE;
-            break;
-        case 12:               /* help */
-            opt->help = TRUE;
-            break;
-        case 13:               /* nooutput */
-            opt->output = FALSE;
-            break;
-        case 14:               /* monocolor */
-            opt->mono = TRUE;
-            break;
-        case 15:               /* cursor */
-            opt->cursor = TRUE;
-            break;
-        case 16:               /* default colormap */
-            opt->defaultcolormap = TRUE;
-            break;
-        case 17:               /* fullscreen */
-            opt->fullscreen = FALSE;
-            break;
-        case 18:               /* short free-drive mode */
-        case 19:               /* long free-drive mode */
-            opt->play = TRUE;
-            opt->practice = TRUE;
-            break;
-        case 20:               /* modern stdout help */
-            modern_help = TRUE;
-            break;
-        }
-        }
-
-    if (opt->scores || opt->help || opt->version || modern_help)
-        early_exit = TRUE;
-
-    if (opt->output)
+        switch (id)
         {
-        helpFilePage("cbzone.motd");
-
-        if (opt->scores)
-            scoresProcess(-1);
-
-        if (opt->help && helpFilePage("cbzone.help"))
-            printf("Sorry help information not available.\n");
+        case OPTION_DELAY:
+            pOptions->delay = optionIntParse(optarg, 0, 10);
+            break;
+        case OPTION_BLOCKS:
+            pOptions->mblocks = optionIntParse(optarg, 0, INT_MAX);
+            break;
+        case OPTION_LANDERS:
+            pOptions->mlanders = optionIntParse(optarg, 0, INT_MAX);
+            pOptions->original = FALSE;
+            break;
+        case OPTION_TANKS:
+            pOptions->mtanks = optionIntParse(optarg, 0, INT_MAX);
+            pOptions->original = FALSE;
+            break;
+        case OPTION_MISSILES:
+            pOptions->mmissiles = optionIntParse(optarg, 0, INT_MAX);
+            pOptions->original = FALSE;
+            break;
+        case OPTION_SALVOS:
+            pOptions->msalvos = optionIntParse(optarg, -1, INT_MAX);
+            break;
+        case OPTION_COPTERS:
+            pOptions->copters = TRUE;
+            pOptions->original = FALSE;
+            break;
+        case OPTION_ORIGINAL:
+            pOptions->original = TRUE;
+            break;
+        case OPTION_SCORES:
+            showScores = TRUE;
+            break;
+        case 'p':
+            pOptions->play = TRUE;
+            break;
+        case 'q':
+            pOptions->loud = FALSE;
+            break;
+        case 'V':
+            showVersion = TRUE;
+            break;
+        case 'h':
+            showHelp = TRUE;
+            break;
+        default:
+            fprintf(stderr, "Use --help for available options.\n");
+            exit(2);
+        }
         }
 
-    if (opt->version)
-        printf("\nVersion \"%s\"\n", VERSION);
-
-    if (modern_help)
-        helpPrint(program);
-
-    if (early_exit)
+    if (optind < argc)
+        {
+        fprintf(stderr, "Unexpected argument '%s'. Use --help for available options.\n",
+                argv[optind]);
+        exit(2);
+        }
+    if (showHelp)
+        {
+        helpPrint(pProgram);
         exit(0);
-
-    if (!status)
-        return;
-
-    if (opt->original)
+        }
+    if (showVersion)
         {
-        opt->copters = FALSE;
-        opt->mlanders = 1;
-        opt->mmissiles = 1;
-        opt->mtanks = 1;
+        printf("Version \"%s\"\n", VERSION);
+        exit(0);
+        }
+    if (showScores)
+        {
+        pOptions->output = TRUE;
+        exit((int)scoresProcess(-1));
         }
 
-    opt->menemies =
-        (opt->mtanks > opt->mmissiles ? opt->mtanks : opt->mmissiles);
-    if (!opt->menemies)
+    if (pOptions->original)
         {
-        printf("Must have at least one missile or tank.\n");
-        exit(1);
+        pOptions->copters = FALSE;
+        pOptions->mlanders = 1;
+        pOptions->mmissiles = 1;
+        pOptions->mtanks = 1;
         }
 
-    if (opt->msalvos == -1)
-        opt->msalvos = opt->menemies;
-    opt->mobjects =
-        opt->mblocks + opt->mlanders + 2 * opt->menemies + opt->msalvos + 1;
-    opt->estart = 1;
-    opt->lstart = opt->estart + opt->menemies;
-    opt->sstart = opt->lstart + opt->mlanders;
-    opt->bstart = opt->sstart + opt->menemies + opt->msalvos;
+    pOptions->menemies =
+        (pOptions->mtanks > pOptions->mmissiles ? pOptions->mtanks : pOptions->mmissiles);
+    if (!pOptions->menemies)
+        {
+        fprintf(stderr, "Must have at least one missile or tank.\n");
+        exit(2);
+        }
 
-    if (opt->original ||
-        (opt->mmissiles == MMISSILES && opt->mtanks == MTANKS &&
-         opt->mlanders == MLANDERS && opt->mblocks == MBLOCKS &&
-         opt->delay <= DELAY && opt->msalvos == opt->menemies))
-        opt->practice = FALSE;
+    if (pOptions->msalvos == -1)
+        pOptions->msalvos = pOptions->menemies;
+    nObjects = (int64_t)pOptions->mblocks + pOptions->mlanders +
+               2LL * pOptions->menemies + pOptions->msalvos + 1;
+    if (nObjects > INT_MAX || (uint64_t)nObjects > SIZE_MAX / sizeof(struct obj))
+        {
+        fprintf(stderr, "Too many battlefield objects.\n");
+        exit(2);
+        }
+    pOptions->mobjects = (int)nObjects;
+    pOptions->estart = 1;
+    pOptions->lstart = pOptions->estart + pOptions->menemies;
+    pOptions->sstart = pOptions->lstart + pOptions->mlanders;
+    pOptions->bstart = pOptions->sstart + pOptions->menemies + pOptions->msalvos;
+
+    if (pOptions->original ||
+        (pOptions->mmissiles == MMISSILES && pOptions->mtanks == MTANKS &&
+         pOptions->mlanders == MLANDERS && pOptions->mblocks == MBLOCKS &&
+         pOptions->delay <= DELAY && pOptions->msalvos == pOptions->menemies))
+        pOptions->practice = FALSE;
     else
-        opt->practice = TRUE;
-    if (opt->play)
-        opt->practice = TRUE;
+        pOptions->practice = TRUE;
+    if (pOptions->play)
+        pOptions->practice = TRUE;
     }

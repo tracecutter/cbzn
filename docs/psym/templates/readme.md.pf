@@ -1,0 +1,35 @@
+<!-- csym :: documentation rendered from source. -->
+# {{ code.meta.title }}
+
+{{ code.meta.brief }}
+
+<p align="center">
+  <img src="docs/psym/assets/anava-designs.png" width="180" alt="Anava Designs logo">
+</p>
+
+<p align="center">
+{{ fs.meta.badges }}
+</p>
+
+![cbzn native mono gameplay with an enemy tank in the firing arc and the radar below](docs/psym/figures/native-mono-gameplay.png)
+
+<details>
+<summary><strong>Table of Contents</strong></summary>
+
+{{ dynamic.toc }}
+
+</details>
+
+## Installation{{ #toc.installation }}
+
+{{ fs.installation }}
+
+## Quick start{{ #toc.quick-start }}
+
+{{ fs.quickstart }}
+
+{{ fs.readme-links }}
+
+## About cbzn{{ #toc.about-cbzn }}
+
+{{ code.section.overview }}

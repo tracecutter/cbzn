@@ -6,6 +6,11 @@
 .*.sw?
 
 # build artifacts
+/bin/cbzn
+/bin/cbzn-mono
+/bin/cbzn-stereo
+/bin/cbzn-anaglyph
+/bin/cbzn-terminal
 cbzone
 cbzone-terminal
 cbzone-macos

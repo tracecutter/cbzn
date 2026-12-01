@@ -1,0 +1,15 @@
+.\" csym :: documentation rendered from source.
+.TH cbzn 6 "{{ dynamic.meta.date }}" "cbzn {{ project.version }}" "Games Manual"
+.SH NAME
+cbzn \- {{ code.meta.tagline }}
+.SH SYNOPSIS
+.B cbzn
+[options]
+.SH DESCRIPTION
+{{ code.meta.brief }}
+.SH OPTIONS AND CONTROLS
+{{ dynamic.cli.help.root }}
+.SH AUTHOR
+{{ code.meta.author }}
+.SH COPYRIGHT
+{{ code.meta.copyright }}

@@ -18,13 +18,6 @@
 #define INDIVIDUAL_SCORES 3
 
 /*
- * Whatever paging file you want to use...more or less.
- * Give the complete path.  This program will be used to read
- * the message of the day and the helpfile.
- */
-#define PAGER "/bin/more"
-
-/*
  * these are the defaults...the conditions under which the game is
  * to be played to make the score file
  *

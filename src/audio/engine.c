@@ -1,9 +1,17 @@
 /* engine.c - synthesize and mix game audio */
 
 /*
-DESCRIPTION
-Queues gameplay audio commands for the render callback. Synthesizes discrete
-board effects, POKEY sequences, and stereo tank engine audio.
+DESCRIPTION [[guide.audio]]
+The game sends one-shot events and continuous controls through the
+presentation interface. On macOS, the backend queues them for the audio
+render callback. The callback drains the commands, synthesizes POKEY
+sequences and discrete-board effects, and mixes stereo sample buffers
+for AVFoundation.
+
+Left and right tank treads drive separate engine voices. The engine
+models the cabinet's rev ramp inside each voice. Missile and saucer
+controls set their audible levels as the simulation runs. The synthesis
+is generated at runtime from oscillator state and effect data.
 */
 
 #include "cpkg.h"
@@ -86,7 +94,7 @@ typedef struct
  * those approximate 1 : 3 : 0.3 relationships after normalizing the very
  * different procedural source amplitudes.
  */
-static const AudioMix mix = {0.30f,  0.30f, 0.88f, 0.00f, 0.13f,
+static const AudioMix mix = {0.30f,  0.30f, 0.88f, 0.04f, 0.13f,
                              0.006f, 0.09f, 0.30f, 2.50f};
 
 /* The following state belongs exclusively to the audio callback. */

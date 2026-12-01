@@ -1,14 +1,25 @@
 /* graphics.c - draw the cabinet and world backdrop */
 
 /*
-DESCRIPTION
-Draws the dashboard, radar, crosshairs, skyline, moon, volcano, and
-windshield overlay.
+DESCRIPTION [[guide.rendering]]
+The cabinet and world share a 1000 by 700 indexed-colour framebuffer.
+World objects are projected from the player's viewpoint, while this
+module draws the dashboard, radar, crosshairs, and backdrop. The sky and
+horizon use zero stereo disparity. Near world geometry approaches the
+dashboard disparity and is capped at that plane.
 
- -- Todd W Mummert, December 1990, CMU
+Cabinet rectangles, text, and tank indicators also carry semantic data
+for the presentation backend. The native vector view draws the full
+cabinet, while the terminal can translate structural rectangles into
+character borders. Text uses the vendored Hershey Simplex stroke data
+in the graphical view, and the terminal retains the original characters.
 */
 
 #include "private/cbzn.h"
+
+/*
+ -- Todd W Mummert, December 1990, CMU
+*/
 
 Font controlfont, titlefont, generalfont;
 
@@ -79,9 +90,9 @@ void cabinetDraw
     static XPoint scrn[] = {{75, 64}, {925, 64}, {936, 75}, {936, 425}, {925, 436}, {75, 436}, {64, 425}, {64, 75}, {75, 64}};
 
     gprsetclippingactive(FALSE);
-    gprsettextbackgroundvalue(opt->cpi[COLOR_BG]);
-    gprsetdrawvalue(opt->cpi[COLOR_FG]);
-    gprsettextvalue(opt->cpi[COLOR_TEXT]);
+    gprsettextbackgroundvalue(pOptions->cpi[COLOR_BG]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_FG]);
+    gprsettextvalue(pOptions->cpi[COLOR_TEXT]);
     drawframerectangle(50, 50, 900, 400, FRAME_MAJOR);
     drawframerectangle(50, 460, 900, 200, FRAME_MAJOR);
     if (gprframehasdetails())
@@ -113,7 +124,7 @@ void cabinetDraw
     pt.x = 500;
     pt.y = 560;
     radius = 65;
-    gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_SCANNER]);
     gprcircle(&pt, radius);    /*      radar screen            */
     radius = 64;
     gprcircle(&pt, radius);
@@ -121,18 +132,18 @@ void cabinetDraw
     pt.x = 855;
     pt.y = 560;
     radius = 65;
-    gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_JOYSTICK]);
     gprcircle(&pt, radius);    /*      joystick screen         */
     radius = 64;
     gprcircle(&pt, radius);
-    gprsetdrawvalue(opt->cpi[COLOR_TEXT]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_TEXT]);
     drawframerectangle(590, 570, 55, 30, FRAME_MINOR);
     drawframerectangle(655, 570, 55, 30, FRAME_MINOR);
     drawframerectangle(590, 520, 120, 30, FRAME_MINOR);
     gprsettextfont(titlefont);
     strcpy(text, "BATTLEZONE V2.0c");
     printstring(50, 45, text, strlen(text));
-    gprsettextvalue(opt->cpi[COLOR_JOYSTICK]);
+    gprsettextvalue(pOptions->cpi[COLOR_JOYSTICK]);
     strcpy(text, "F");         /* directions for the joystick  */
     printstring(850, 503, text, 1);
     strcpy(text, "B");
@@ -141,7 +152,7 @@ void cabinetDraw
     printstring(913, 570, text, 1);
     strcpy(text, "L");
     printstring(785, 570, text, 1);
-    gprsettextvalue(opt->cpi[COLOR_TEXT]);
+    gprsettextvalue(pOptions->cpi[COLOR_TEXT]);
     gprsettextfont(controlfont);
     strcpy(text, "Missile");   /*      warning messages        */
     printstring(595, 590, text, 7);
@@ -242,7 +253,7 @@ void joystickUpdate
     (
     Position_t *pPosition,     /* joystick position in screen coordinates */
     Bool sens,                 /* high gear state */
-    Genericp pPlayer           /* player tank to update */
+    struct obj *pPlayer        /* player tank to update */
     )
     {
     static float sscale[] = {0.09, 0.06};
@@ -279,7 +290,7 @@ void joystickUpdate
         gprsetclippingactive(FALSE);
         if (!first)
             {
-            gprsetdrawvalue(opt->cpi[COLOR_BG]);
+            gprsetdrawvalue(pOptions->cpi[COLOR_BG]);
             removepixmap(1, destorigin);
             multiline(stick, 2);
             }
@@ -308,7 +319,7 @@ void joystickUpdate
         stick[0].y2 = destorigin[1] + 10 + yoff / 2;
         ;
         stick[1].y2 = destorigin[1] + 10 - yoff / 2;
-        gprsetdrawvalue(opt->cpi[COLOR_JOYSTICK]);
+        gprsetdrawvalue(pOptions->cpi[COLOR_JOYSTICK]);
         multiline(stick, 2);
         gprsetclippingactive(TRUE);
         }
@@ -323,7 +334,7 @@ void joystickUpdate
 
 void radarUpdate
     (
-    Genericp pObjs             /* world object array */
+    struct obj *pObjs          /* world object array */
     )
     {
     static float scale = 0.03;
@@ -336,13 +347,13 @@ void radarUpdate
     static float cda = 0.996195;
     static int dotSegmentCount = 0; /* number of enemies last on scanner */
     float temp;
-    Genericp pObj;
+    struct obj *pObj;
     XSegment *pDotNext;
     XSegment *pDot;
 
     if (init)
         {
-        pDots = (XSegment *)malloc(sizeof(XSegment) * 2 * opt->mobjects);
+        pDots = (XSegment *)malloc(sizeof(XSegment) * 2 * pOptions->mobjects);
         if (pDots == NULL)
             {
             printf("Malloc failed...too many objects?\n");
@@ -352,7 +363,7 @@ void radarUpdate
         }
 
     gprsetclippingactive(FALSE);
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_BG]);
     multiline(scanline, 1);    /*       erase scan line       */
     if (dotSegmentCount)       /* erase enemies, if necessary */
         multiline(pDots, dotSegmentCount);
@@ -361,11 +372,11 @@ void radarUpdate
     sa = sa * cda + sda * temp;
     scanline->x2 = 60.0 * ca + 500;
     scanline->y2 = 60.0 * sa + 560;
-    gprsetdrawvalue(opt->cpi[COLOR_SCANNER]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_SCANNER]);
     multiline(scanline, 1);    /*     draw scanline           */
     dotSegmentCount = 0;
     pDot = pDots;
-    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+    for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
         if (pObj->attr & IS_ALIVE && pObj->range <= 2000.0 &&
             pObj->range != 0.0)
             {
@@ -402,22 +413,22 @@ void crosshairsUpdate
             {
             if (!last)
                 {
-                gprsetdrawvalue(opt->cpi[COLOR_BG]); /* erase the old */
+                gprsetdrawvalue(pOptions->cpi[COLOR_BG]); /* erase the old */
                 multiline(pt1, 8);
                 last = TRUE;
                 }
-            gprsetdrawvalue(opt->cpi[COLOR_XHAIR]); /* draw the new */
+            gprsetdrawvalue(pOptions->cpi[COLOR_XHAIR]); /* draw the new */
             multiline(pt2, 6);
             }
         else
             {
             if (last)
                 {
-                gprsetdrawvalue(opt->cpi[COLOR_BG]); /* erase the old */
+                gprsetdrawvalue(pOptions->cpi[COLOR_BG]); /* erase the old */
                 multiline(pt2, 6);
                 last = FALSE;
                 }
-            gprsetdrawvalue(opt->cpi[COLOR_XHAIR]); /* draw the new */
+            gprsetdrawvalue(pOptions->cpi[COLOR_XHAIR]); /* draw the new */
             multiline(pt1, 8);
             }
         }
@@ -622,7 +633,7 @@ void horizonDraw
     int volcano_anchor_x = 0;
     int volcano_anchor_y = 0;
 
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_BG]);
     multiline(mountain_lines, mountain_line_count);
     multiline(&horizon_line, 1);
     multiline(moon_lines, moon_line_count);
@@ -680,12 +691,12 @@ void horizonDraw
             }
         }
 
-    gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_HORIZON]);
     multiline(&horizon_line, 1);
     multiline(mountain_lines, mountain_line_count);
     if (moon_line_count)
         {
-        gprsetdrawvalue(opt->cpi[COLOR_MOON]);
+        gprsetdrawvalue(pOptions->cpi[COLOR_MOON]);
         multiline(moon_lines, moon_line_count);
         }
     volcano_rock_count = 0;
@@ -693,7 +704,7 @@ void horizonDraw
         {
         volcano_rock_count = volcanoRocksUpdate(volcano_rocks, volcano_anchor_x,
                                                 volcano_anchor_y);
-        gprsetdrawvalue(opt->cpi[COLOR_HORIZON]);
+        gprsetdrawvalue(pOptions->cpi[COLOR_HORIZON]);
         multiline(volcano_rocks, volcano_rock_count);
         }
 #ifdef CBZONE_STEREO
@@ -713,7 +724,7 @@ void windshieldCracksDraw
     {
     static XSegment pt[] = {{190, 75, 270, 175}, {270, 175, 230, 265}, {240, 243, 330, 290}, {310, 280, 390, 235}, {370, 246, 380, 195}, {200, 425, 290, 365}, {270, 378, 300, 325}, {630, 425, 560, 335}, {580, 361, 626, 295}, {570, 348, 510, 355}, {520, 354, 490, 275}, {500, 301, 440, 290}, {810, 75, 720, 125}, {720, 125, 695, 205}, {700, 200, 590, 210}, {630, 206, 620, 256}, {710, 157, 780, 245}, {770, 232, 730, 305}, {740, 287, 760, 315}};
 
-    gprsetdrawvalue(opt->cpi[COLOR_CRACKS]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_CRACKS]);
     multiline(pt, 19);         /* draw cracks */
     }
 

@@ -1,108 +1,72 @@
-/* main.c - run the game loop */
+/* main.c - cbzn game entry */
 
 /*
-DESCRIPTION
-Initializes the world and coordinates player input, simulation, collision
-handling, scoring, rendering, and audio for each frame.
+TITLE [[meta.title]]
+cbzn
+
+TAGLINE [[meta.tagline]]
+Battlezone Tank Combat Game
+
+SUMMARY [[meta.brief]]
+Play the 1980 vector tank game Battlezone in a native macOS window or a
+Unicode Braille terminal. The macOS port also supports side-by-side stereo
+and red/cyan anaglyph views.
+
+AUTHOR [[meta.author]]
+John Fogelin
+
+DESCRIPTION [[section.overview]]
+cbzn is a vector tank game whose implementation descended from the Atari Battlezone game
+originally released in 1980. This implementation builds on earlier ports,
+with special acknowledgement to:
 
 Version 1.0 in Fortran by Justin S. Revenaugh -- MIT (5/86)
 C port and modifications by Todd W. Mummert -- CMU (12/90)
-  email bugs and comments concerning this game to:
-                mummert+@sam.cs.cmu.edu
 
-Copyright Notice:  This program is freely distributable on a
-nonprofit basis as long as this notice is maintained on all
-copies. Inclusion of any program code or derivative thereof
-for commercial purposes is expressly forbidden.
-December 10, 1990.
+The objective is to drive a tank around a battlefield, use the radar to locate enemies,
+and maneuver around obstacles while lining up shots. Free-drive mode lets you explore the
+same world without losing a tank to enemy attacks.
 
-Bugs/Features:
-  Tanks still pass through each other.  Missiles/copters don't
-  collide with one another unless below 80 ft.  Consider these
-  features for now.
+All views share the same game simulation and framebuffer.
 
-Enhancement Ideas:
- -Convert the graphics routines to general purpose routines...
-  The graphics are either multiline(segments) or polyline(connected).
-  Polyline lines can either be open or closed.  This could all be
-  done in a single routine with the number of mlines and plines
-  passed in...maybe too much bookkeeping involved.
- -Have the ability to have both tanks and missiles on the screen at
-  the same time.  Never bothered to do it, for I initially thought
-  it would be unplayable.  Not so sure now.
- -Make this multiplayer...two basic approaches.  The first is one
-  program controlling two displays.  The second is running on
-  different machines, passing the necessary objects back/forth.  Since
-  you wouldn't need to pass graphics information, this is not
-  a lot of information to update. Instead of a call to move<enemy>
-  you would get back the changes made by your opponent.
+COPYRIGHT [[meta.copyright]]
+Original Copyright Notice: This program is freely distributable on a nonprofit basis as long as
+this notice is maintained on all copies. Inclusion of any program code or derivative
+thereof for commercial purposes is expressly forbidden. December 10, 1990.
 
- -If you make any interesting changes, please send them to me and I'll
-  incorporate them into the next release.
+LICENSE [[meta.license]]
+See the file LICENSE for details.
 */
 
 #include "private/cbzn.h"
 
-Option option;
-Optionp opt = &option;
-
-/*
- * Canonical player-facing documentation.  Keep these as named symbols: the
- * docs/generate_docs.py extractor uses them to build README, help, and manpage
- * text, while --help prints the same strings directly from the executable.
- * These describe the original Atari upright cabinet, not extra screen UI.
- */
-const char cbzone_doc_tank_movement[] =
-    "Push both control handles forward to move straight ahead, and pull both "
-    "back to reverse. Push one stick forward and pull the other back to pivot "
-    "your tank left or right in place.";
-
-const char cbzone_doc_firing[] =
-    "Press the red thumb button on top of the right-hand control stick to fire "
-    "a shell. Only one shell can be in flight at a time, so wait for a shot to "
-    "hit a target or obstacle before firing again.";
-
-const char cbzone_doc_radar[] =
-    "Use the circular radar at the top centre of the display to locate enemy "
-    "blips. Watch the top-left text display for ENEMY TO LEFT, ENEMY TO RIGHT, "
-    "ENEMY TO REAR, and ENEMY IN RANGE warnings.";
-
-const char cbzone_doc_cover[] =
-    "Maneuver behind geometric pyramids and cubes to block incoming enemy "
-    "shells. Tank movement can also be blocked if you reverse into an "
-    "obstacle.";
-
-const char cbzone_doc_scoring[] =
-    "The original cabinet awards 1,000 points for a Slow Tank, 3,000 for a "
-    "Supertank, 2,000 for a Guided Missile, and 5,000 for a Flying Saucer. "
-    "With "
-    "the factory DIP-switch settings, extra tanks are awarded at 15,000 and "
-    "100,000 points.";
+LOCAL struct options options;
+struct options *pOptions = &options;
 
 /*******************************************************************************
 *
-* initarray - initialize world objects and assign their salvos
+* worldBuild - initialize world objects and assign their salvos
 *
 * Just initialize the array prior to starting play.  Associate
 * the salvos with the correct objects.  Set the cosines of some
 * of the angles to 1.
 */
 
-void initarray
+LOCAL void worldBuild
     (
-    Genericp pObjs             /* world object array, with the player first */
+    struct obj *pObjs          /* world object array, with the player first */
     )
     {
-    Genericp pSalvo;
-    Genericp pObj;
-    Genericp pPlayer = pObjs;
+    struct obj *pSalvo;
+    struct obj *pObj;
+    struct obj *pPlayer = pObjs;
     int ixSalvo, ixPart;
 
     pPlayer->type = IS_PLAYER;    /* player is always the first */
     pPlayer->attr = START_LIVING; /* object.  Same size as the */
     pPlayer->criticalx = 45.0;    /* other tanks.  */
     pPlayer->criticaly = 70.0;
-    for (pObj = pObjs; pObj < pObjs + opt->mobjects; pObj++)
+    for (pObj = pObjs; pObj < pObjs + pOptions->mobjects; pObj++)
         {
         pObj->ca = 1.0;                        /* for those objects which */
         for (ixPart = 0; ixPart < 5; ixPart++) /* have rotating parts, set */
@@ -110,19 +74,19 @@ void initarray
                 1.0;                           /* the cos to 1.0 */
         }
 
-    pSalvo = pObjs + opt->sstart; /* player gets msalvos, each  */
-    pPlayer->salvo = pSalvo;      /* enemy gets one.  the salvos */
-    for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
-        {                         /* must know who their owner */
-        pSalvo->salvo = pPlayer;  /* is for a variety of reasons */
-        pSalvo->type = IS_SALVO;  /* first the player */
+    pSalvo = pObjs + pOptions->sstart; /* player gets msalvos, each  */
+    pPlayer->pSalvo = pSalvo;          /* enemy gets one.  the salvos */
+    for (ixSalvo = 0; ixSalvo < pOptions->msalvos; ixSalvo++)
+        {                              /* must know who their owner */
+        pSalvo->pSalvo = pPlayer;      /* is for a variety of reasons */
+        pSalvo->type = IS_SALVO;       /* first the player */
         pSalvo->lntype = LN_SALVO;
         pSalvo++;
         }
-    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+    for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
         {
-        pObj->salvo = pSalvo;  /* now the enemies */
-        pSalvo->salvo = pObj;
+        pObj->pSalvo = pSalvo; /* now the enemies */
+        pSalvo->pSalvo = pObj;
         pSalvo->type = IS_SALVO;
         pSalvo->lntype = LN_SALVO;
         pSalvo++;
@@ -134,7 +98,7 @@ void initarray
 * main - run the game loop
 *
 * The main routine for cbzone.  Probably more complicated than it
-* need be...but it takes care of all the interobject dependencies.
+* need be... but it takes care of all the interobject dependencies.
 * Therefore other routines work on a single object (in general).
 * worldPopulate() will place however many objects it can, while
 * radarUpdate() needs to know where all the enemies are.
@@ -148,8 +112,11 @@ int main
     char *argv[]               /* command-line argument vector */
     )
     {
-    Genericp pObjs;
-    Genericp pPlayer, pObj, pObjOther, pSalvo;
+    struct obj *pObjs;
+    struct obj *pPlayer;
+    struct obj *pObj;
+    struct obj *pObjOther;
+    struct obj *pSalvo;
     char cKey;
     float alpha, ddx2, ddx, ddy2, ddy, dif, diff, dx, dy, v, distanceSq;
     float blockCollisionRadius = 100.0;
@@ -186,15 +153,16 @@ int main
     CbTime frameEndUs;
     long frameSleepUs, frameBudgetUs;
 
-    gprinqconfig(&argc, argv);
-    frameBudgetUs = opt->delay * 1.2e4;
-    encounterInit(opt->original, opt->delay);
+    optionsParse(argc, argv);
+    gprinqconfig();
+    frameBudgetUs = pOptions->delay * 1.2e4;
+    encounterInit(pOptions->original, pOptions->delay);
 
     /* now that we have parsed the options, we know how large to */
     /* make the world.  Use calloc here as most of the array     */
     /* should start off 0.                                       */
 
-    pPlayer = pObjs = (Genericp)calloc(opt->mobjects, sizeof(Generic));
+    pPlayer = pObjs = (struct obj *)calloc(pOptions->mobjects, sizeof(struct obj));
 
     if (pObjs == NULL)
         {
@@ -202,7 +170,7 @@ int main
         exit(1);
         }
 
-    initarray(pObjs);                          /* prepare the main array */
+    worldBuild(pObjs);                         /* prepare the main array */
     cb_os_seed((unsigned long)cb_os_now_us()); /* start things off randomly */
     cabinetInit();
     hudUpdate(missileIndicator, landerIndicator, score, nTanksRemaining,
@@ -225,7 +193,7 @@ int main
 
     pPlayer->ca = cos(pPlayer->azm);
     pPlayer->sa = sin(pPlayer->azm);
-    for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+    for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects; pObj++)
         if (pObj->attr & IS_ALIVE)
             {
             dx = pObj->x - pPlayer->x;
@@ -301,9 +269,9 @@ int main
             audioParamSet(CB_AUDIO_RIGHT_TREAD, right_tread);
             }
 
-        for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
+        for (ixSalvo = 0; ixSalvo < pOptions->msalvos; ixSalvo++)
             {                  /* now find a shot we can use */
-            pSalvo = pPlayer->salvo + ixSalvo;
+            pSalvo = pPlayer->pSalvo + ixSalvo;
             if (!(pSalvo->attr & STILL_THERE))
                 break;
             pSalvo = NULL;
@@ -312,9 +280,9 @@ int main
             {
             if (keyReady)
                 {
-                for (ixSalvo = 0; ixSalvo < opt->msalvos; ixSalvo++)
+                for (ixSalvo = 0; ixSalvo < pOptions->msalvos; ixSalvo++)
                     {          /* now find a shot we can use */
-                    pSalvo = pPlayer->salvo + ixSalvo;
+                    pSalvo = pPlayer->pSalvo + ixSalvo;
                     if (!(pSalvo->attr & STILL_THERE))
                         break;
                     pSalvo = NULL;
@@ -377,7 +345,7 @@ int main
         /* which require thought,  speed and/or rotation may be  */
         /* affected.                                             */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->sstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->sstart; pObj++)
             if (pObj->attr & IS_ALIVE)
                 switch (pObj->type)
                 {
@@ -404,7 +372,7 @@ int main
 
         /* now update their bearing and position */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             {
             if (pObj->attr & IS_ALIVE && !(pObj->attr & IS_BLOCKED))
                 pObj->azm += pObj->rotate;
@@ -413,7 +381,7 @@ int main
             pObj->x -= pObj->sa * pObj->speed;
             pObj->y += pObj->ca * pObj->speed;
             }
-        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->bstart; pObj++)
+        for (pObj = pObjs + pOptions->lstart; pObj < pObjs + pOptions->bstart; pObj++)
             if (pObj->attr & IS_ALIVE)
                 {
                 pObj->ca = cos(pObj->azm);
@@ -424,11 +392,11 @@ int main
 
         /* now compute ranges from objects to the player */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects; pObj++)
             if (pObj->attr & STILL_THERE)
                 pObj->range = sqrt(DIST(pObj, pPlayer));
 
-        for (pObj = pObjs; pObj < pObjs + opt->lstart;
+        for (pObj = pObjs; pObj < pObjs + pOptions->lstart;
              pObj++)                    /* assume all objects are */
             pObj->attr &= ~IS_BLOCKED;  /* unblocked              */
 
@@ -436,8 +404,10 @@ int main
         /* project them back along their path until they are.  This      */
         /* section just checks for being blocked by blocks.              */
 
-        for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->bstart; pObj < pObjs + pOptions->mobjects; pObj++)
             {
+            if (!(pObj->attr & IS_ALIVE))
+                continue;
             if (pObj->range < blockCollisionRadius)
                 {
                 pPlayer->attr |= BLOCKED_BY_BLOCK;
@@ -453,8 +423,8 @@ int main
                 pPlayer->x += pPlayer->sa * v;
                 pPlayer->y -= pPlayer->ca * v;
                 }
-            for (pObjOther = pObjs + opt->estart;
-                 pObjOther < pObjs + opt->lstart; pObjOther++)
+            for (pObjOther = pObjs + pOptions->estart;
+                 pObjOther < pObjs + pOptions->lstart; pObjOther++)
                 if (pObjOther->attr & IS_ALIVE &&
                     (distanceSq = DIST(pObj, pObjOther)) <
                     blockCollisionRadiusSq)
@@ -482,7 +452,7 @@ int main
         /* if the player moved, or if an enemy did, we need to recompute */
         /* the range to that enemy.                                      */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             if (pObj->attr & IS_ALIVE &&
                 (pObj->attr & IS_BLOCKED || pPlayer->attr & IS_BLOCKED))
                 pObj->range = sqrt(DIST(pObj, pPlayer));
@@ -490,7 +460,7 @@ int main
         /* now check to see if the player is blocked by any enemy.  */
         /* if so, project them back.                                */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             if (pObj->attr & IS_ALIVE && pObj->range < blockCollisionRadius)
                 if (!(pObj->type & (IS_MISSILE | IS_COPTER)))
                     {
@@ -523,7 +493,7 @@ int main
         /* if we've moved, recompute distance to all the salvos */
 
         if (pPlayer->attr & IS_BLOCKED)
-            for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+            for (pObj = pObjs + pOptions->sstart; pObj < pObjs + pOptions->bstart; pObj++)
                 if (pObj->attr & IS_ALIVE)
                     pObj->range = sqrt(DIST(pObj, pPlayer));
 
@@ -533,7 +503,7 @@ int main
         /* their speed.                                           */
 
         tankStranded = FALSE;
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             {
             pObj->ecount++;
             if (pObj->attr & IS_ALIVE)
@@ -553,7 +523,7 @@ int main
 
         /* landers are out of range at 2750 */
 
-        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
+        for (pObj = pObjs + pOptions->lstart; pObj < pObjs + pOptions->sstart; pObj++)
             {
             pObj->ecount++;
             if (pObj->attr & IS_ALIVE && pObj->range > 2750.0)
@@ -567,7 +537,7 @@ int main
 
         /* blocks also at 2200 */
 
-        for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->bstart; pObj < pObjs + pOptions->mobjects; pObj++)
             if (pObj->range > 2200.0)
                 {
                 if (pObj->dc[0].last)
@@ -578,7 +548,7 @@ int main
 
         /* salvos are never out of range, but their lifetime is limited */
 
-        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+        for (pObj = pObjs + pOptions->sstart; pObj < pObjs + pOptions->bstart; pObj++)
             {
             pObj->ecount++;
             if (pObj->attr & IS_ALIVE && pObj->ecount >= SALVO_LIFETIME_TICKS)
@@ -596,17 +566,17 @@ int main
         /* alive we turn it off.                                    */
 
         salvoWarningNeeded = FALSE;
-        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
+        for (pObj = pObjs + pOptions->sstart; pObj < pObjs + pOptions->bstart; pObj++)
             if (pObj->attr & IS_ALIVE)
                 {                               /* if salvo exist and   */
-                if (pObj->salvo != pPlayer)     /* not owned by player  */
+                if (pObj->pSalvo != pPlayer)    /* not owned by player  */
                     salvoWarningNeeded = TRUE;  /* then the flag is set */
 
                 /* check to see if a salvo hits a block */
 
-                for (pObjOther = pObjs + opt->bstart;
-                     pObjOther < pObjs + opt->mobjects; pObjOther++)
-                    if (pObjOther->lntype != LN_ROCK2 &&
+                for (pObjOther = pObjs + pOptions->bstart;
+                     pObjOther < pObjs + pOptions->mobjects; pObjOther++)
+                    if ((pObjOther->attr & IS_ALIVE) && pObjOther->lntype != LN_ROCK2 &&
                         fabs(pObjOther->x - pObj->x) < pObjOther->criticalx &&
                         fabs(pObjOther->y - pObj->y) < pObjOther->criticaly)
                         {
@@ -620,8 +590,8 @@ int main
                 /* If so, and the player fired the salvo, update */
                 /* the score.                                    */
 
-                for (pObjOther = pObjs + opt->lstart;
-                     pObjOther < pObjs + opt->sstart; pObjOther++)
+                for (pObjOther = pObjs + pOptions->lstart;
+                     pObjOther < pObjs + pOptions->sstart; pObjOther++)
                     if (pObjOther->attr & IS_ALIVE)
                         if (DIST(pObj, pObjOther) < pObjOther->criticalx)
                             {
@@ -631,7 +601,7 @@ int main
                             pObjOther->attr = START_EXPLODING;
                             pObj->ecount = 0;
                             pObjOther->ecount = 0;
-                            if (pObj->salvo == pPlayer)
+                            if (pObj->pSalvo == pPlayer)
                                 {
                                 score += 10000;
                                 bonusScoreTier = score / 100000;
@@ -650,9 +620,9 @@ int main
                 /* cannot hit the one who fired it.  This prevents range    */
                 /* checking problems when first fired.                      */
 
-                for (pObjOther = pObjs + opt->estart;
-                     pObjOther < pObjs + opt->lstart; pObjOther++)
-                    if (pObjOther->attr & IS_ALIVE && pObj->salvo != pObjOther)
+                for (pObjOther = pObjs + pOptions->estart;
+                     pObjOther < pObjs + pOptions->lstart; pObjOther++)
+                    if (pObjOther->attr & IS_ALIVE && pObj->pSalvo != pObjOther)
                         {
                         dx = pObj->x - pObjOther->x;
                         dy = pObj->y - pObjOther->y;
@@ -672,7 +642,7 @@ int main
 
                             /* if the player fired, give him credit */
 
-                            if (pObj->salvo == pPlayer)
+                            if (pObj->pSalvo == pPlayer)
                                 {
                                 if (pObjOther->type & IS_SUPER)
                                     score += 5000;
@@ -700,10 +670,10 @@ int main
 
         /* check to see if a missile or copter rams a lander */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             if (pObj->type & (IS_MISSILE | IS_COPTER) && pObj->attr & IS_ALIVE)
-                for (pObjOther = pObjs + opt->lstart;
-                     pObjOther < pObjs + opt->sstart; pObjOther++)
+                for (pObjOther = pObjs + pOptions->lstart;
+                     pObjOther < pObjs + pOptions->sstart; pObjOther++)
                     if (pObjOther->attr & IS_ALIVE &&
                         DIST(pObj, pObjOther) < pObjOther->criticalx &&
                         pObj->z < 80)
@@ -725,7 +695,7 @@ int main
         crosshairsAligned = FALSE;
         landerIndicator = FALSE;
         missileIndicator = FALSE;
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects; pObj++)
             if (pObj->attr & (IS_ALIVE | IS_EXPLODING))
                 {
                 if (pObj->type & IS_MISSILE)
@@ -759,7 +729,7 @@ int main
                 }
 
         /* change the various messages, if necessary.  Never use */
-        /* the bell, unless opt->loud is True.                   */
+        /* the bell, unless pOptions->loud is True.                   */
 
         if (sightWarningShown && !sightWarningNeeded)
             {
@@ -811,7 +781,7 @@ int main
          * ordering erased objects after horizonDraw(), cutting black gaps in the
          * freshly drawn line wherever an object had previously overlapped it.
          */
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects; pObj++)
             if (pObj->attr & (IS_ALIVE | ERASE))
                 objErase(pObj);
             else if (pObj->attr & (IS_EXPLODING | EXERASE))
@@ -822,7 +792,7 @@ int main
 
         /* now draw all the objects */
 
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects; pObj++)
             {
             if (pObj->attr & (IS_ALIVE | ERASE))
                 objDraw(pObj, pPlayer);
@@ -850,13 +820,13 @@ int main
         /* check to see if it rammed the player.                        */
 
         if (missileRunActive)
-            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
                 if (pObj->attr & IS_ALIVE &&
                     pObj->type & (IS_MISSILE | IS_COPTER) &&
                     pObj->range < blockCollisionRadius && pObj->z < 80)
                     {
                     pObj->attr = START_EXPLODING;
-                    if (!opt->play)
+                    if (!pOptions->play)
                         {
                         audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                         windshieldCracksDraw();
@@ -868,8 +838,8 @@ int main
 
         /* check to see if any salvos hit. */
 
-        for (pObj = pObjs + opt->sstart; pObj < pObjs + opt->bstart; pObj++)
-            if (pObj->attr & IS_ALIVE && pObj->salvo != pPlayer &&
+        for (pObj = pObjs + pOptions->sstart; pObj < pObjs + pOptions->bstart; pObj++)
+            if (pObj->attr & IS_ALIVE && pObj->pSalvo != pPlayer &&
                 pObj->range < 100.0 && fabs(pObj->prox) < pPlayer->criticalx &&
                 fabs(pObj->proy) < pPlayer->criticaly)
                 {
@@ -880,7 +850,7 @@ int main
                  */
                 objErase(pObj);
                 pObj->attr = 0;
-                if (!opt->play)
+                if (!pOptions->play)
                     {
                     audioEventEmit(CB_AUDIO_PLAYER_DESTROYED, 1.0f);
                     windshieldCracksDraw();
@@ -909,7 +879,7 @@ int main
                 if (missileRunActive)
                     {
                     nMissilesActive -= 2;
-                    if (nMissilesActive <= 0 && opt->mtanks)
+                    if (nMissilesActive <= 0 && pOptions->mtanks)
                         {
                         missileRunActive = FALSE;
                         missileWaitLimitTicks = 750 * frand() + 750;
@@ -935,7 +905,7 @@ int main
                 collisionAudioActive = FALSE;
                 hudMessageUpdate(-3, FALSE);
                 salvoWarningShown = FALSE;
-                for (pObj = pObjs + opt->estart; pObj < pObjs + opt->mobjects;
+                for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->mobjects;
                      pObj++)
                     pObj->attr = 0;  /* remove all objects */
                 }
@@ -958,13 +928,13 @@ int main
             !missileRunActive)
             {
             Bool enemy_present = FALSE;
-            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
                 if (pObj->attr & STILL_THERE)
                     {
                     enemy_present = TRUE;
                     break;
                     }
-            if (!enemy_present && opt->mmissiles &&
+            if (!enemy_present && pOptions->mmissiles &&
                 encounterMissileShouldStart(score))
                 {
                 nMissilesActive = 1;
@@ -976,13 +946,13 @@ int main
             }
 
         if (!encounterArcadeIsEnabled() && pPlayer->attr & IS_ALIVE &&
-            opt->mmissiles &&
-            (!opt->mtanks || opt->copters || tankStranded ||
+            pOptions->mmissiles &&
+            (!pOptions->mtanks || pOptions->copters || tankStranded ||
              missileWaitTicks > missileWaitLimitTicks))
             if (!missileRunActive)
                 {
                 missileWaitTicks = 0;
-                for (pObj = pObjs + opt->estart; pObj < pObjs + opt->bstart;
+                for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->bstart;
                      pObj++)
                     {
                     if (!(pObj->type & (IS_LANDER | IS_MISSILE | IS_COPTER)))
@@ -993,7 +963,7 @@ int main
                             pObj->attr = EXERASE;
                         }
                     }
-                nMissilesActive = frand() * 3 * opt->mmissiles + 1;
+                nMissilesActive = frand() * 3 * pOptions->mmissiles + 1;
                 if (firstMissilePending)
                     nMissilesActive = 1;
                 firstMissileRun = firstMissilePending;
@@ -1003,7 +973,7 @@ int main
 
         /* once this run is over, schedule another one for a later date */
 
-        if (missileRunActive && opt->mtanks && nMissilesActive <= 0)
+        if (missileRunActive && pOptions->mtanks && nMissilesActive <= 0)
             {
             missileRunActive = FALSE;
             missileWaitLimitTicks = 750 * frand() + 750;
@@ -1017,7 +987,7 @@ int main
 
             {
             float missile_level = 0.0f;
-            for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+            for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
                 if ((pObj->attr & IS_ALIVE) && pObj->type == IS_MISSILE)
                     {
                     float approach =
@@ -1037,7 +1007,7 @@ int main
             {
             Bool saucer_present = FALSE;
             float saucer_audible = 0.0f;
-            for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
+            for (pObj = pObjs + pOptions->lstart; pObj < pObjs + pOptions->sstart; pObj++)
                 if (pObj->attr & STILL_THERE)
                     {
                     saucer_present = TRUE;

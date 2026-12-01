@@ -28,11 +28,11 @@ static const int explosion_piece_count[] = {0, 0, 3, 3, 4, 3};
 
 void explosionPieceProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* exploding object */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* exploding object */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -78,11 +78,11 @@ void explosionPieceProject
 
 void explosionCopterBladeProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* exploding helicopter */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* exploding helicopter */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -140,8 +140,8 @@ void explosionCopterBladeProject
 
 void objExplosionUpdate
     (
-    Genericp pObj,             /* exploding object */
-    Genericp pPlayer           /* player viewpoint */
+    struct obj *pObj,          /* exploding object */
+    struct obj *pPlayer        /* player viewpoint */
     )
     {
     static float vars0[] = {0.996195, 0.087156, 0.996195, 0.087156};
@@ -154,24 +154,24 @@ void objExplosionUpdate
                               60, -5,  -30, -53, -15, -30, 37,  -15};
     static int tank0pnum[] = {10, 0};
     static int tank0mnum[] = {6, 0};
-    static Method tank0methods[] = {16,  explosionPieceProject, NULL, 0, NULL,
-                                    NULL};
+    static struct drawMethod tank0methods[] = {16,  explosionPieceProject, NULL, 0, NULL,
+                                               NULL};
     static Coord3d tank1[] = {-10, -50, 10,  -10, -18, 10,  10,  -18, 10,
                               10,  -50, 10,  25,  -55, -11, 25,  55,  -20,
                               10,  -18, 10,  -10, -18, 10,  -25, 55,  -20,
                               -25, -55, -11, -10, -50, 10,  10,  -50, 10};
     static int tank1pnum[] = {12, 0};
     static int tank1mnum[] = {0};
-    static Method tank1methods[] = {12,  explosionPieceProject, NULL, 0, NULL,
-                                    NULL};
+    static struct drawMethod tank1methods[] = {12,  explosionPieceProject, NULL, 0, NULL,
+                                               NULL};
     static Coord3d tank2[] = {-3, 28, -3,  3,  28,  -3, 3,   28, 3,   -3,
                               28, 3,  -3,  28, -3,  3,  -28, 3,  3,   28,
                               3,  -3, -28, 3,  -3,  28, 3,   -3, -13, -3,
                               -3, 28, -3,  3,  -13, -3, 3,   28, -3};
     static int tank2pnum[] = {5, 0};
     static int tank2mnum[] = {8, 0};
-    static Method tank2methods[] = {13,  explosionPieceProject, NULL, 0, NULL,
-                                    NULL};
+    static struct drawMethod tank2methods[] = {13,  explosionPieceProject, NULL, 0, NULL,
+                                               NULL};
     static StaticDC tankstaticdcs[] = {
         tank0, tank0pnum, tank0mnum, tank0methods, COLOR_TANK,
         tank1, tank1pnum, tank1mnum, tank1methods, COLOR_TANK,
@@ -187,24 +187,24 @@ void objExplosionUpdate
                                30,  -60, 19,  -30, -60, -15, 30,  -60, -15};
     static int super0pnum[] = {8, 0};
     static int super0mnum[] = {4, 0};
-    static Method super0methods[] = {12,  explosionPieceProject, NULL, 0, NULL,
-                                     NULL};
+    static struct drawMethod super0methods[] = {12,  explosionPieceProject, NULL, 0, NULL,
+                                                NULL};
     static Coord3d super1[] = {0,   47,  -18, 13, -48, 9,   11,  -48, 19,  11,
                                -13, 19,  0,   47, -18, -13, -48, 9,   -11, -48,
                                19,  -11, -13, 19, 0,   47,  -18, 11,  -48, 19,
                                -11, -48, 19,  11, -13, 19,  -11, -13, 19};
     static int super1pnum[] = {9, 0};
     static int super1mnum[] = {4, 0};
-    static Method super1methods[] = {13,  explosionPieceProject, NULL, 0, NULL,
-                                     NULL};
+    static struct drawMethod super1methods[] = {13,  explosionPieceProject, NULL, 0, NULL,
+                                                NULL};
     static Coord3d super2[] = {3,  -36, 0,  3,   36, 0,  -3, -36, 0,  -3,
                                36, 0,   3,  -27, -6, 3,  36, -6,  -3, -27,
                                -6, -3,  36, -6,  3,  36, -6, 3,   36, 0,
                                -3, 36,  0,  -3,  36, -6, 3,  36,  -6};
     static int super2pnum[] = {4, 0};
     static int super2mnum[] = {5, 0};
-    static Method super2methods[] = {9,   explosionPieceProject, NULL, 0, NULL,
-                                     NULL};
+    static struct drawMethod super2methods[] = {9,   explosionPieceProject, NULL, 0, NULL,
+                                                NULL};
 
     static StaticDC superstaticdcs[] = {
         super0, super0pnum, super0mnum, super0methods, COLOR_SUPER,
@@ -220,7 +220,7 @@ void objExplosionUpdate
                                  -25, -30, 0,   -15, -30, 25};
     static int missile0pnum[] = {11, 0};
     static int missile0mnum[] = {0};
-    static Method missile0methods[] = {
+    static struct drawMethod missile0methods[] = {
         11, explosionPieceProject, NULL, 0, NULL, NULL
         };
     static Coord3d missile1[] = {15,  -30, -25, 0, 50, 0, 25,  -30, 0,
@@ -228,21 +228,21 @@ void objExplosionUpdate
                                  -25, -30, 0,   0, 50, 0, -15, -30, 25};
     static int missile1pnum[] = {9, 0};
     static int missile1mnum[] = {0};
-    static Method missile1methods[] = {
+    static struct drawMethod missile1methods[] = {
         9, explosionPieceProject, NULL, 0, NULL, NULL
         };
     static Coord3d missile2[] = {13,  -17, 11, 15,  -30, 5,   23, -38,
                                  -10, 23,  0,  -10, 13,  -17, 11};
     static int missile2pnum[] = {5, 0};
     static int missile2mnum[] = {0};
-    static Method missile2methods[] = {
+    static struct drawMethod missile2methods[] = {
         5, explosionPieceProject, NULL, 0, NULL, NULL
         };
     static Coord3d missile3[] = {-13, -17, 11, -15, -30, 5,   -23, -38,
                                  -10, -23, 0,  -10, -13, -17, 11};
     static int missile3pnum[] = {5, 0};
     static int missile3mnum[] = {0};
-    static Method missile3methods[] = {
+    static struct drawMethod missile3methods[] = {
         5, explosionPieceProject, NULL, 0, NULL, NULL
         };
 
@@ -260,7 +260,7 @@ void objExplosionUpdate
                                 6, -100, 0, -6, 100, 0, 6,  100,  0};
     static int copter0pnum[] = {6, 0};
     static int copter0mnum[] = {0};
-    static Method copter0methods[] = {
+    static struct drawMethod copter0methods[] = {
         6, explosionCopterBladeProject, NULL, 0, NULL, NULL
         };
     static Coord3d copter1[] = {0,   -32, -10, 7, 52,  -34, 10, 48,  -14,
@@ -269,8 +269,8 @@ void objExplosionUpdate
                                 -10, 48,  -14, 0, -34, 0};
     static int copter1pnum[] = {11, 0};
     static int copter1mnum[] = {0};
-    static Method copter1methods[] = {11,  explosionPieceProject, NULL, 0, NULL,
-                                      NULL};
+    static struct drawMethod copter1methods[] = {11,  explosionPieceProject, NULL, 0, NULL,
+                                                 NULL};
     static Coord3d copter2[] = {
         -14, 34,  -34, 14,  34,  -34, 0,   60,  -14, -14, 34,  -34, -7,
         -30, -34, 7,   -30, -34, 14,  34,  -34, 26,  34,  -14, 0,   60,
@@ -282,8 +282,8 @@ void objExplosionUpdate
         };
     static int copter2pnum[] = {19, 0};
     static int copter2mnum[] = {10, 0};
-    static Method copter2methods[] = {29,  explosionPieceProject, NULL, 0, NULL,
-                                      NULL};
+    static struct drawMethod copter2methods[] = {29,  explosionPieceProject, NULL, 0, NULL,
+                                                 NULL};
 
     static StaticDC copterstaticdcs[] = {
         copter0, copter0pnum, copter0mnum, copter0methods, COLOR_COPTER,
@@ -311,8 +311,8 @@ void objExplosionUpdate
     static float gravity = 1.0;
 
     int color, i, j, p;
-    DCp pDc;
-    Methodp methods;
+    struct drawContext *pDc;
+    struct drawMethod *methods;
     float yoffset, dx, dy, temp;
     static int threshold = 0.8;
     Float2d pro;
@@ -370,12 +370,12 @@ void objExplosionUpdate
             case IS_COPTER:
             case IS_SUPER:
             case IS_TANK:
-                pDc->fades = opt->fading_colors - 1;
+                pDc->fades = pOptions->fading_colors - 1;
                 pDc->basecolor = pDc->s->basecolor;
                 break;
             case IS_SALVO:
                 pDc->fades = FALSE;
-                if (pObj->salvo == pPlayer)
+                if (pObj->pSalvo == pPlayer)
                     pDc->basecolor = COLOR_PSALVO;
                 else
                     pDc->basecolor = COLOR_ESALVO;
@@ -407,13 +407,13 @@ void objExplosionUpdate
             {
             if (pDc->fades)
                 {
-                color = pObj->range / OUT_OF_DRAWING_RANGE * opt->fading_colors;
-                if (color >= opt->fading_colors)
-                    color = opt->fading_colors - 1;
+                color = pObj->range / OUT_OF_DRAWING_RANGE * pOptions->fading_colors;
+                if (color >= pOptions->fading_colors)
+                    color = pOptions->fading_colors - 1;
                 }
             else
                 color = 0;
-            gprsetdrawvalue(color + opt->cpi[pDc->basecolor]);
+            gprsetdrawvalue(color + pOptions->cpi[pDc->basecolor]);
 
             pro.x = dx * pPlayer->ca + dy * pPlayer->sa;
             pro.y = -dx * pPlayer->sa + dy * pPlayer->ca;
@@ -466,7 +466,7 @@ void objExplosionUpdate
 
 void explosionErase
     (
-    Genericp pObj              /* exploding object */
+    struct obj *pObj           /* exploding object */
     )
     {
     int i;
@@ -477,7 +477,7 @@ void explosionErase
         return;
         }
 
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_BG]);
     if (pObj->type == IS_SALVO)
         {
         if (pObj->dc[0].last)
@@ -508,8 +508,8 @@ void explosionErase
 
 void salvoExplosionUpdate
     (
-    Genericp pObj,             /* exploding salvo */
-    Genericp pPlayer           /* player viewpoint */
+    struct obj *pObj,          /* exploding salvo */
+    struct obj *pPlayer        /* player viewpoint */
     )
     {
     float mrx[5], mry[5];
@@ -543,10 +543,10 @@ void salvoExplosionUpdate
         }
     if (pObj->dc[0].seen)
         {
-        if (pObj->salvo == pPlayer)
-            gprsetdrawvalue(opt->cpi[COLOR_PSALVO]);
+        if (pObj->pSalvo == pPlayer)
+            gprsetdrawvalue(pOptions->cpi[COLOR_PSALVO]);
         else
-            gprsetdrawvalue(opt->cpi[COLOR_ESALVO]);
+            gprsetdrawvalue(pOptions->cpi[COLOR_ESALVO]);
         for (i = 0; i < 5; i++)
             {
             pObj->dc[i].pos.x += pObj->dc[i].vel.x;

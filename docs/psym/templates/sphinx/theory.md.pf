@@ -1,0 +1,9 @@
+# Theory of operation
+
+## Architecture
+
+{{ fs.theory-of-operation }}
+
+## Cabinet and world rendering
+
+{{ code.guide.rendering }}

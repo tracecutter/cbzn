@@ -1,15 +1,15 @@
 #!/bin/sh
 set -eu
 
-binary="${1:-./_build/tests/cbzone-render-test}"
+binary="${1:-./_build/tests/cbzn-render-test}"
 expected_file="${2:-tests/render_smoke.expected}"
 test_name="${3:-render smoke test}"
 
-actual="$(mktemp "${TMPDIR:-/tmp}/cbzone-render.XXXXXX")"
-failures="$(mktemp "${TMPDIR:-/tmp}/cbzone-render-failures.XXXXXX")"
+actual="$(mktemp "${TMPDIR:-/tmp}/cbzn-render.XXXXXX")"
+failures="$(mktemp "${TMPDIR:-/tmp}/cbzn-render-failures.XXXXXX")"
 trap 'rm -f "$actual" "$failures"' EXIT HUP INT TERM
 
-"$binary" -quiet >"$actual"
+"$binary" -q >"$actual"
 while read -r word frame component expected; do
   actual_hash="$(awk -v f="$frame" -v c="$component" \
     '$1 == "frame" && $2 == f && $3 == c { print $4 }' "$actual")"

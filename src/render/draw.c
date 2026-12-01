@@ -22,11 +22,11 @@ This is an attempt at cleaning up the drawing routines.
 
 void objFixedProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* object to project */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* object to project */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -67,11 +67,11 @@ void objFixedProject
 
 void objHeadingProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* object to project */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* object to project */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -117,9 +117,9 @@ void objHeadingProject
 
 LOCAL void missileExhaustProject
     (
-    DCp pDc,                   /* drawing context */
-    Genericp pObj,             /* missile to project */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,   /* drawing context */
+    struct obj *pObj,          /* missile to project */
+    struct obj *pPlayer        /* player viewpoint */
     )
     {
     static const short cardinal[] = {13, 25, 38, 50, 63, 75, 88, 100};
@@ -179,11 +179,11 @@ LOCAL void missileExhaustProject
 
 void objSpinProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* object to project */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* object to project */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -232,11 +232,11 @@ void objSpinProject
 
 void objOffsetPartProject
     (
-    DCp pDc,                   /* drawing context */
-    Methodp pMethod,           /* vector drawing method */
-    int index,                 /* first model point */
-    Genericp pObj,             /* object to project */
-    Genericp pPlayer           /* player viewpoint */
+    struct drawContext *pDc,    /* drawing context */
+    struct drawMethod *pMethod, /* vector drawing method */
+    int index,                  /* first model point */
+    struct obj *pObj,           /* object to project */
+    struct obj *pPlayer         /* player viewpoint */
     )
     {
     int i;
@@ -284,7 +284,7 @@ void objOffsetPartProject
 
 void objVectorsDraw
     (
-    DCp pDc                    /* drawing context with projected points */
+    struct drawContext *pDc    /* drawing context with projected points */
     )
     {
     Coord2dp point;
@@ -324,12 +324,12 @@ void objVectorsDraw
 
 void objErase
     (
-    Genericp pObj              /* object to erase */
+    struct obj *pObj           /* object to erase */
     )
     {
-    DCp pDc = &pObj->dc[0];
+    struct drawContext *pDc = &pObj->dc[0];
 
-    gprsetdrawvalue(opt->cpi[COLOR_BG]);
+    gprsetdrawvalue(pOptions->cpi[COLOR_BG]);
     if (pDc->last)
         {
         objVectorsDraw(pDc);
@@ -349,8 +349,8 @@ void objErase
 
 void objDraw
     (
-    Genericp pObj,             /* object to draw */
-    Genericp pPlayer           /* player viewpoint */
+    struct obj *pObj,          /* object to draw */
+    struct obj *pPlayer        /* player viewpoint */
     )
     {
     static Coord3d cube[] = {-40, 40,  -40, -40, 40,  40,  40,  40,  40,  40,
@@ -360,14 +360,14 @@ void objDraw
                              40,  40,  40,  -40, -40, 40,  40,  -40};
     static int cubepnum[] = {10, 0};
     static int cubemnum[] = {6, 0};
-    static Method cubemethods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
+    static struct drawMethod cubemethods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d pyramid[] = {-40, 40,  -40, 40, 40, -40, 40,  -40, -40, 40,
                                 40,  -40, 0,   0,  40, -40, 40,  -40, -40, -40,
                                 -40, 0,   0,   40, 40, -40, -40, -40, -40, -40};
     static int pyramidpnum[] = {10, 0};
     static int pyramidmnum[] = {0};
-    static Method pyramidmethods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
+    static struct drawMethod pyramidmethods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
 
     /*
      * BZMTNS.MAC ROCK1 and ROCK2 reuse the pyramid/cube connectivity with
@@ -379,7 +379,7 @@ void objDraw
                               -40, 0,   0,   50, 63, -63, -40, -63, -63, -40};
     static int rock1pnum[] = {10, 0};
     static int rock1mnum[] = {0};
-    static Method rock1methods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
+    static struct drawMethod rock1methods[] = {10, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d rock2[] = {-50, 50,  -40, -50, 50,  -5,  50,  50,  -5,  50,
                               50,  -40, -50, 50,  -40, -50, -50, -40, 50,  -50,
@@ -388,14 +388,14 @@ void objDraw
                               50,  -5,  50,  -50, -40, 50,  50,  -40};
     static int rock2pnum[] = {10, 0};
     static int rock2mnum[] = {6, 0};
-    static Method rock2methods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
+    static struct drawMethod rock2methods[] = {16, objFixedProject, NULL, 0, NULL, NULL};
 
     static Coord3d salvo[] = {0,   -10, -8, 8,  -10, 0,   0,   -10, 8,   8,
                               -10, 0,   0,  10, 0,   0,   -10, 8,   -8,  -10,
                               0,   0,   10, 0,  0,   -10, -8,  -8,  -10, 0};
     static int salvopnum[] = {10, 0};
     static int salvomnum[] = {0};
-    static Method salvomethods[] = {10, objHeadingProject, NULL, 0, NULL, NULL};
+    static struct drawMethod salvomethods[] = {10, objHeadingProject, NULL, 0, NULL, NULL};
 
     static Coord3d lander[] = {
         0,   0,   20,  80,  0,   -20, 40, 0,   -40, -40, 0,   -40, -80,
@@ -407,8 +407,8 @@ void objDraw
     static int landerpnum[] = {21, 0};
     static int landermnum[] = {0};
     static float landervars[] = {0.996195, 0.087156};
-    static Method landermethods[] = {21, objSpinProject, landervars,
-                                     0,  NULL,           NULL};
+    static struct drawMethod landermethods[] = {21, objSpinProject, landervars,
+                                                0,  NULL,           NULL};
 
     /*
      * Exact R2D3TB/R2DOBJ topology from the Atari source.  The source's long
@@ -437,8 +437,8 @@ void objDraw
         };
     static int missilepnum[] = {23, 6, 10, 0};
     static int missilemnum[] = {14, 0};
-    static Method missilemethods[] = {53,  objHeadingProject, NULL, 0, NULL,
-                                      NULL};
+    static struct drawMethod missilemethods[] = {53,  objHeadingProject, NULL, 0, NULL,
+                                                 NULL};
     static int missileexhaustpnum[] = {0};
     static int missileexhaustmnum[] = {16, 0};
     static StaticDC missileexhaustdc = {
@@ -463,7 +463,7 @@ void objDraw
     static int copterpnum[] = {5, 11, 19, 0};
     static int coptermnum[] = {10, 10, 0};
     static float coptervars[] = {0.819152, 0.573576};
-    static Method coptermethods[] = {
+    static struct drawMethod coptermethods[] = {
         5, objSpinProject, coptervars, 50, objHeadingProject, NULL,
         0, NULL,           NULL
         };
@@ -481,7 +481,7 @@ void objDraw
         };
     static int superpnum[] = {5, 9, 8, 0};
     static int supermnum[] = {2, 8, 4, 4, 0};
-    static Method supermethods[] = {40, objHeadingProject, NULL, 0, NULL, NULL};
+    static struct drawMethod supermethods[] = {40, objHeadingProject, NULL, 0, NULL, NULL};
 
     static Coord3d tank[] = {
         3,   0,   13,  5,   3,   15,  5,   3,   19,  3,   0,   21,  -3,
@@ -500,15 +500,15 @@ void objDraw
     static int tankpnum[] = {9, 5, 12, 10, 0};
     static int tankmnum[] = {2, 8, 6, 0};
     static float tankvars[] = {0.996195, 0.087156, 5, -40};
-    static Method tankmethods[] = {9,
-                                   objOffsetPartProject,
-                                   tankvars,
-                                   43,
-                                   objHeadingProject,
-                                   NULL,
-                                   0,
-                                   NULL,
-                                   NULL};
+    static struct drawMethod tankmethods[] = {9,
+                                              objOffsetPartProject,
+                                              tankvars,
+                                              43,
+                                              objHeadingProject,
+                                              NULL,
+                                              0,
+                                              NULL,
+                                              NULL};
 
     static StaticDC staticdcs[] = {
         pyramid, pyramidpnum, pyramidmnum, pyramidmethods, COLOR_PYRAMID,
@@ -524,8 +524,8 @@ void objDraw
         };
 
     int color, i;
-    DCp pDc;
-    Methodp methods;
+    struct drawContext *pDc;
+    struct drawMethod *methods;
 
     pDc = &pObj->dc[0];
     if (pObj->attr & ERASE)
@@ -539,7 +539,7 @@ void objDraw
             {
             pObj->dc[1].s = &missileexhaustdc;
             pObj->dc[1].basecolor = COLOR_MISSILE;
-            pObj->dc[1].fades = opt->fading_colors - 1;
+            pObj->dc[1].fades = pOptions->fading_colors - 1;
             }
 
         switch (pObj->type)
@@ -551,12 +551,12 @@ void objDraw
         case IS_COPTER:
         case IS_SUPER:
         case IS_TANK:
-            pDc->fades = opt->fading_colors - 1;
+            pDc->fades = pOptions->fading_colors - 1;
             pDc->basecolor = pDc->s->basecolor;
             break;
         case IS_SALVO:
             pDc->fades = FALSE;
-            if (pObj->salvo == pPlayer)
+            if (pObj->pSalvo == pPlayer)
                 pDc->basecolor = COLOR_PSALVO;
             else
                 pDc->basecolor = COLOR_ESALVO;
@@ -568,13 +568,13 @@ void objDraw
         {
         if (pDc->fades)
             {
-            color = pObj->range / OUT_OF_DRAWING_RANGE * opt->fading_colors;
-            if (color >= opt->fading_colors)
-                color = opt->fading_colors - 1;
+            color = pObj->range / OUT_OF_DRAWING_RANGE * pOptions->fading_colors;
+            if (color >= pOptions->fading_colors)
+                color = pOptions->fading_colors - 1;
             }
         else
             color = 0;
-        gprsetdrawvalue(color + opt->cpi[pDc->basecolor]);
+        gprsetdrawvalue(color + pOptions->cpi[pDc->basecolor]);
 
         pDc->pos.x = pObj->x;
         pDc->pos.y = pObj->y;
@@ -591,7 +591,7 @@ void objDraw
         pDc->last = TRUE;
         if (pObj->type == IS_MISSILE)
             {
-            gprsetdrawvalue(color + opt->cpi[COLOR_MISSILE]);
+            gprsetdrawvalue(color + pOptions->cpi[COLOR_MISSILE]);
             missileExhaustProject(&pObj->dc[1], pObj, pPlayer);
             objVectorsDraw(&pObj->dc[1]);
             pObj->dc[1].last = TRUE;

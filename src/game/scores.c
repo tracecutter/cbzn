@@ -40,7 +40,7 @@ locking and updates for eligible runs.
  *  use getuid and cuserid...check both of them since we may be
  *  saving scores over a distributed file system
  *
- * if the game was scoresonly, print to tty if opt->output allows;
+ * if the game was scoresonly, print to tty if pOptions->output allows;
  *  else print to X screen.
  */
 
@@ -129,7 +129,7 @@ LONG scoresProcess
     Bool wrong_version = FALSE;
     Bool file_readable = FALSE;
     Bool file_writeable = FALSE;
-    Bool practice = opt->practice;
+    Bool practice = pOptions->practice;
     struct passwd *pPasswd;
     void (*pScoreLinePrint)(char *pText, Bool output);
 
@@ -165,12 +165,12 @@ LONG scoresProcess
 
     if (pScoreFile == NULL)
         {
-        pScoreLinePrint("Score file not readable.", opt->output);
+        pScoreLinePrint("Score file not readable.", pOptions->output);
         if (scoresonly)
             return 1;
         else
             {
-            pScoreLinePrint("Will try and create new scorefile.", opt->output);
+            pScoreLinePrint("Will try and create new scorefile.", pOptions->output);
             }
         }
     else
@@ -202,14 +202,14 @@ retry:
                         goto retry;
                     }
                 pScoreLinePrint("File not lockable, scores will not be saved.",
-                                opt->output);
+                                pOptions->output);
                 file_writeable = FALSE;
                 }
             }
         else
             {
             pScoreLinePrint("File not writeable, scores will not be saved.",
-                            opt->output);
+                            pOptions->output);
             file_writeable = FALSE;
             }
 
@@ -231,7 +231,7 @@ retry:
     if (!file_readable && !file_writeable)
         {
         pScoreLinePrint("Scorefile not readable or writeable...Goodbye!",
-                        opt->output);
+                        pOptions->output);
         (void)signal(SIGINT, SIG_DFL); /* this would probably happen */
         (void)signal(SIGHUP, SIG_DFL); /* on exit anyway             */
         if (!scoresonly)
@@ -241,37 +241,37 @@ retry:
 
     if (file_readable)
         {
-        if (fgets(version, 200, pScoreFile) && file_writeable)
+        if (fgets(version, sizeof(version), pScoreFile) && file_writeable)
             {
             version[strlen(version) - 1] = '\0'; /* strip the newline */
             if (strcmp(version, VERSION))
                 {
                 wrong_version = TRUE;
                 pScoreLinePrint("Incorrect version played for this scorefile.",
-                                opt->output);
-                pScoreLinePrint("Score not valid for inclusion.", opt->output);
+                                pOptions->output);
+                pScoreLinePrint("Score not valid for inclusion.", pOptions->output);
                 sprintf(buf, "Your version is \"%s\", while", VERSION);
-                pScoreLinePrint(buf, opt->output);
+                pScoreLinePrint(buf, pOptions->output);
                 snprintf(buf, sizeof(buf),
                          "  the scorefile version is \"%.60s\"", version);
-                pScoreLinePrint(buf, opt->output);
+                pScoreLinePrint(buf, pOptions->output);
                 }
             }
 
         if (*version == '\0')
             strcpy(version, VERSION);
 
-        if (fgets(buf, 200, pScoreFile))
+        if (fgets(buf, sizeof(buf), pScoreFile))
             sscanf(buf, "%d %d", &nGames, &nScoreableGames);
         pScoreHead = (struct score_struct *)malloc(sizeof(struct score_struct));
         pScore = pScoreHead;
 
-        while (fgets(buf, 200, pScoreFile) && nScores < NUMHIGH)
-            if (sscanf(buf, "%ld %d %[^\n]", &pScore->score, &pScore->uid,
+        while (fgets(buf, sizeof(buf), pScoreFile) && nScores < NUMHIGH)
+            if (sscanf(buf, "%ld %d %49[^\n]", &pScore->score, &pScore->uid,
                        pScore->name) != 3)
                 {
                 pScoreLinePrint("Invalid line in score file...Skipping.",
-                                opt->output);
+                                pOptions->output);
                 }
             else
                 {
@@ -306,7 +306,7 @@ retry:
             else
                 {
                 pScoreLinePrint("Can't find out who you are....bye.",
-                                opt->output);
+                                pOptions->output);
                 fclose(pScoreFile);
                 (void)signal(SIGINT, SIG_DFL);
                 (void)signal(SIGHUP, SIG_DFL);
@@ -342,7 +342,7 @@ retry:
 
     sprintf(buf, "High scores after %d games, %d scoreable:", nGames,
             nScoreableGames);
-    pScoreLinePrint(buf, opt->output);
+    pScoreLinePrint(buf, pOptions->output);
     pScore = pScoreHead;
     while (pScore != NULL)
         {
@@ -351,10 +351,10 @@ retry:
         else
             *buf = ' ';
         sprintf(buf + 1, "%-20s %8ld", pScore->name, pScore->score);
-        pScoreLinePrint(buf, opt->output);
+        pScoreLinePrint(buf, pOptions->output);
 
         if (((wrong_version || practice) && pScore == &player) ||
-            (pScore->uid == player.uid && !strcmp(player.name, pScore->name) &&
+            (!scoresonly && pScore->uid == player.uid && !strcmp(player.name, pScore->name) &&
              ++nPlayerScores > INDIVIDUAL_SCORES))
             {
             nScores--;
@@ -370,9 +370,9 @@ retry:
 
     if (!scoresonly && !score_printed)
         {
-        pScoreLinePrint("...", opt->output);
+        pScoreLinePrint("...", pOptions->output);
         sprintf(buf, ">%-20s %8ld", player.name, player.score);
-        pScoreLinePrint(buf, opt->output);
+        pScoreLinePrint(buf, pOptions->output);
         }
 
     if (file_writeable)
@@ -387,9 +387,9 @@ retry:
         if (practice)
             {
             y += ydelta;
-            pScoreLinePrint("Your game was for practice only...", opt->output);
-            pScoreLinePrint("For a valid score use:  cbzone [-q] [-d 0-5]",
-                            opt->output);
+            pScoreLinePrint("Your game was for practice only...", pOptions->output);
+            pScoreLinePrint("For a valid score use:  cbzn [-q] [-d 0-5]",
+                            pOptions->output);
             }
         }
 

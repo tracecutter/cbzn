@@ -1,9 +1,17 @@
 /* cocoa.m - provide native macOS presentation, input, and audio */
 
 /*
-DESCRIPTION
-Presents mono and stereo framebuffers through AppKit, maps native events
-to game input, and renders sound through AVFoundation.
+DESCRIPTION [[guide.ports.macos]]
+AppKit presents the mono, side-by-side stereo, and red/cyan anaglyph
+views. Side-by-side stereo puts the left eye on the left and the
+gameplay-authoritative right eye on the right. On a single display the
+stereo window starts at a logical 2000 by 700 and can be resized.
+On an extended desktop it can use the first non-main display for
+aspect-correct half-width side-by-side output.
+
+Held keyboard controls drive the treads. The arrow keys switch to the
+proportional virtual joystick, and Command-R redraws. AVFoundation
+requests sample buffers from the audio engine.
 */
 
 #include "cpkg.h"

@@ -1,0 +1,7 @@
+# Audio
+
+{{ code.guide.audio }}
+
+```{graphviz} audio_pipeline.dot
+:alt: Gameplay audio commands, synthesis and stereo output
+```

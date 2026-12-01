@@ -37,7 +37,9 @@ def main():
             subprocess.run(
                 [make, "-s", "build", f"PLATFORM={host}", f"BACKEND={backend}",
                  f"VIEW={view}"], cwd=source, check=True, close_fds=False)
-            return source / "_build" / host / backend / view / "cbzone"
+            directory = source / "_build" / host / backend / view
+            binary = directory / "cbzn"
+            return binary if binary.is_file() else directory / "cbzone"
 
         for backend, view in variants:
             shutil.copyfile(build(backend, view), temp / f"{backend}-{view}")

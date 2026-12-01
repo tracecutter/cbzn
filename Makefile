@@ -9,6 +9,7 @@ UNCRUSTIFY ?= uncrustify
 CLANG_TIDY ?= $(or $(wildcard $(LLVM_BIN)/clang-tidy),clang-tidy)
 GH ?= gh
 CFIG ?= cfig
+DOCS_TOOLS := $(notdir $(patsubst %/Makefile,%,$(wildcard docs/*/Makefile)))
 REMOTE ?= origin
 STYLE_FILES := $(sort $(filter %.c %.h %.m,$(shell find src include tests -type f)))
 LINT_FILES ?= src/audio/audio.c src/audio/engine.c
@@ -23,7 +24,10 @@ help:
 	  'init        Check local build prerequisites' \
 	  'init-gh     Create or verify the private GitHub repository' \
 	  'test        Run render, audio, CLI and generated-doc checks' \
-	  'docs        Regenerate README instructions, help and manpage' \
+	  'docs        Compile csym docs and render the Sphinx User Guide' \
+	  'docs-sync   Copy the generated README to the repository root' \
+	  'docs-csym   Compile the README and manpage' \
+	  'docs-sphinx Compile the guide source and render HTML' \
 	  'check-style Verify C and Objective-C formatting with Uncrustify' \
 	  'check       Compare binaries first, then run preflight' \
 	  'check-binary Compare clean builds against BINARY_BASE (default HEAD)' \
@@ -103,11 +107,11 @@ FRAMEBUFFER_SRC = $(CORE_SRC) src/render/framebuffer.c src/render/gpr_framebuffe
 TERMINAL_SRC = $(FRAMEBUFFER_SRC) src/port/terminal/terminal.c
 TEST_SRC = $(filter-out src/port/posix/services.c,$(CORE_SRC)) src/render/framebuffer.c src/render/gpr_framebuffer.c tests/support/backend.c tests/support/services.c
 TEST_BUILD := _build/tests
-RENDER_TEST := $(TEST_BUILD)/cbzone-render-test
-STEREO_TEST := $(TEST_BUILD)/cbzone-stereo-render-test
-AUDIO_TEST := $(TEST_BUILD)/cbzone-audio-test
-AUDIO_DEMO := _build/tools/cbzone-audio-demo
-AUDIO_WAV := _build/cbzone-audio-test-pattern.wav
+RENDER_TEST := $(TEST_BUILD)/cbzn-render-test
+STEREO_TEST := $(TEST_BUILD)/cbzn-stereo-render-test
+AUDIO_TEST := $(TEST_BUILD)/cbzn-audio-test
+AUDIO_DEMO := _build/tools/cbzn-audio-demo
+AUDIO_WAV := _build/cbzn-audio-test-pattern.wav
 HOST_PLATFORM := $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))
 PLATFORM ?= $(HOST_PLATFORM)
 BACKEND ?= $(if $(filter linux,$(PLATFORM)),terminal,native)
@@ -120,13 +124,32 @@ WARNINGS = -Wall -Wextra -Wpedantic -Wno-missing-braces -Wno-overflow
 
 .PHONY: terminal macos stereo-macos anal test render-smoke stereo-render-smoke audio-smoke audio-demo help-smoke docs docs-check clean
 
-docs:
-	./docs/generate_docs.py
+.PHONY: docs-sync docs-legacy docs-clean $(addprefix docs-,$(DOCS_TOOLS))
+.PHONY: docs-csym-readme docs-csym-manpage docs-csym-sphinx
+
+docs: $(addprefix docs-,$(DOCS_TOOLS))
+
+$(addprefix docs-,$(DOCS_TOOLS)):
+	+$(MAKE) -C docs/$(patsubst docs-%,%,$@)
+
+docs-sphinx: docs-csym-sphinx
+
+docs-csym-readme docs-csym-manpage docs-csym-sphinx:
+	+$(MAKE) -C docs/psym $(patsubst docs-csym-%,%,$@)
+
+docs-sync: docs-csym-readme
+	+$(MAKE) -C docs/psym sync
+
+docs-clean:
+	+@set -e; for tool in $(DOCS_TOOLS); do $(MAKE) -C "docs/$$tool" clean; done
 
 docs-check:
-	./docs/generate_docs.py --check
+	./docs/legacy/generate_docs.py --check
 
-terminal: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
+docs-legacy:
+	./docs/legacy/generate_docs.py
+
+terminal: bin/cbzn-terminal
 
 $(RENDER_TEST): $(TEST_SRC) $(H) Makefile | check-style
 	@mkdir -p $(@D)
@@ -156,7 +179,7 @@ $(AUDIO_DEMO): src/audio/engine.c include/private/audio/engine.h include/private
 audio-demo: $(AUDIO_DEMO)
 	./$< $(AUDIO_WAV)
 
-help-smoke: _build/$(HOST_PLATFORM)/terminal/mono/cbzone
+help-smoke: _build/$(HOST_PLATFORM)/terminal/mono/cbzn
 	./tests/help_smoke.sh ./$<
 
 test: render-smoke stereo-render-smoke audio-smoke help-smoke docs-check
@@ -171,7 +194,7 @@ $(1)/obj/%.o: src/%.m Makefile | check-style
 	@mkdir -p $$(@D)
 	$(OBJC) -fobjc-arc -Wall -Wextra $(INCLUDE_FLAGS) $(2) -MMD -MP -c $$< -o $$@
 
-$(1)/cbzone: $(patsubst src/%,$(1)/obj/%.o,$(basename $(3)))
+$(1)/cbzn: $(patsubst src/%,$(1)/obj/%.o,$(basename $(3)))
 	$(4) -o $$@ $$^ $(5) -lm
 
 -include $(patsubst src/%,$(1)/obj/%.d,$(basename $(3)))
@@ -183,7 +206,7 @@ MAC_SRC = $(FRAMEBUFFER_SRC) src/port/macos/cocoa.m
 MAC_LIBS = -framework Cocoa -framework AVFoundation
 
 # These targets do not resolve a build or release configuration.
-ifneq ($(filter-out help clean docs docs-check pub-docs init-gh check-style check-lint reformat init-style,$(or $(MAKECMDGOALS),help)),)
+ifneq ($(filter-out help clean docs docs-% pub-docs init-gh check-style check-lint reformat init-style,$(or $(MAKECMDGOALS),help)),)
 ifeq ($(shell command -v "$(CFIG)" 2>/dev/null),)
 $(error cfig not found; install the npkg cfig command or set CFIG=/path/to/cfig)
 endif
@@ -212,6 +235,23 @@ endif
 VIEW_FLAGS_stereo = -DCBZONE_STEREO
 VIEW_FLAGS_anaglyph = -DCBZONE_STEREO -DCBZONE_ANAGLYPH
 SUPPORTED_BUILDS := $(subst /cocoa/,/native/,$(TARGET_CONFIGS))
+HOST_BUILDS := $(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))
+DEFAULT_HOST_BUILD := $(firstword $(HOST_BUILDS))
+variant_name = $(if $(findstring /terminal/,$(1)),terminal,$(notdir $(1)))
+
+# Local launch names expose only host builds. The first declared host
+# target controls the default, irrespective of which variants build later.
+define host_link
+.PHONY: bin/cbzn-$(call variant_name,$(1))
+bin/cbzn-$(call variant_name,$(1)): _build/$(1)/cbzn
+	@mkdir -p bin
+	@test ! -e "$$@" || test -L "$$@"
+	@ln -sfn "../$$<" "$$@"
+	@if [ "$(1)" = "$(DEFAULT_HOST_BUILD)" ]; then \
+		{ test ! -e bin/cbzn || test -L bin/cbzn; } && ln -sfn "$$(notdir $$@)" bin/cbzn; \
+	fi
+endef
+$(foreach config,$(HOST_BUILDS),$(eval $(call host_link,$(config))))
 
 $(foreach target,$(COCOA_CONFIGS),$(eval $(call build_variant,_build/$(subst /cocoa/,/native/,$(target)),$(MAC_FLAGS) $(VIEW_FLAGS_$(notdir $(target))),$(MAC_SRC),$(OBJC),$(MAC_LIBS))))
 $(foreach target,$(TERMINAL_TARGETS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC))))
@@ -245,16 +285,16 @@ host-build:
 	@echo "Unsupported build: $(BUILD_CONFIG). Supported: $(SUPPORTED_BUILDS)" >&2
 	@exit 1
 else
-host-build: _build/$(BUILD_CONFIG)/cbzone
-	@printf '%s\n' "$<"
+host-build: $(if $(filter $(BUILD_CONFIG),$(HOST_BUILDS)),bin/cbzn-$(call variant_name,$(BUILD_CONFIG)),_build/$(BUILD_CONFIG)/cbzn)
+	@printf '%s\n' "_build/$(BUILD_CONFIG)/cbzn"
 endif
 
-macos: _build/macos/native/mono/cbzone
-stereo-macos: _build/macos/native/stereo/cbzone
-anal: _build/macos/native/anaglyph/cbzone
+macos: $(if $(filter macos,$(HOST_PLATFORM)),bin/cbzn-mono,_build/macos/native/mono/cbzn)
+stereo-macos: $(if $(filter macos,$(HOST_PLATFORM)),bin/cbzn-stereo,_build/macos/native/stereo/cbzn)
+anal: $(if $(filter macos,$(HOST_PLATFORM)),bin/cbzn-anaglyph,_build/macos/native/anaglyph/cbzn)
 
 DIST_ARCHIVE = _build/dist/$(PROJECT_NAME)-$(VERSION)-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
-DIST_BINARIES := $(addsuffix /cbzone,$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
+DIST_BINARIES := $(addsuffix /cbzn,$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
 
 dist: LICENSE $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
@@ -263,6 +303,9 @@ dist: LICENSE $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 
 endif
 
-clean:
-	rm -f cbzone cbzone-terminal cbzone-macos cbzone-stereo-macos cbzone-anal cbzone-render-test *.o
+clean: docs-clean
+	rm -f cbzn cbzn-terminal cbzn-macos cbzn-stereo-macos cbzn-anal cbzn-render-test *.o
+	@for link in bin/cbzn bin/cbzn-mono bin/cbzn-stereo bin/cbzn-anaglyph bin/cbzn-terminal; do \
+		if [ -L "$$link" ]; then unlink "$$link" || exit; fi; \
+	done
 	rm -rf _build docs/_build build-macos build-stereo-macos build-anal-macos build-stereo-test

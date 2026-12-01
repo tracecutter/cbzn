@@ -100,31 +100,20 @@ enum
 
 /*******************************************************************************
 *
-* gprinqconfig - apply command-line configuration and start the display
+* gprinqconfig - initialize and start the display
 */
 
 void gprinqconfig
     (
-    int *argc,                 /* pointer to the command-line argument count */
-    char *argv[]               /* command-line argument vector */
+    void
     )
     {
     int i;
-    opt->delay = DELAY;
-    opt->mblocks = MBLOCKS;
-    opt->mlanders = MLANDERS;
-    opt->mtanks = MTANKS;
-    opt->mmissiles = MMISSILES;
-    opt->msalvos = MSALVOS;
-    opt->original = TRUE;
-    opt->loud = TRUE;
-    opt->output = FALSE;
-    opt->fading_colors = 1;
-    opt->max_colors = MAX_COLORS;
+    pOptions->fading_colors = 1;
+    pOptions->max_colors = MAX_COLORS;
     for (i = 0; i < MAX_COLORS; ++i)
-        opt->cpi[i] = i;
-    optionsParse(*argc, argv, TRUE);
-    audioParamSet(CB_AUDIO_ENABLED, opt->loud ? 1.0f : 0.0f);
+        pOptions->cpi[i] = i;
+    audioParamSet(CB_AUDIO_ENABLED, pOptions->loud ? 1.0f : 0.0f);
     eyeRightSelect();
     fbClear();
     fbDrawColorSet(COLOR_FG + 1);
@@ -599,10 +588,10 @@ void gprsetdrawvalue
     )
     {
     eyeRightSelect();
-    fbDrawColorSet(index == opt->cpi[COLOR_BG] ? 0 : index + 1);
+    fbDrawColorSet(index == pOptions->cpi[COLOR_BG] ? 0 : index + 1);
 #ifdef CBZONE_STEREO
     eyeLeftSelect();
-    fbDrawColorSet(index == opt->cpi[COLOR_BG] ? 0 : index + 1);
+    fbDrawColorSet(index == pOptions->cpi[COLOR_BG] ? 0 : index + 1);
     eyeRightSelect();
 #endif
     }

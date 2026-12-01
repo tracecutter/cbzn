@@ -124,7 +124,7 @@ int main
     char **argv                /* argument vector with optional output path */
     )
     {
-    const char *path = argc > 1 ? argv[1] : "cbzone-audio-test-pattern.wav";
+    const char *path = argc > 1 ? argv[1] : "cbzn-audio-test-pattern.wav";
     output = fopen(path, "wb");
     if (!output)
         {

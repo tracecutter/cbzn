@@ -1,9 +1,15 @@
 /* services.c - provide POSIX timing and random-number services */
 
 /*
-DESCRIPTION
-Implements the game-facing platform hooks for monotonic time, sleeping,
-and pseudorandom numbers.
+DESCRIPTION [[guide.ports.services]]
+The native macOS and terminal builds share these POSIX services. The
+services interface supplies monotonic time in microseconds, sleeping,
+and pseudorandom numbers. The presentation interface separately covers
+display startup, frame presentation, control position, input, and audio.
+
+Both interfaces live under include/private/port/. An embedded port can
+provide its own implementations. The legacy score-file locking and MOTD
+pager are desktop services to account for on a filesystem-free target.
 */
 
 #include "private/port/services.h"

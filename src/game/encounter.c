@@ -1,9 +1,16 @@
 /* encounter.c - schedule arcade encounters */
 
 /*
-DESCRIPTION
-Tracks encounter progression and decides when to request a missile run,
-supertank, or flying saucer.
+DESCRIPTION [[guide.game]]
+The arcade profile schedules one main enemy at a time. A flying saucer can
+appear alongside it after 2,000 points. The scheduler allows one saucer at a
+time and starts a random delay when it disappears.
+
+From 20,000 points, each eligible encounter has an even chance of becoming
+a missile run. The low byte of the missile count controls supertank
+eligibility. Counts 5 through 127 select supertanks when a tank is due.
+The game loop decides when to ask for a new encounter, and move.c populates
+the world and updates the active objects.
 */
 
 #include "private/cbzn.h"

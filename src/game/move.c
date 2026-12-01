@@ -11,7 +11,7 @@ This file is largely based on the Fortran source by
 Justin S Revenaugh.  I've added the necessary information
 to handle multiple objects in worldPopulate, but that's
 about it.  Moved any variables that were controlling
-an object that had to be static into the Generic structure.
+an object that had to be static into the struct obj structure.
 */
 
 #include "private/cbzn.h"
@@ -23,7 +23,7 @@ an object that had to be static into the Generic structure.
 
 void worldPopulate
     (
-    Genericp pObjs,            /* world object array */
+    struct obj *pObjs,         /* world object array */
     Bool missilerun,           /* whether a missile run is active */
     LONG score                 /* current player score */
     )
@@ -31,8 +31,8 @@ void worldPopulate
     static int saucerSpawnDelay = 1000;
     static int saucerSpawnTicks = 0;
     float odds, scale, r, dazm, ca, sa;
-    Genericp pObj;
-    Genericp pPlayer = pObjs;
+    struct obj *pObj;
+    struct obj *pPlayer = pObjs;
     int nta = 0;
     int nsu = 0;
     int nmi = 0;
@@ -40,7 +40,7 @@ void worldPopulate
     int nla = 0;
 
     saucerSpawnTicks++;
-    for (pObj = pObjs; pObj < pObjs + opt->mobjects; pObj++)
+    for (pObj = pObjs; pObj < pObjs + pOptions->mobjects; pObj++)
         if (pObj->attr & STILL_THERE)
             switch (pObj->type)
             {
@@ -62,13 +62,13 @@ void worldPopulate
             }
 
     if (pPlayer->attr & IS_ALIVE &&
-        ((missilerun && nta + nsu == 0 && nmi + nco < opt->mmissiles) ||
-         (!missilerun && nmi + nco == 0 && nta + nsu < opt->mtanks)))
+        ((missilerun && nta + nsu == 0 && nmi + nco < pOptions->mmissiles) ||
+         (!missilerun && nmi + nco == 0 && nta + nsu < pOptions->mtanks)))
         {
-        for (pObj = pObjs + opt->estart; pObj < pObjs + opt->lstart; pObj++)
+        for (pObj = pObjs + pOptions->estart; pObj < pObjs + pOptions->lstart; pObj++)
             if (!(pObj->attr & STILL_THERE))
                 break;
-        if (pObj == pObjs + opt->lstart)
+        if (pObj == pObjs + pOptions->lstart)
             {
             printf("Help! Did not have space available for enemy!\n");
             printf("Should not have been possible.\n");
@@ -87,7 +87,7 @@ void worldPopulate
                 odds = 0.0;
             if (odds > 0.333)
                 odds = 0.333;
-            if (opt->copters || frand() < odds)
+            if (pOptions->copters || frand() < odds)
                 {
                 pObj->type = IS_COPTER;
                 pObj->lntype = LN_COPTER;
@@ -148,12 +148,12 @@ void worldPopulate
 
     if ((encounterArcadeIsEnabled()
              ? encounterSaucerSpawnDueUpdate(score, nla != 0)
-             : saucerSpawnTicks > saucerSpawnDelay && nla < opt->mlanders))
+             : saucerSpawnTicks > saucerSpawnDelay && nla < pOptions->mlanders))
         {
-        for (pObj = pObjs + opt->lstart; pObj < pObjs + opt->sstart; pObj++)
+        for (pObj = pObjs + pOptions->lstart; pObj < pObjs + pOptions->sstart; pObj++)
             if (!(pObj->attr & STILL_THERE))
                 break;
-        if (pObj == pObjs + opt->sstart)
+        if (pObj == pObjs + pOptions->sstart)
             {
             printf("Help! Did not have space available for lander!\n");
             printf("Should not have been possible.\n");
@@ -173,7 +173,7 @@ void worldPopulate
         pObj->attr = START_LIVING;
         }
 
-    for (pObj = pObjs + opt->bstart; pObj < pObjs + opt->mobjects; pObj++)
+    for (pObj = pObjs + pOptions->bstart; pObj < pObjs + pOptions->mobjects; pObj++)
         if (!(pObj->attr & IS_ALIVE))
             {
             float block_kind = frand();
@@ -207,15 +207,33 @@ void worldPopulate
                 /* Atari's PRXTBL gives ROCK2 a zero shell-collision radius. */
                 pObj->criticalx = pObj->criticaly = 0.0;
                 }
-            pObj->attr = START_LIVING;
-            if (pPlayer->attr & IS_NEW)
-                r = 400 + frand() * 1800.0;
-            else
-                r = 2000.0;
-            dazm = frand() * PI2;
-            pObj->x = pPlayer->x + r * cos(dazm);
-            pObj->y = pPlayer->y + r * sin(dazm);
-            pObj->z = 0.0;
+            /*
+             * The widest model has a 63-unit half-width in both axes.
+             * A 200-unit gap clears two footprints even at their corners.
+             * Leave a crowded slot inactive and retry during a later update.
+             */
+            for (unsigned int attempt = 0; attempt < 32; ++attempt)
+                {
+                const struct obj *pBlock;
+                const struct obj *pEnd = pObjs + pOptions->mobjects;
+
+                if (pPlayer->attr & IS_NEW)
+                    r = 400 + frand() * 1800.0;
+                else
+                    r = 2000.0;
+                dazm = frand() * PI2;
+                pObj->x = pPlayer->x + r * cos(dazm);
+                pObj->y = pPlayer->y + r * sin(dazm);
+                for (pBlock = pObjs + pOptions->bstart; pBlock < pEnd; ++pBlock)
+                    if ((pBlock->attr & IS_ALIVE) && DIST(pObj, pBlock) < 200.0f * 200.0f)
+                        break;
+                if (pBlock == pEnd)
+                    {
+                    pObj->z = 0.0;
+                    pObj->attr = START_LIVING;
+                    break;
+                    }
+                }
             }
     }
 
@@ -226,14 +244,14 @@ void worldPopulate
 
 void supertankMove
     (
-    Genericp pObj,             /* supertank to update */
-    Genericp pPlayer           /* player tank */
+    struct obj *pObj,          /* supertank to update */
+    struct obj *pPlayer        /* player tank */
     )
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
     float dsp, cm, sm, xmt, ymt, xpt, ypt, rate, temp, dist;
-    Genericp s;
+    struct obj *s;
 
     pObj->pcount++;
     pObj->fcount++;
@@ -349,7 +367,7 @@ void supertankMove
         pObj->rotate *= scale;
         }
 
-    s = pObj->salvo;
+    s = pObj->pSalvo;
     if (pPlayer->attr & IS_ALIVE && pObj->fcount > 10 && pObj->ecount > 50 &&
         !(s->attr & STILL_THERE))
         {
@@ -403,8 +421,8 @@ void supertankMove
 
 void missileMove
     (
-    Genericp pObj,             /* missile to update */
-    Genericp pPlayer,          /* player tank */
+    struct obj *pObj,          /* missile to update */
+    struct obj *pPlayer,       /* player tank */
     Bool first                 /* whether this is the first missile run */
     )
     {
@@ -503,14 +521,14 @@ void missileMove
 
 void copterMove
     (
-    Genericp pObj,             /* helicopter to update */
-    Genericp pPlayer           /* player tank */
+    struct obj *pObj,          /* helicopter to update */
+    struct obj *pPlayer        /* player tank */
     )
     {
     float dx, dy, tazm, t1, t2, t3, cp, sp, dcp, dsp, cm, sm;
     float xmt, ymt, xpt, ypt, rate, temp, dist;
     int i;
-    Genericp s;
+    struct obj *s;
 
     pObj->pcount++;
     if (!(pPlayer->attr & IS_ALIVE))
@@ -531,7 +549,7 @@ void copterMove
             pObj->orientation = -PI / 2.0;
         }
 
-    s = pObj->salvo;
+    s = pObj->pSalvo;
     if (pObj->ecount < 150 && pObj->range > 400.0)
         if (!(s->attr & STILL_THERE))
             pObj->z -= 5.0;
@@ -660,14 +678,14 @@ void copterMove
 
 void tankMove
     (
-    Genericp pObj,             /* tank to update */
-    Genericp pPlayer           /* player tank */
+    struct obj *pObj,          /* tank to update */
+    struct obj *pPlayer        /* player tank */
     )
     {
     int i;
     float dx, dy, tazm, t1, t3, scrot, sctot, scale, cp, sp, dcp;
     float dsp, cm, sm, xmt, ymt, xpt, ypt, rate, temp, dist;
-    Genericp s;
+    struct obj *s;
 
     pObj->pcount++;
     pObj->fcount++;
@@ -784,7 +802,7 @@ void tankMove
         pObj->rotate *= scale;
         }
 
-    s = pObj->salvo;
+    s = pObj->pSalvo;
     if (pPlayer->attr & IS_ALIVE && pObj->fcount > 10 && pObj->ecount > 100 &&
         !(s->attr & STILL_THERE))
         {
@@ -838,8 +856,8 @@ void tankMove
 
 void saucerMove
     (
-    Genericp pObj,             /* saucer to update */
-    Genericp pPlayer           /* player tank */
+    struct obj *pObj,          /* saucer to update */
+    struct obj *pPlayer        /* player tank */
     )
     {
     float dx, dy, theta;

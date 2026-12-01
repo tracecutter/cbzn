@@ -23,7 +23,7 @@ classifiers = [
 [environment]
 requires = ["cfig", "uncrustify"]
 
-[products.cbzone]
+[products.cbzn]
 kind = "executable"
 
 [targets]
@@ -42,5 +42,7 @@ linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
 [tool.check]
 
 [tool.psym]
+docs-dir = "docs"
+usage-command = ["bin/cbzn-terminal", "--help"]
 
 [tool.cfig]

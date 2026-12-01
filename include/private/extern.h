@@ -20,7 +20,7 @@ IMPORT void gprsetstereodisparity(int disparity);
 IMPORT void flushwindow(void);
 IMPORT void gprcircle(Position_t *center, int radius);
 IMPORT void gprcirclefilled(Position_t *center, int radius);
-IMPORT void gprinqconfig(int *argc, char *argv[]);
+IMPORT void gprinqconfig(void);
 IMPORT void gprinqcursor(Position_t *position);
 IMPORT Font gprloadfontfile(char *name);
 IMPORT void gprsetclippingactive(Bool flag);
@@ -47,40 +47,40 @@ IMPORT void waitforkey(char c);
 IMPORT void viewportClear(void);
 IMPORT void windshieldCracksDraw(void);
 IMPORT void horizonDraw(float azm);
-IMPORT void joystickUpdate(Position_t *pPosition, Bool sens, Genericp pPlayer);
+IMPORT void joystickUpdate(Position_t *pPosition, Bool sens, struct obj *pPlayer);
 IMPORT void hudMessageUpdate(int number, Bool bell);
-IMPORT void radarUpdate(Genericp pObjs);
+IMPORT void radarUpdate(struct obj *pObjs);
 IMPORT void cabinetInit(void);
 IMPORT void cabinetDraw(void);
 IMPORT void hudUpdate(Bool missile, Bool lander, LONG score, int numleft, Bool sens, Bool reset);
 IMPORT void crosshairsUpdate(Bool aligned);
 
 /* now some externs from c_explode.c */
-IMPORT void objExplosionUpdate(Genericp pObj, Genericp pPlayer);
-IMPORT void salvoExplosionUpdate(Genericp pObj, Genericp pPlayer);
+IMPORT void objExplosionUpdate(struct obj *pObj, struct obj *pPlayer);
+IMPORT void salvoExplosionUpdate(struct obj *pObj, struct obj *pPlayer);
 
 /* now some externs from c_move.c */
-IMPORT void copterMove(Genericp pObj, Genericp pPlayer);
-IMPORT void saucerMove(Genericp pObj, Genericp pPlayer);
-IMPORT void missileMove(Genericp pObj, Genericp pPlayer, Bool first);
-IMPORT void supertankMove(Genericp pObj, Genericp pPlayer);
-IMPORT void tankMove(Genericp pObj, Genericp pPlayer);
-IMPORT void worldPopulate(Genericp pObjs, Bool missilerun, LONG score);
+IMPORT void copterMove(struct obj *pObj, struct obj *pPlayer);
+IMPORT void saucerMove(struct obj *pObj, struct obj *pPlayer);
+IMPORT void missileMove(struct obj *pObj, struct obj *pPlayer, Bool first);
+IMPORT void supertankMove(struct obj *pObj, struct obj *pPlayer);
+IMPORT void tankMove(struct obj *pObj, struct obj *pPlayer);
+IMPORT void worldPopulate(struct obj *pObjs, Bool missilerun, LONG score);
 
 /* now some externs from c_draw.c */
-IMPORT void objDraw(Genericp pObj, Genericp pPlayer);
-IMPORT void objErase(Genericp pObj);
-IMPORT void explosionErase(Genericp pObj);
-IMPORT void objVectorsDraw(DCp pDc);
+IMPORT void objDraw(struct obj *pObj, struct obj *pPlayer);
+IMPORT void objErase(struct obj *pObj);
+IMPORT void explosionErase(struct obj *pObj);
+IMPORT void objVectorsDraw(struct drawContext *pDc);
 
 /* now some externs from c_scores.c */
 IMPORT LONG scoresProcess(LONG score);
 
 /* now some externs from c_parseopts.c */
-IMPORT void optionsParse(int argc, char *argv[], Bool status);
+IMPORT void optionsParse(int argc, char *argv[]);
 
 /* let everybody know the options exist */
-IMPORT Optionp opt;
+IMPORT struct options *pOptions;
 
 /* also need to know if the player is paused */
 IMPORT Bool paused;
