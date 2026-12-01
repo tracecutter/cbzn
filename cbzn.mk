@@ -99,7 +99,7 @@ MAC_LIBS               := -framework Cocoa -framework AVFoundation
 
 # These targets do not resolve a build or release configuration.
 ifneq ($(filter-out $(GIT_INIT_TARGETS) help help-project clean clean-build clean-docs docs docs-% manpath pub-docs init-gh check-style check-lint reformat init-style,$(or $(MAKECMDGOALS),refresh)),)
-TARGET_ENTRIES         := $(shell "$(CFIG)" targets)
+TARGET_ENTRIES         := $(shell $(MANIFEST_READ) targets)
 ifeq ($(strip $(TARGET_ENTRIES)),)
 $(error No build targets resolved from cproject.toml)
 endif

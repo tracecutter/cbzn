@@ -28,9 +28,14 @@ and red/cyan anaglyph views.
 
 ## Installation
 
-To build from source, have GNU Make, a GCC-compatible C compiler, Python 3,
-Uncrustify, and npkg's `cfig` on your PATH. On macOS, the native window also
+To build and play from source, have GNU Make, a GCC-compatible C compiler,
+Python 3.11+, and Uncrustify on your PATH. On macOS, the native window also
 requires Clang from the Apple Command Line Tools.
+
+For development, npkg's `cfig` can inspect project metadata and build targets,
+and `psym` regenerates the documentation. Both are optional for building and
+playing. Make uses `cfig` when available and otherwise reads the manifest
+with Python.
 
 On macOS, install the Homebrew GCC and Uncrustify packages:
 
