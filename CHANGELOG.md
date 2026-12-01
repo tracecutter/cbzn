@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.2.0
+
+- The port now launches as `cbzn`. Source builds expose host variants under
+  `bin/`, with `bin/cbzn` pointing to the default host build.
+- The macOS arm64 bundle includes native mono, stereo, anaglyph, and terminal
+  builds, along with a getting-started guide and the inherited license notice.
+- Source builds use `cproject.toml` for project metadata and targets. Python
+  3.11+ can read the manifest when `cfig` is unavailable.
+- The README, User Guide, and `cbzn(6)` now use psym. The README includes a
+  gameplay screenshot, and the Furo guide includes an audio pipeline diagram.
+- Modernized legacy C declarations and comments and added build-time formatting
+  checks.
+
+See [historical changes](docs/psym/parts/history/changelog) in the source tree
+for the earlier port history.

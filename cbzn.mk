@@ -174,10 +174,13 @@ anal: $(if $(filter macos,$(HOST_PLATFORM)),bin/$(PROJECT_NAME)-anaglyph,_build/
 
 DIST_ARCHIVE           := _build/dist/$(PROJECT_NAME)-$(VERSION)-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
 DIST_BINARIES          := $(addsuffix /$(PROJECT_NAME),$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
+DIST_MACOS_GUIDE       := $(if $(filter macos,$(HOST_PLATFORM)),docs/release/macos/GETTING-STARTED.md)
 
-dist-project: LICENSE $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
+dist-project: LICENSE CHANGELOG.md $(DIST_MACOS_GUIDE) $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))
 	@test -n "$(DIST_BINARIES)" || { echo 'No binary distributions for this host' >&2; exit 1; }
 	@mkdir -p _build/dist
-	tar -czf "$(DIST_ARCHIVE)" LICENSE -C "_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
+	tar -czf "$(DIST_ARCHIVE)" LICENSE CHANGELOG.md \
+		$(if $(DIST_MACOS_GUIDE),-C "$(CURDIR)/$(dir $(DIST_MACOS_GUIDE))" $(notdir $(DIST_MACOS_GUIDE))) \
+		-C "$(CURDIR)/_build/$(HOST_PLATFORM)" $(DIST_BINARIES)
 
 endif
