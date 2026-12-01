@@ -232,6 +232,10 @@ LOCAL void helpControlsPrint
     helpOptionPrint("H/J/L",
                     "Move joystick left/down/right (arrow alternatives)");
     helpOptionPrint("Ctrl-L", "Redraw the terminal");
+#elif defined(CBZONE_SDL)
+    helpOptionPrint("R/F", "Left tread forward/reverse (hold the key)");
+    helpOptionPrint("O/K", "Right tread forward/reverse (hold the key)");
+    helpOptionPrint("Esc", "Quit");
 #elif defined(CBZONE_MACOS)
     helpOptionPrint("R/F", "Left tread forward/reverse (hold the key)");
     helpOptionPrint("O/K", "Right tread forward/reverse (hold the key)");
@@ -245,7 +249,7 @@ LOCAL void helpControlsPrint
     helpOptionPrint("P/C", "Pause/continue");
     helpOptionPrint("R", "Redraw");
 #endif
-#if defined(CBZONE_TERMINAL) || defined(CBZONE_MACOS)
+#if defined(CBZONE_TERMINAL) || defined(CBZONE_MACOS) || defined(CBZONE_SDL)
     helpOptionPrint("Space", "Fire");
     helpOptionPrint("X", "Centre controls and stop");
     helpOptionPrint("G", "Toggle steering sensitivity");
@@ -278,6 +282,8 @@ LOCAL void helpPrint
                        "is used instead.");
 #elif defined(CBZONE_MACOS)
     helpParagraphPrint("Backend: native macOS Cocoa window");
+#elif defined(CBZONE_SDL)
+    helpParagraphPrint("Backend: Ubuntu SDL3 mono window (silent)");
 #elif defined(CBZONE_TERMINAL)
     helpParagraphPrint(
                        "Backend: interactive UTF-8 terminal using Unicode Braille "

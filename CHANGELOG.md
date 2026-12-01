@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3
+
+- Added an experimental Ubuntu 26.04 SDL3 windowed build with mono graphics,
+  held tread controls, and a resizable window. Build it from source with
+  `make build TARGET=linux-sdl`. Audio is silent in this port.
+- Added native Ubuntu x86-64 CI coverage for building, testing, packaging, and
+  playing the default terminal build.
+- Clarified how to download and play binary bundles and how to build from
+  source. Added the SDL port to the User Guide.
+
 ## 0.2.2
 
 - Restored npkg's documentation Makefile routing. `make pub-docs` builds the

@@ -1,7 +1,7 @@
 # cbzn application recipes for the shared C project Makefile.
 .PHONY: help-project clean-build test-project dist-project \
         render-smoke stereo-render-smoke audio-smoke audio-demo help-smoke \
-        terminal macos stereo-macos anal
+        terminal macos stereo-macos anal check-sdl
 
 LINT_FILES             ?= src/audio/audio.c src/audio/engine.c
 H                      := $(shell find include -type f) $(wildcard src/render/bitmaps/*.bit)
@@ -9,6 +9,10 @@ H                      := $(shell find include -type f) $(wildcard src/render/bi
 CORE_SRC               := src/audio/audio.c src/audio/engine.c src/render/draw.c src/game/encounter.c src/game/explode.c src/render/graphics.c src/app/main.c src/game/move.c src/app/options.c src/game/scores.c src/port/posix/services.c
 FRAMEBUFFER_SRC        := $(CORE_SRC) src/render/framebuffer.c src/render/gpr_framebuffer.c
 TERMINAL_SRC           := $(FRAMEBUFFER_SRC) src/port/terminal/terminal.c
+SDL_SRC                := $(FRAMEBUFFER_SRC) src/port/sdl/sdl.c
+PKG_CONFIG             ?= pkg-config
+SDL_CFLAGS              = $(shell $(PKG_CONFIG) --cflags sdl3 2>/dev/null)
+SDL_LIBS                = $(shell $(PKG_CONFIG) --libs sdl3 2>/dev/null)
 TEST_SRC               := $(filter-out src/port/posix/services.c,$(CORE_SRC)) src/render/framebuffer.c src/render/gpr_framebuffer.c tests/support/backend.c tests/support/services.c
 TEST_BUILD             := _build/tests
 RENDER_TEST            := $(TEST_BUILD)/$(PROJECT_NAME)-render-test
@@ -32,6 +36,7 @@ WARNINGS               := -Wall -Wextra -Wpedantic -Wno-missing-braces -Wno-over
 help-project:
 	@echo 'build       Build the host default or select TARGET=<manifest-target>'
 	@echo 'terminal    Build the terminal backend'
+	@echo 'build TARGET=linux-sdl  Build the optional Ubuntu SDL window'
 	@echo 'macos       Build the native macOS backend'
 	@echo 'stereo-macos Build the parallel stereo backend'
 	@echo 'anal        Build the red/cyan anaglyph backend'
@@ -39,7 +44,7 @@ help-project:
 
 clean-build:
 	rm -f $(PROJECT_NAME) $(PROJECT_NAME)-terminal $(PROJECT_NAME)-macos $(PROJECT_NAME)-stereo-macos $(PROJECT_NAME)-anal $(PROJECT_NAME)-render-test *.o
-	@for link in bin/$(PROJECT_NAME) bin/$(PROJECT_NAME)-mono bin/$(PROJECT_NAME)-stereo bin/$(PROJECT_NAME)-anaglyph bin/$(PROJECT_NAME)-terminal; do \
+	@for link in bin/$(PROJECT_NAME) bin/$(PROJECT_NAME)-mono bin/$(PROJECT_NAME)-stereo bin/$(PROJECT_NAME)-anaglyph bin/$(PROJECT_NAME)-terminal bin/$(PROJECT_NAME)-sdl; do \
 		if [ -L "$$link" ]; then unlink "$$link" || exit; fi; \
 	done
 	rm -rf _build docs/_build build-macos build-stereo-macos build-anal-macos build-stereo-test
@@ -112,7 +117,8 @@ TARGET_CONFIGS         := $(foreach entry,$(TARGET_ENTRIES),$(call target_config
 TERMINAL_TARGETS       := $(filter macos/terminal/mono linux/terminal/mono,$(TARGET_CONFIGS))
 COCOA_VIEWS            := mono stereo anaglyph
 COCOA_CONFIGS          := $(filter $(addprefix macos/cocoa/,$(COCOA_VIEWS)),$(TARGET_CONFIGS))
-UNHANDLED_TARGETS      := $(filter-out $(COCOA_CONFIGS) $(TERMINAL_TARGETS),$(TARGET_CONFIGS))
+SDL_CONFIGS            := $(filter linux/sdl/mono,$(TARGET_CONFIGS))
+UNHANDLED_TARGETS      := $(filter-out $(COCOA_CONFIGS) $(TERMINAL_TARGETS) $(SDL_CONFIGS),$(TARGET_CONFIGS))
 ifneq ($(strip $(UNHANDLED_TARGETS)),)
 $(error No Make recipe for manifest configuration(s): $(UNHANDLED_TARGETS))
 endif
@@ -120,9 +126,12 @@ endif
 VIEW_FLAGS_stereo = -DCBZONE_STEREO
 VIEW_FLAGS_anaglyph = -DCBZONE_STEREO -DCBZONE_ANAGLYPH
 SUPPORTED_BUILDS       := $(subst /cocoa/,/native/,$(TARGET_CONFIGS))
+ifneq ($(HOST_PLATFORM),linux)
+SUPPORTED_BUILDS       := $(filter-out $(SDL_CONFIGS),$(SUPPORTED_BUILDS))
+endif
 HOST_BUILDS            := $(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))
 DEFAULT_HOST_BUILD     := $(firstword $(HOST_BUILDS))
-variant_name = $(if $(findstring /terminal/,$(1)),terminal,$(notdir $(1)))
+variant_name = $(if $(findstring /terminal/,$(1)),terminal,$(if $(findstring /sdl/,$(1)),sdl,$(notdir $(1))))
 
 # Local launch names expose only host builds. The first declared host
 # target controls the default, irrespective of which variants build later.
@@ -139,6 +148,14 @@ $(foreach config,$(HOST_BUILDS),$(eval $(call host_link,$(config))))
 
 $(foreach target,$(COCOA_CONFIGS),$(eval $(call build_variant,_build/$(subst /cocoa/,/native/,$(target)),$(MAC_FLAGS) $(VIEW_FLAGS_$(notdir $(target))),$(MAC_SRC),$(OBJC),$(MAC_LIBS))))
 $(foreach target,$(TERMINAL_TARGETS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_TERMINAL,$(TERMINAL_SRC),$(GCC))))
+
+ifeq ($(HOST_PLATFORM),linux)
+check-sdl:
+	@$(PKG_CONFIG) --exists sdl3 || { echo 'Install libsdl3-dev and pkg-config to build linux-sdl.' >&2; exit 1; }
+
+$(foreach target,$(SDL_CONFIGS),$(eval $(call build_variant,_build/$(target),$(FB_FLAGS) -DCBZONE_SDL $$(SDL_CFLAGS),$(SDL_SRC),$(GCC),$$(SDL_LIBS))))
+$(addprefix _build/,$(addsuffix /obj/port/sdl/sdl.o,$(SDL_CONFIGS))): | check-sdl
+endif
 
 BUILD_CONFIG           := $(PLATFORM)/$(BACKEND)/$(VIEW)
 ifneq ($(strip $(TARGET)),)
@@ -176,7 +193,7 @@ stereo-macos: $(if $(filter macos,$(HOST_PLATFORM)),bin/$(PROJECT_NAME)-stereo,_
 anal: $(if $(filter macos,$(HOST_PLATFORM)),bin/$(PROJECT_NAME)-anaglyph,_build/macos/native/anaglyph/$(PROJECT_NAME))
 
 DIST_ARCHIVE           := _build/dist/$(PROJECT_NAME)-$(VERSION)-$(HOST_PLATFORM)-$(shell uname -m).tar.gz
-DIST_BINARIES          := $(addsuffix /$(PROJECT_NAME),$(patsubst $(HOST_PLATFORM)/%,%,$(filter $(HOST_PLATFORM)/%,$(SUPPORTED_BUILDS))))
+DIST_BINARIES          := $(addsuffix /$(PROJECT_NAME),$(patsubst $(HOST_PLATFORM)/%,%,$(filter-out $(SDL_CONFIGS),$(HOST_BUILDS))))
 DIST_MACOS_GUIDE       := $(if $(filter macos,$(HOST_PLATFORM)),docs/release/macos/GETTING-STARTED.md)
 
 dist-project: LICENSE CHANGELOG.md $(DIST_MACOS_GUIDE) $(addprefix _build/$(HOST_PLATFORM)/,$(DIST_BINARIES))

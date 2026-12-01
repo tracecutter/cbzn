@@ -30,6 +30,9 @@ and red/cyan anaglyph views.
 
 ## Installation
 
+If you downloaded a matching binary bundle, go straight to Quick Start.
+The tools below are for building from a source checkout.
+
 To build and play from source, have GNU Make, a GCC-compatible C compiler,
 and Python 3.11+ on your PATH. On macOS, builds also require Uncrustify,
 and the native window requires Clang from the Apple Command Line Tools.
@@ -52,14 +55,57 @@ From the checkout, run `make init` to check the build tools. The default
 build is native mono on macOS and terminal mono on Linux. Host builds put
 launch links in `bin/`.
 
+### Optional Ubuntu window
+
+On Ubuntu 26.04, install the SDL3 development package and build the windowed target:
+
+```sh
+sudo apt install libsdl3-dev pkg-config
+make build TARGET=linux-sdl
+bin/cbzn-sdl --play
+```
+
+The windowed target is a source build with mono graphics and silent audio.
+Hold **R/F** for the left tread and **O/K** for the right tread. Press
+**Space** to fire, **P** to pause, or **Esc** to quit. The default Linux
+build and binary bundle use the terminal.
+
 ## Quick start
 
-From the checkout, start with a free-drive session:
+### Download and play
+
+Open [GitHub Releases](https://github.com/tracecutter/cbzn/releases) and
+download the `.tar.gz` binary bundle matching your operating system and
+CPU. Extract it, then open a terminal in the extracted directory. A
+matching bundle is ready to run without compiling.
+
+On macOS, start with the native mono view:
+
+```sh
+./native/mono/cbzn --play
+```
+
+The macOS bundle also includes `./native/stereo/cbzn`,
+`./native/anaglyph/cbzn`, and `./terminal/mono/cbzn`. If the release
+offers a Linux bundle for your CPU, start its terminal view with:
+
+```sh
+./terminal/mono/cbzn --play
+```
+
+If there is no bundle for your system, build from source.
+
+### Build from source
+
+From a source checkout, build the host default and start a free-drive
+session:
 
 ```sh
 make build
 bin/cbzn --play
 ```
+
+### Controls
 
 Use **R/F** to move the left tread forward or backward and **O/K** for
 the right tread. Use both treads together to drive straight, or opposite
@@ -67,9 +113,9 @@ directions to pivot. **Space** fires, **X** centers the controls, and **Q**
 quits. In the terminal, a tread returns to neutral shortly after key
 repeat stops.
 
-Run `bin/cbzn` for a normal game or `bin/cbzn --help` to see the full
-options and controls. On macOS, run `make anal` and then
-`bin/cbzn-anaglyph --play` to try the red/cyan view.
+Leave off `--play` for a normal game, or pass `--help` to the executable
+for its full options and controls. To build the red/cyan view from a
+macOS checkout, run `make anal`, then `bin/cbzn-anaglyph --play`.
 
 ## About cbzn
 

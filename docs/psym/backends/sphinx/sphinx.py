@@ -28,6 +28,7 @@ PSYM_BACKEND = SphinxBackend(
         Path("src/render/graphics.c"),
         Path("src/port/macos/cocoa.m"),
         Path("src/port/terminal/terminal.c"),
+        Path("src/port/sdl/sdl.c"),
         Path("src/port/posix/services.c"),
     ],
 )

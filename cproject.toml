@@ -1,6 +1,6 @@
 [project]
 name = "cbzn"
-version = "0.2.2"
+version = "0.2.3"
 description = "Vector tank game with terminal, native macOS, and stereoscopic views."
 maintainers = [{ name = "John Fogelin" }]
 readme = { file = "README.md", content-type = "text/markdown" }
@@ -32,6 +32,7 @@ macos-stereo   = { platform = "macos", port = "cocoa",    view = "stereo" }
 macos-anaglyph = { platform = "macos", port = "cocoa",    view = "anaglyph" }
 macos-terminal = { platform = "macos", port = "terminal", view = "mono" }
 linux-terminal = { platform = "linux", port = "terminal", view = "mono" }
+linux-sdl      = { platform = "linux", port = "sdl",      view = "mono" }
 
 # Reserved for tool configuration. Existing style and lint settings stay in
 # their current files and Make recipes until we define how to consume these.

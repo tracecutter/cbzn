@@ -8,12 +8,11 @@
    sample the live macOS process during a freeze before changing the mixer
    or game loop. Audio starving the game thread remains a hypothesis.
 
-2. **Confirm the Ubuntu terminal workflow on GitHub Actions.** Ubuntu 26.04
-   arm64 passed preflight and a packaged gameplay smoke test in a UTF-8
-   pseudo-terminal using only GCC, Make, and Python. The workflow also
-   exercises movement, firing, quit, and terminal restoration. Confirm
-   its first hosted run and do a manual controls pass. This can proceed
-   while waiting for a saucer freeze to reproduce.
+2. **Prepare the Linux terminal bundle for the next release.** Ubuntu 26.04
+   arm64 passed preflight and a packaged gameplay smoke test locally.
+   GitHub Actions also passed preflight, packaging, and the terminal
+   play smoke on native Ubuntu x86-64. Do a manual controls pass and
+   publish the validated bundle with the next release.
 
 3. **Complete source and research attribution.** Before the next public
    release, record video titles, creators, URLs, and relevant timestamps.
@@ -22,11 +21,9 @@
    source informed CBZN and distinguish Atari material, earlier ports,
    and original contributions.
 
-4. **Add a native Ubuntu graphics port.** Start with mono presentation and
-   keyboard input through the existing port interfaces. Decide the window
-   and audio dependencies once the terminal baseline is verified. Exercise
-   startup, controls, resizing, and shutdown before extending the port to
-   audio and stereo views.
+4. **Play-test the Ubuntu SDL window on a desktop.** Check held controls
+   and resizing during gameplay. Take up audio and stereo after the mono
+   window is exercised. Run the macOS binary gate after each port batch.
 
 5. **Triage `reference/`.** Inventory the local research material, group
    useful files by purpose, and record provenance for sources worth
