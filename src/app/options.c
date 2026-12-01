@@ -272,9 +272,9 @@ LOCAL void helpPrint
     helpWidthSet();
     printf("Usage: %s [options]\n\n", programBasenameGet(program));
 #if defined(CBZONE_SDL) && defined(CBZONE_ANAGLYPH)
-    helpParagraphPrint("Backend: Ubuntu SDL3 red/cyan anaglyph (silent)");
+    helpParagraphPrint("Backend: Ubuntu SDL3 red/cyan anaglyph");
 #elif defined(CBZONE_SDL) && defined(CBZONE_STEREO)
-    helpParagraphPrint("Backend: Ubuntu SDL3 side-by-side stereo (silent)");
+    helpParagraphPrint("Backend: Ubuntu SDL3 side-by-side stereo");
 #elif defined(CBZONE_ANAGLYPH)
     helpParagraphPrint("Backend: native macOS red/cyan anaglyph stereo window");
 #elif defined(CBZONE_STEREO) && defined(CBZONE_MACOS)
@@ -287,7 +287,7 @@ LOCAL void helpPrint
 #elif defined(CBZONE_MACOS)
     helpParagraphPrint("Backend: native macOS Cocoa window");
 #elif defined(CBZONE_SDL)
-    helpParagraphPrint("Backend: Ubuntu SDL3 mono window (silent)");
+    helpParagraphPrint("Backend: Ubuntu SDL3 mono window");
 #elif defined(CBZONE_TERMINAL)
     helpParagraphPrint(
                        "Backend: interactive UTF-8 terminal using Unicode Braille "

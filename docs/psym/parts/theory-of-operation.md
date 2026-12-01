@@ -22,8 +22,8 @@ images separately, and the anaglyph view combines them in red and cyan.
 
 ### Audio
 
-Game events and controls pass through the presentation interface. On macOS,
-the backend queues commands for the audio render callback. The engine
+Game events and controls pass through the presentation interface. The macOS and
+SDL backends queue commands for their audio render callbacks. The engine
 synthesizes POKEY sequences and discrete-board effects, then mixes the result
-with the stereo tank engine before sending it to AVFoundation. The terminal
-backend is silent.
+with the stereo tank engine. AVFoundation plays the samples on macOS and
+SDL plays them on Linux. The terminal backend is silent.

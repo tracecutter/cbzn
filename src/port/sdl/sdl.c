@@ -4,9 +4,11 @@
 DESCRIPTION [[guide.ports.sdl]]
 SDL presents mono, left/right side-by-side stereo, and red/cyan anaglyph
 in a resizable window. Held keys drive the tank treads, and losing window
-focus returns the controls to neutral.
+focus returns the controls to neutral. The SDL audio stream plays stereo
+from the shared synthesizer.
 */
 
+#include "private/audio/engine.h"
 #include "private/port/presentation.h"
 #include "private/render/colors.h"
 
@@ -28,11 +30,15 @@ IMPORT int paused;
 #define SDL_WINDOW_HEIGHT CB_FB_HEIGHT
 #endif
 
+#define SDL_AUDIO_RATE 48000
+#define SDL_AUDIO_BLOCK 256
+
 /* locals */
 
 LOCAL SDL_Window *pWindow;
 LOCAL SDL_Renderer *pRenderer;
 LOCAL SDL_Texture *pTexture;
+LOCAL SDL_AudioStream *pAudioStream;
 LOCAL uint32_t pixels[CB_FB_HEIGHT][SDL_FRAME_WIDTH];
 #ifndef CBZONE_ANAGLYPH
 LOCAL uint32_t palette[UINT8_MAX + 1];
@@ -45,7 +51,7 @@ LOCAL int controlX = 500, controlY = 355;
 
 /*******************************************************************************
 *
-* sdlStop - release the SDL window and rendering resources
+* sdlStop - release SDL audio and video resources
 */
 
 LOCAL void sdlStop
@@ -53,6 +59,8 @@ LOCAL void sdlStop
     void
     )
     {
+    if (pAudioStream)
+        SDL_DestroyAudioStream(pAudioStream);
     if (pTexture)
         SDL_DestroyTexture(pTexture);
     if (pRenderer)
@@ -166,6 +174,73 @@ LOCAL void sdlEventHandle
 
 /*******************************************************************************
 *
+* audioStreamFill - deliver synthesized stereo frames requested by SDL
+*/
+
+LOCAL void SDLCALL audioStreamFill
+    (
+    void *pContext,            /* unused callback context */
+    SDL_AudioStream *pStream,  /* playback stream */
+    int additionalBytes,       /* source bytes needed immediately */
+    int totalBytes             /* total requested bytes */
+    )
+    {
+    float left[SDL_AUDIO_BLOCK], right[SDL_AUDIO_BLOCK];
+    float interleaved[SDL_AUDIO_BLOCK][2];
+    const int frameBytes = sizeof(interleaved[0]);
+
+    (void)pContext;
+    (void)totalBytes;
+    while (additionalBytes > 0)
+        {
+        int frames = (additionalBytes - 1) / frameBytes + 1;
+        if (frames > SDL_AUDIO_BLOCK)
+            frames = SDL_AUDIO_BLOCK;
+
+        audioEngineRender(left, right, frames, SDL_AUDIO_RATE);
+        for (int i = 0; i < frames; ++i)
+            {
+            interleaved[i][0] = left[i];
+            interleaved[i][1] = right[i];
+            }
+        if (!SDL_PutAudioStreamData(pStream, interleaved, frames * frameBytes))
+            return;
+        additionalBytes -= frames * frameBytes;
+        }
+    }
+
+/*******************************************************************************
+*
+* audioStart - open playback while allowing the game to run without a device
+*/
+
+LOCAL void audioStart
+    (
+    void
+    )
+    {
+    const SDL_AudioSpec format = {
+        .format = SDL_AUDIO_F32,
+        .channels = 2,
+        .freq = SDL_AUDIO_RATE
+        };
+
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO))
+        {
+        pAudioStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                                                 &format, audioStreamFill, NULL);
+        if (pAudioStream && SDL_ResumeAudioStreamDevice(pAudioStream))
+            return;
+        }
+
+    fprintf(stderr, "Unable to start SDL audio: %s\n", SDL_GetError());
+    if (pAudioStream)
+        SDL_DestroyAudioStream(pAudioStream);
+    pAudioStream = NULL;
+    }
+
+/*******************************************************************************
+*
 * cb_backend_start - initialize the SDL window and texture
 *
 * RETURNS: TRUE on success, otherwise FALSE.
@@ -206,6 +281,7 @@ int cb_backend_start
             for (unsigned int i = 1; i < NELEMENTS(palette); ++i)
                 palette[i] = 0xff000000u | rgb[(i - 1) % MAX_COLORS];
 #endif
+            audioStart();
             return TRUE;
             }
         }
@@ -399,7 +475,7 @@ void cb_backend_set_position
 
 /*******************************************************************************
 *
-* cb_backend_audio_event - accept a sound event in the silent windowed port
+* cb_backend_audio_event - queue a sound event for the synthesizer
 */
 
 void cb_backend_audio_event
@@ -408,13 +484,13 @@ void cb_backend_audio_event
     float intensity            /* requested event intensity */
     )
     {
-    (void)event;
-    (void)intensity;
+    if (pAudioStream)
+        audioEngineEventEnqueue(event, intensity);
     }
 
 /*******************************************************************************
 *
-* cb_backend_audio_set - accept a sound control in the silent windowed port
+* cb_backend_audio_set - apply a sound control to the synthesizer
 */
 
 void cb_backend_audio_set
@@ -423,8 +499,8 @@ void cb_backend_audio_set
     float value                 /* requested control value */
     )
     {
-    (void)parameter;
-    (void)value;
+    if (pAudioStream)
+        audioEngineParamSet(parameter, value);
     }
 
 /*******************************************************************************

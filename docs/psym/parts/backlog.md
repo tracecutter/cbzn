@@ -23,7 +23,7 @@
 
 4. **Play-test the Ubuntu SDL window on a desktop.** Check held controls
    and resizing during gameplay. Check eye order and perceived depth in
-   side-by-side and anaglyph. Add SDL audio after the window is exercised.
+   side-by-side and anaglyph. Check SDL audio timing and stereo balance.
    Run the macOS binary gate after each port batch.
 
 5. **Triage `reference/`.** Inventory the local research material, group

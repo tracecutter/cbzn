@@ -45,7 +45,7 @@ bin/cbzn-sdl-anaglyph --play
 
 Side-by-side puts the left eye on the left and preserves each eye's aspect
 ratio as the window resizes. Anaglyph uses red over the left eye and cyan
-over the right. The SDL views are source builds with silent audio.
+over the right. The SDL views are source builds with stereo audio.
 The default Linux build and binary bundle use the terminal.
 
 For development, npkg's `cfig` can inspect project metadata and build targets,
